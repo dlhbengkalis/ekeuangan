@@ -1,0 +1,7 @@
+# Data anggaran riil — JANGAN pernah di-commit (repo ini publik)
+*seed-data*.sql
+*export*.json
+app.json
+.env*
+node_modules/
+_site/
