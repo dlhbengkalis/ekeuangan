@@ -1,0 +1,49 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Siapkan situs statis
+        env:
+          # URL Edge Function Supabase. Atur di Settings > Secrets and variables > Actions > Variables.
+          EKEUANGAN_API_BASE: ${{ vars.EKEUANGAN_API_BASE }}
+        run: |
+          if [ -z "$EKEUANGAN_API_BASE" ]; then
+            echo "::error::Variabel repo EKEUANGAN_API_BASE belum diisi (lihat DEPLOY.md langkah 2)."
+            exit 1
+          fi
+          rm -rf _site && cp -r web _site
+          printf "window.EKEUANGAN_API_BASE = '%s';\n" "$EKEUANGAN_API_BASE" > _site/config.js
+          cp _site/index.html _site/404.html
+          echo "ekeuangan.dlhbengkalis.id" > _site/CNAME
+          test -f _site/assets/*.js || { echo "::error::Bundle aplikasi (web/assets) belum diunggah."; exit 1; }
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
