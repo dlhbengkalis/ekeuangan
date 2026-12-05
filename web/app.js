@@ -644,7 +644,7 @@
       <div class="toolbar tb-sm"><div class="search">${ic('search')}<input class="input" id="sppd-q" placeholder="Cari BKU, SPT, nama, SPPD, tujuan…" value="${esc(S.sppdQ || '')}"></div><div class="grow"></div>
         <span class="muted small">${list.length} perjalanan · total Rp ${rp(sum(list, (x) => x.nilai))}</span>
         ${canWrite() ? `<button class="btn primary btn-xs" data-act="sppd-add">${ic('plus')} Tambah SPPD</button>` : ''}</div>
-      <div class="table-wrap"><table class="data"><thead><tr><th>BKU<br><span class="muted">No. · Tanggal</span></th><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama · No. SPPD</span></th><th>SPPD<br><span class="muted">Nama tujuan · Maksud</span></th><th class="num">Nilai Kwitansi (Rp)</th><th></th></tr></thead>
+      <div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>BKU<br><span class="muted">No. · Tanggal</span></th><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama · No. SPPD</span></th><th>SPPD<br><span class="muted">Nama tujuan · Maksud</span></th><th class="num">Nilai Kwitansi (Rp)</th><th></th></tr></thead>
       <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada perjalanan dinas pada periode ini.</td></tr>'}</tbody></table></div>`, filterCtl);
     $('#sp-bln').addEventListener('change', (e) => { S.sppdBln = e.target.value; render(); });
     $('#sp-thn').addEventListener('change', (e) => { S.sppdThn = e.target.value; S.sppdBln = ''; render(); });
