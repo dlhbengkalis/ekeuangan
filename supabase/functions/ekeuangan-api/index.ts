@@ -161,7 +161,14 @@ export function compose(base: Any, manual: ManualState): Any {
     if (bel) (bel.kelompok = bel.kelompok || []).push({ id: k.id, nama: k.nama });
   }
   for (const s of doc.subkegiatan) for (const b of s.belanja) {
-    if (b.rincian) b.rincianTotal = sumBy(b.rincian, (x: Any) => x.total);
+    if (b.rincian) {
+      b.rincianTotal = sumBy(b.rincian, (x: Any) => x.total);
+      // Pagu rekening = jumlah rincian objek belanja (sub kegiatan, program, dan total pagu mengikuti secara berjenjang).
+      if (b.rincian.length && b.rincianTotal > 0) {
+        b.pagu = b.rincianTotal; b.anggaranB18 = b.rincianTotal; b.sisa = b.rincianTotal - (b.realSpj || 0);
+        touched.add(s.kode);
+      }
+    }
     for (const k of b.kelompok || []) { k.total = sumBy((b.rincian || []).filter((x: Any) => x.kelompokId === k.id), (x: Any) => x.total); }
   }
   for (const s of doc.subkegiatan) if (touched.has(s.kode)) refreshSub(s);
