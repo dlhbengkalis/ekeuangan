@@ -244,6 +244,16 @@
     const grid = [0, .25, .5, .75, 1].map((t) => `<line x1="40" x2="${w}" y1="${20 + ch - t * ch}" y2="${20 + ch - t * ch}" stroke="#EEF1F5"/><text x="0" y="${24 + ch - t * ch}" font-size="13" fill="#8A94A6">${t ? (maxP * t / 1e9).toFixed(0) + ' M' : '0'}</text>`).join('');
     const bidang = (d.bidang || []).slice().sort((a, b) => b.pagu - a.pagu);
 
+    const ibi = d.ibku;
+    let periodeCtl = '';
+    if (ibi && ibi.periode && (ibi.bulan || []).length) {
+      const [cY, cM] = String(ibi.periode).split('-');
+      const tahunL = [...new Set(ibi.bulan.map((b) => b.slice(0, 4)))];
+      const bulanL = ibi.bulan.filter((b) => b.startsWith(cY)).map((b) => b.slice(5));
+      periodeCtl = `<select class="input" id="db-bln" style="width:130px" title="Bulan BKU">${bulanL.map((m) => `<option value="${m}" ${m === cM ? 'selected' : ''}>${BULAN[Number(m) - 1]}</option>`).join('')}</select>
+        <select class="input" id="db-thn" style="width:92px" title="Tahun BKU">${tahunL.map((y) => `<option value="${y}" ${y === cY ? 'selected' : ''}>${y}</option>`).join('')}</select>
+        ${canWrite() ? `<button class="btn btn-xs" data-act="ibku-per-add" title="Tambah periode BKU">${ic('plus')} Periode</button>` : ''}`;
+    }
     $('#app').innerHTML = shell('dashboard', 'Ringkasan', `Selamat datang kembali, ${esc(S.session.user.nama)}!`, `
       <div class="grid-2">
         <div class="card">
@@ -285,7 +295,13 @@
           ${bkuRows.map((b) => `<div class="tx"><div class="avatar">${esc(initials(b.uraian))}</div><div class="info"><b>${esc(b.uraian)}</b><span>${esc(fmtTgl(b.tanggal))} · ${b.penerimaan ? 'Penerimaan' : 'Pengeluaran'}</span></div>
             <div class="amt ${b.penerimaan ? 'in' : 'out'}">${b.penerimaan ? '+' : '−'}Rp ${rp(b.penerimaan || b.pengeluaran)}</div></div>`).join('') || '<div class="empty">Belum ada transaksi.</div>'}
         </div>
-      </div>`);
+      </div>`, periodeCtl);
+    if (periodeCtl) {
+      const pick = (ym) => { S.bulan = ym; S.app = null; render(); };
+      const [cY, cM] = String(ibi.periode).split('-');
+      $('#db-bln').addEventListener('change', (e) => pick(`${cY}-${e.target.value}`));
+      $('#db-thn').addEventListener('change', (e) => { const y = e.target.value; const ms = ibi.bulan.filter((b) => b.startsWith(y)); pick(ms.includes(`${y}-${cM}`) ? `${y}-${cM}` : ms[ms.length - 1]); });
+    }
     loadRfk2().then((r) => {
       const b = lastBulan(r);
       const t = RC.compute(r.master, r.idx, b);
@@ -1108,7 +1124,7 @@
 
       if (act === 'ibku-per-add') {
         await loadApp();
-        const last = (S.ibku?.bulan || []).slice(-1)[0];
+        const last = (S.app?.ibku?.bulan || S.ibku?.bulan || []).slice(-1)[0];
         if (!last) return toast('Belum ada periode BKU sebagai dasar saldo awal.', true);
         const [ly, lm] = last.split('-').map(Number), ny = lm === 12 ? ly + 1 : ly, nm = lm === 12 ? 1 : lm + 1;
         return modal('Tambah Periode BKU', `<div class="form-grid"><div class="field"><label>Bulan</label><select class="input" name="bln">${BULAN.map((n, i) => `<option value="${String(i + 1).padStart(2, '0')}" ${i + 1 === nm ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
