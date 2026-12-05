@@ -566,3 +566,20 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .sp-doc .sp-pb { page-break-after: always; } .sp-doc .sp-pb:last-child { page-break-after: auto; }
 @media screen { .sp-doc .sp-pb + .sp-pb { border-top: 2px dashed #cbd5e1; margin-top: 24px; padding-top: 24px; } }
 .modal.modal:has(.peg-form) { width: min(500px, 100vw); }
+/* Nota Dinas & Surat Tugas */
+.sp-doc .sp-kop { display: flex; align-items: center; gap: 14px; border-bottom: 1.5px solid #000; padding-bottom: 10px; margin-bottom: 14px; font-family: Arial, Helvetica, sans-serif; }
+.sp-doc .sp-kop img { height: 104px; } .sp-doc .sp-kop > div { flex: 1; text-align: center; padding-right: 60px; }
+.sp-doc .k1 { font-size: 15pt; font-weight: 700; } .sp-doc .k2 { font-size: 20pt; font-weight: 700; line-height: 1.15; margin-bottom: 6px; }
+.sp-doc .k3 { font-size: 9.5pt; font-weight: 700; line-height: 1.55; }
+.sp-doc .nd-title { text-align: center; font-weight: 700; text-decoration: underline; font-size: 13pt; margin: 6px 0 10px; }
+.sp-doc table.nd-h { width: 100%; border-collapse: collapse; } .sp-doc .nd-h td { padding: 1px 0; vertical-align: top; }
+.sp-doc .nd-h td:first-child { width: 90px; padding-left: 4px; } .sp-doc .nd-h td:nth-child(2) { width: 16px; }
+.sp-doc .nd-hr { border: 0; border-top: 1px solid #000; margin: 6px 0 12px; }
+.sp-doc .ind { text-indent: 36px; text-align: justify; margin: 0 0 12px; }
+.sp-doc table.nd-m { width: auto; margin: 0 0 4px 36px; border-collapse: collapse; } .sp-doc .nd-m td { padding: 0; vertical-align: top; line-height: 1.4; }
+.sp-doc .nd-m .nn { width: 26px; } .sp-doc .nd-m .nl { padding-right: 6px; white-space: nowrap; } .sp-doc .nd-m .nc { width: 16px; } 
+.sp-doc table.spt-m { margin: 0; } .sp-doc table.spt-r { width: 100%; border-collapse: collapse; } .sp-doc .spt-r > tbody > tr > td { vertical-align: top; padding: 2px 0; }
+.sp-doc .spt-r .rl { width: 62px; padding-left: 4px; } .sp-doc .spt-r .rc { width: 18px; }
+.sp-doc table.spt-n { width: 100%; border-collapse: collapse; } .sp-doc .spt-n td { vertical-align: top; padding: 0 0 3px; text-align: justify; } .sp-doc .spt-n .nn { width: 26px; }
+.sp-doc .spt-tp { margin: 16px 0 0 52%; line-height: 1.4; }
+@media print { .sp-doc .sp-ttd { break-inside: avoid; } }

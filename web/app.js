@@ -685,7 +685,7 @@
         ${stk(esc(f.tujuan), esc(mm?.instansiTujuan || ''))}
         <td class="stk"><span class="clip" style="max-width:380px">${esc(f.maksud) || '<i class="muted">—</i>'}</span></td>
         ${stk(waktu(mm), lama(mm))}
-        <td><div class="row-actions"><button class="icon-btn" title="Pratinjau SPT" data-act="sp-print-spt">${ic('eye')}<b class="sp-lbl">SPT</b></button>${W ? `<button class="icon-btn" title="Ubah SPT" data-act="spt-edit">${ic('edit')}</button>` : ''}</div></td></tr>`; }).join('');
+        <td><div class="row-actions"><button class="icon-btn" title="Pratinjau Nota Dinas" data-act="sp-print-nd">${ic('eye')}<b class="sp-lbl">Nota Dinas</b></button><button class="icon-btn" title="Pratinjau SPT" data-act="sp-print-spt">${ic('eye')}<b class="sp-lbl">SPT</b></button>${W ? `<button class="icon-btn" title="Ubah SPT" data-act="spt-edit">${ic('edit')}</button>` : ''}</div></td></tr>`; }).join('');
       content = `<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama</span></th><th>Tujuan<br><span class="muted">Kota · Instansi</span></th><th>Maksud / Keperluan</th><th>Waktu Pelaksanaan<br><span class="muted">Tanggal · Lama</span></th><th></th></tr></thead>
         <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada data pada periode ini.</td></tr>'}</tbody></table></div>`;
     } else if (tab === 'sppd') {
@@ -723,24 +723,95 @@
   const spDone = (msg) => { toast(msg); spDirty(); render(); };
   // ---- pratinjau SPT & SPPD (halaman pratinjau seperti Laporan BP/BPP)
   const TGL_PJG = (d) => { if (!d) return '……………'; const [y, m, dd] = String(d).slice(0, 10).split('-'); return `${Number(dd)} ${BULAN[Number(m) - 1]} ${y}`; };
+  const SP_KOP = `<div class="kop2"><img src="/logo-bengkalis.png" alt=""><div><div class="k1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="k2">DINAS LINGKUNGAN HIDUP</div><div class="k3">Jalan Pertanian, Desa Senggoro, Bengkalis, Riau 28714,<br>Telepon (0766), 21582 Faksimile (0766) 21582<br>Laman www.dlh.bengkaliskab.go.id, Pos-el dlh_kab_bengkalis@sanapati.net</div></div></div>`;
+  const SATKER = 'Dinas Lingkungan Hidup Kabupaten Bengkalis';
+  const spPegBlok = (g, withSatker) => g.members.map((y, i) => {
+    const q = (S.spm?.pegawai || []).find((p) => p.nama.toLowerCase() === String(y.nama).toLowerCase()) || {};
+    const out = q.unit === 'Outsourcing';
+    const pg = q.pangkat && q.golongan ? `${q.pangkat} (${q.golongan})` : (q.pangkat || q.golongan || '-');
+    const r = (l, v, b) => `<tr><td class="l">${l}</td><td class="c0">:</td><td>${b ? `<b>${v}</b>` : v}</td></tr>`;
+    return `<div class="pb-item"><span class="no">${g.members.length > 1 || true ? i + 1 + '.' : ''}</span><table class="pt">${r('Nama', esc(y.nama), true)}${r(out ? 'Nir' : 'Nip', esc(q.nip || '-'))}${r(withSatker ? 'Pangkat/Golongan' : 'Pangkat/Gol', esc(out ? '-' : pg))}${r('Jabatan', esc(q.jabatan || '-'))}${withSatker ? r('Satuan Kerja', SATKER) : ''}</table></div>`;
+  }).join('');
+  const spInfo = (g) => {
+    const f = g.first, m = f.m || {}, lap = m.laporan || {};
+    const sub = (S.app?.subkegiatan || []).find((x) => x.kode === lap.subKode);
+    const tahun = S.app?.meta?.tahun || new Date().getFullYear();
+    const hari = m.berangkat && m.kembali ? dayDiff(m.berangkat, m.kembali) + 1 : 0;
+    const maksud = String(m.keperluan || f.maksud || '').replace(/^melaksanakan tugas\s+/i, '').replace(/^dalam rangka\s+/i, '');
+    const tj = String(m.kotaTujuan || f.tujuan || '').trim();
+    const hal = tj ? (/^(kecamatan|kota|kabupaten|provinsi)/i.test(tj) ? tj : 'Kecamatan ' + tj) : '';
+    const terbilang = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas', 'dua belas', 'tiga belas', 'empat belas', 'lima belas'];
+    return { m, lap, sub, tahun, hari, maksud, hal, hariTxt: hari ? `${hari} (${terbilang[hari] || hari}) hari` : '……… hari', tgl: m.berangkat ? `${TGL_PJG(m.berangkat)}${m.kembali && m.kembali !== m.berangkat ? ' s/d ' + TGL_PJG(m.kembali) : ''}` : '……………', instansi: m.instansiTujuan || '' };
+  };
+  const TERB = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas', 'dua belas', 'tiga belas', 'empat belas', 'lima belas', 'enam belas', 'tujuh belas', 'delapan belas', 'sembilan belas', 'dua puluh', 'dua puluh satu', 'dua puluh dua', 'dua puluh tiga', 'dua puluh empat', 'dua puluh lima', 'dua puluh enam', 'dua puluh tujuh', 'dua puluh delapan', 'dua puluh sembilan', 'tiga puluh', 'tiga puluh satu'];
+  const spLama = (m) => { const n = m?.berangkat && m?.kembali ? dayDiff(m.berangkat, m.kembali) + 1 : 0; return n ? `${n} (${TERB[n] || n}) hari` : '… (…) hari'; };
+  const spRentang = (m) => {
+    if (!m?.berangkat) return '……………';
+    const [y1, m1, d1] = m.berangkat.split('-').map(Number);
+    if (!m.kembali) return `${d1} ${BULAN[m1 - 1]} ${y1}`;
+    const [y2, m2, d2] = m.kembali.split('-').map(Number);
+    return `${d1} ${BULAN[m1 - 1]}${y1 !== y2 ? ' ' + y1 : ''} s/d ${d2} ${BULAN[m2 - 1]} ${y2}`;
+  };
+  const spKop = () => `<div class="sp-kop"><img src="/logo-bengkalis.png" alt=""><div><div class="k1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="k2">DINAS LINGKUNGAN HIDUP</div><div class="k3">Jalan Pertanian, Desa Senggoro, Bengkalis, Riau 28714,<br>Telepon (0766), 21582 Faksimile (0766) 21582<br>Laman www.dlh.bengkaliskab.go.id, Pos-el dlh_kab_bengkalis@sanapati.net</div></div></div>`;
+  const spPeg = (y, withSatker) => {
+    const q = (S.spm?.pegawai || []).find((p) => p.nama.toLowerCase() === String(y.nama).toLowerCase()) || {};
+    const out = q.unit === 'Outsourcing';
+    const jab = q.jabatan || '-';
+    return { nama: y.nama, idLbl: out ? 'Nir' : 'Nip', id: q.nip || '-', pg: q.pangkat ? q.pangkat + (q.golongan ? ` (${q.golongan})` : '') : (q.golongan || '-'), jab: withSatker ? jab.replace(/Kabupaten/g, 'Kab.') : jab, out };
+  };
+  const spTujuanFull = (t) => { const x = String(t || '').trim(); return !x ? '……' : /^(kecamatan|kota|kabupaten|provinsi)\b/i.test(x) ? x : `Kecamatan ${x}`; };
   function spDocHtml(kind, g, kp, pil) {
     const it = pil || g.first;
     const m = it.m || {};
+    const lap = m.laporan || {};
+    const dasar = [...(lap.dasar || [])];
+    if (lap.notaNo) dasar.push(`Sekretaris Dinas Lingkungan Hidup Kabupaten Bengkalis Nomor : ${lap.notaNo}${lap.notaTgl ? ' tanggal ' + TGL_PJG(lap.notaTgl) : ''}.`);
+    const keperluan = esc(m.keperluan || it.maksud || '');
+    const tujuan = m.kotaTujuan || it.tujuan || '';
+    const jenisTxt = it.jns === 'kota' ? 'dalam kota' : 'biasa';
+    if (kind === 'nd') {
+      const d0 = String((lap.dasar || [])[0] || '').replace(/[.\s]+$/, '');
+      const mem = g.members.map((y, i) => { const p = spPeg(y, false); return `<tr><td class="nn">${i + 1}.</td><td class="nl">Nama</td><td class="nc">:</td><td class="nv"><b>${esc(p.nama)}</b></td></tr>
+        <tr><td></td><td class="nl">${p.idLbl}</td><td class="nc">:</td><td class="nv">${esc(p.id)}</td></tr>
+        <tr><td></td><td class="nl">Pangkat/Gol</td><td class="nc">:</td><td class="nv">${esc(p.pg)}</td></tr>
+        <tr><td></td><td class="nl">Jabatan</td><td class="nc">:</td><td class="nv">${esc(p.jab)}</td></tr><tr><td colspan="4" style="height:12px"></td></tr>`; }).join('');
+      return `${spKop()}<div class="nd-title">NOTA DINAS</div>
+        <table class="nd-h">
+        <tr><td>Kepada</td><td>:</td><td>Kepala Dinas Lingkungan Hidup Kabupaten Bengkalis</td></tr>
+        <tr><td>Dari</td><td>:</td><td>Sekretaris Dinas Lingkungan Hidup Kabupaten Bengkalis</td></tr>
+        <tr><td>Tanggal</td><td>:</td><td>${esc(TGL_PJG(lap.notaTgl))}</td></tr>
+        <tr><td>Nomor</td><td>:</td><td>${esc(lap.notaNo || '……………………')}</td></tr>
+        <tr><td>Sifat</td><td>:</td><td>Biasa</td></tr>
+        <tr><td>Lampiran</td><td>:</td><td>1 (satu) eksamplar</td></tr>
+        <tr><td>Hal</td><td>:</td><td>Mohon persetujuan penerbitan ST dan SPD <i>Ke ${esc(spTujuanFull(tujuan))}</i></td></tr></table>
+        <hr class="nd-hr">
+        <p class="ind j">Berdasarkan ${esc(d0 || '……………………')}, ${keperluan || '……………………'}</p>
+        <p class="ind j">Sehubungan hal tersebut mohon kiranya Bapak berkenan menerbitkan Surat Tugas (ST) dan Surat Perjalanan Dinas (SPD) untuk kegiatan dimaksud sebagai berikut:</p>
+        <table class="nd-m">${mem}</table>
+        <p class="ind j">Adapun perjalanan dinas ${jenisTxt} yang bersangkutan selama ${esc(spLama(m))} terhitung dari tanggal ${esc(spRentang(m))}.</p>
+        <p class="ind j">Demikian disampaikan, atas perkenan Bapak diucapkan terima kasih.</p>`;
+    }
+    if (kind === 'spt') {
+      const mem = g.members.map((y, i) => { const p = spPeg(y, true); return `<tr><td class="nn">${i + 1}.</td><td class="nl">Nama</td><td class="nc">:</td><td class="nv"><b>${esc(p.nama)}</b></td></tr>
+        <tr><td></td><td class="nl">${p.idLbl}</td><td class="nc">:</td><td class="nv">${esc(p.id)}</td></tr>
+        <tr><td></td><td class="nl">Pangkat/Golongan</td><td class="nc">:</td><td class="nv">${esc(p.pg)}</td></tr>
+        <tr><td></td><td class="nl">Jabatan</td><td class="nc">:</td><td class="nv">${esc(p.jab)}</td></tr>
+        <tr><td></td><td class="nl">Satuan Kerja</td><td class="nc">:</td><td class="nv">Dinas Lingkungan Hidup Kabupaten Bengkalis</td></tr>`; }).join('');
+      const olist = (arr) => `<table class="spt-n">${arr.map((t, i) => `<tr><td class="nn">${i + 1}.</td><td class="j">${t}</td></tr>`).join('')}</table>`;
+      const untuk = [keperluan || '……………………', `Lamanya Perjalanan Dinas : ${esc(spLama(m))} dari tanggal ${esc(spRentang(m))}.`, 'Setelah melaksanakan tugas paling lama 5 (lima) hari menyampaikan laporan tertulis kepada pimpinan.', 'Biaya pelaksanaan perjalanan dinas ini dibebankan pada SKPD Dinas Lingkungan Hidup Kabupaten Bengkalis.'];
+      return `${spKop()}<div class="nd-title" style="margin-bottom:2px">SURAT TUGAS</div><div class="c">Nomor : ${esc(it.sptNo || '……………………')}</div>
+        <table class="spt-r"><tr><td class="rl">Dasar</td><td class="rc">:</td><td>${dasar.length ? olist(dasar.map(esc)) : '……………………'}</td></tr></table>
+        <div class="c" style="margin:10px 0 8px"><b>MEMERINTAHKAN :</b></div>
+        <table class="spt-r"><tr><td class="rl">Kepada</td><td class="rc">:</td><td><table class="nd-m spt-m">${mem}</table></td></tr>
+        <tr><td class="rl">Untuk</td><td class="rc">:</td><td>${olist(untuk)}</td></tr></table>
+        <div class="spt-tp">Ditetapkan di : Bengkalis<br>Pada Tanggal : ${esc(TGL_PJG(it.sptTgl))}</div>
+        <div class="sp-ttd" style="margin-top:6px">${esc(kp.jabatan1 || 'KEPALA DINAS LINGKUNGAN HIDUP')}<br>${esc(kp.jabatan2 || 'KABUPATEN BENGKALIS')}<div class="sp"></div><b><u>${esc(kp.nama || '………………………')}</u></b><br>${esc(kp.pangkat || '')}<br>NIP. ${esc(kp.nip || '………………')}</div>`;
+    }
     const pg = (S.spm?.pegawai || []).find((p) => p.nama.toLowerCase() === String(it.nama).toLowerCase()) || {};
     const hari = m.berangkat && m.kembali ? dayDiff(m.berangkat, m.kembali) + 1 : 0;
-    const kop = `<div class="kop"><img src="/logo-bengkalis.png" alt=""><div><div class="l1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="l2">DINAS LINGKUNGAN HIDUP</div></div><div style="width:58px"></div></div>`;
+    const kop = spKop();
     const ttd = `<div class="sp-ttd">Bengkalis, ${esc(TGL_PJG(m.sptTgl || it.sptTgl))}<br>${esc(kp.jabatan1 || 'KEPALA DINAS LINGKUNGAN HIDUP')}<br>${esc(kp.jabatan2 || 'KABUPATEN BENGKALIS')}<div class="sp"></div><b><u>${esc(kp.nama || '………………………')}</u></b><br>${esc(kp.pangkat || '')}<br>NIP. ${esc(kp.nip || '………………')}</div>`;
-    const keperluan = esc(m.keperluan || it.maksud || '');
-    const tujuan = esc([m.kotaTujuan || it.tujuan, m.instansiTujuan].filter(Boolean).join(' — '));
-    if (kind === 'spt') {
-      return `${kop}<h2>SURAT PERINTAH TUGAS</h2><p class="c">Nomor : ${esc(it.sptNo || '……………………')}</p>
-        <table class="t0"><tr><td style="width:90px">Dasar</td><td style="width:14px">:</td><td>${(m.laporan?.dasar || []).length ? (m.laporan.dasar).map((d, i, a) => `<div style="margin-bottom:4px">${a.length > 1 ? i + 1 + '. ' : ''}${esc(d)}</div>`).join('') : '……………………'}</td></tr></table>
-        <p class="c"><b>MEMERINTAHKAN :</b></p>
-        <table class="t0"><tr><td style="width:90px">Kepada</td><td style="width:14px">:</td><td>${g.members.map((y, i) => { const q = (S.spm?.pegawai || []).find((p) => p.nama.toLowerCase() === String(y.nama).toLowerCase()) || {}; return `<div style="margin-bottom:6px">${g.members.length > 1 ? i + 1 + '. ' : ''}<b>${esc(y.nama)}</b>${[q.nip ? (q.unit === 'Outsourcing' ? 'NIR. ' : 'NIP. ') + esc(q.nip) : '', esc([q.pangkat, q.golongan].filter(Boolean).join(' / ')), esc(q.jabatan || '')].filter(Boolean).map((t) => '<br>' + t).join('')}</div>`; }).join('')}</td></tr>
-        <tr><td>Untuk</td><td>:</td><td>${keperluan || '……………………'}${tujuan ? `<br>Tujuan: ${tujuan}` : ''}</td></tr>
-        <tr><td>Waktu</td><td>:</td><td>${m.berangkat ? `${esc(TGL_PJG(m.berangkat))}${m.kembali ? ' s.d. ' + esc(TGL_PJG(m.kembali)) : ''} (${hari} hari)` : '……………………'}</td></tr></table>
-        <p class="j">Demikian Surat Perintah Tugas ini dibuat untuk dilaksanakan dengan penuh tanggung jawab dan melaporkan hasilnya kepada pemberi tugas.</p>${ttd}`;
-    }
+    const tujuanS = esc([m.kotaTujuan || it.tujuan, m.instansiTujuan].filter(Boolean).join(' — '));
     const row = (n, a, b) => `<tr><td class="n">${n}</td><td>${a}</td><td>${b}</td></tr>`;
     return `${kop}<h2 style="margin-bottom:2px">SURAT PERJALANAN DINAS (SPPD)</h2><p class="c">Nomor : ${esc(it.sppdNo || '……………………')}</p>
       <table class="tb">
@@ -758,19 +829,19 @@
   }
   async function pageCetakSppd(kind, params) {
     const it = S.sppdPrint;
-    if (!it || !['spt', 'sppd'].includes(kind)) { location.hash = '#/sppd'; return; }
+    if (!it || !['nd', 'spt', 'sppd'].includes(kind)) { location.hash = '#/sppd'; return; }
     await loadSpm();
     let kp = {};
     try { kp = (await loadRfk2()).master.kepala || {}; } catch { /* abaikan */ }
     const paper = params.get('kertas') || 'A4';
-    const judul = `${kind === 'spt' ? 'Surat Perintah Tugas (SPT)' : 'Surat Perjalanan Dinas (SPPD)'} — ${it.sptNo || it.first.nama}`;
+    const judul = `${kind === 'nd' ? 'Nota Dinas' : kind === 'spt' ? 'Surat Tugas (SPT)' : 'Surat Perjalanan Dinas (SPPD)'} — ${it.sptNo || it.first.nama}`;
     document.title = `${judul} · e-keuangan`;
     $('#app').innerHTML = `<div class="print-page">
       <div class="print-bar"><a class="btn" href="#/sppd">${ic('back')} Kembali</a><b>${esc(judul)}</b><div class="grow"></div>
         <label class="small muted">Kertas</label><select class="input" id="pp-paper" style="width:90px;height:36px"><option ${paper === 'A4' ? 'selected' : ''}>A4</option><option ${paper === 'F4' ? 'selected' : ''}>F4</option></select>
         <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button></div>
       <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} portrait; margin: 15mm 20mm; }</style>
-      <div class="paper portrait ${paper} sp-doc">${kind === 'spt' ? spDocHtml('spt', it, kp) : it.members.map((y) => `<div class="sp-pb">${spDocHtml('sppd', it, kp, y)}</div>`).join('')}</div></div>`;
+      <div class="paper portrait ${paper} sp-doc">${kind !== 'sppd' ? spDocHtml(kind, it, kp) : it.members.map((y) => `<div class="sp-pb">${spDocHtml('sppd', it, kp, y)}</div>`).join('')}</div></div>`;
     $('#pp-paper').addEventListener('change', (e) => { location.hash = `#/cetak-sppd/${kind}?kertas=${e.target.value}`; });
   }
   async function sppdAct(act, a, tr) {
@@ -779,6 +850,7 @@
     if (act === 'sp-tab') { S.sppdTab = a.dataset.tab; S.sppdQ = ''; spKeep(); return render(); }
     if (act === 'sp-kind') { S.spmKind = a.dataset.kind; S.sppdQ = ''; spKeep(); return render(); }
     const gr = tr?.dataset.gi !== undefined ? S.sptGroups?.[Number(tr.dataset.gi)] : null;
+    if (act === 'sp-print-nd' && gr) { S.sppdPrint = gr; location.hash = '#/cetak-sppd/nd'; return; }
     if (act === 'sp-print-spt' && gr) { S.sppdPrint = gr; location.hash = '#/cetak-sppd/spt'; return; }
     if (act === 'sp-print-sppd' && gr) { S.sppdPrint = gr; location.hash = '#/cetak-sppd/sppd'; return; }
     if (act === 'spt-add') return sptForm(null);
@@ -801,6 +873,9 @@
       <div class="field" style="grid-column:span 5"><label>No. SPT</label><input class="input" name="sptNo" value="${esc(g?.sptNo || '')}"></div>
       <div class="field" style="grid-column:span 3"><label>Tgl. SPT</label><input class="input" type="date" name="sptTgl" value="${esc(g?.sptTgl || '')}"></div>
       <div class="field" style="grid-column:span 4"><label>Jenis</label><select class="input" name="jenis"><option value="dalam" ${jns !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${jns === 'luar' ? 'selected' : ''}>Luar daerah</option></select></div>
+      <h3 class="sp-h">Nota Dinas</h3>
+      <div class="field" style="grid-column:span 8"><label>Nomor Nota Dinas</label><input class="input" name="notaNo" value="${esc(m.laporan?.notaNo || '')}"></div>
+      <div class="field" style="grid-column:span 4"><label>Tgl. Nota Dinas</label><input class="input" type="date" name="notaTgl" value="${esc(m.laporan?.notaTgl || '')}"></div>
       <h3 class="sp-h">Dasar SPT</h3>
       <div id="dasar-list" style="grid-column:1/-1">${(dasar0.length ? dasar0 : ['']).map(dasarRow).join('')}</div>
       <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="dasar-add">${ic('plus')} Tambah dasar</button></div>
@@ -827,7 +902,7 @@
         let id = mem?.m?.id;
         if (id) await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...full(mem.m), ...common } });
         else id = (await api('/api/penatausahaan/sppd', { method: 'POST', body: { ...empty, jenis: mem ? (mem.jns === 'biasa' ? 'luar' : 'dalam') : sv('jenis'), noBku: mem?.noBku || '', sppdNo: mem?.sppdNo || '', namaPegawai: n, ...common } })).id;
-        await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}/laporan`, { method: 'PUT', body: { ...(mem?.m?.laporan || {}), dasar } });
+        await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}/laporan`, { method: 'PUT', body: { ...(mem?.m?.laporan || {}), dasar, notaNo: sv('notaNo'), notaTgl: sv('notaTgl') } });
       }
       for (const mem of exist) if (!names2.includes(mem.nama) && mem.m) await api(`/api/penatausahaan/sppd/${encodeURIComponent(mem.m.id)}`, { method: 'PUT', body: { ...full(mem.m), sptNo: '', sptTgl: '' } });
       spDone(edit ? 'SPT diperbarui.' : 'SPT ditambahkan.');

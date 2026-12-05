@@ -1301,6 +1301,7 @@ async function handle(req: Request): Promise<Response> {
       const lap = {
         ringkasan: str(b.ringkasan, 4000), hasil: str(b.hasil, 4000), tindakLanjut: str(b.tindakLanjut, 4000), kesimpulan: str(b.kesimpulan, 4000),
         verifikasi: ['Belum Ada', 'Menunggu Verifikasi', 'Diverifikasi', 'Perlu Perbaikan'].includes(b.verifikasi) ? b.verifikasi : 'Menunggu Verifikasi',
+        notaNo: str(b.notaNo, 120), notaTgl: /^\d{4}-\d{2}-\d{2}$/.test(String(b.notaTgl || '')) ? String(b.notaTgl) : '',
         dasar: (Array.isArray(b.dasar) ? b.dasar : []).slice(0, 10).map((x: unknown) => str(x, 500)).filter(Boolean),
         catatan: str(b.catatan, 500), tanggal: /^\d{4}-\d{2}-\d{2}$/.test(String(b.tanggal || '')) ? String(b.tanggal) : new Date().toISOString().slice(0, 10),
       };
