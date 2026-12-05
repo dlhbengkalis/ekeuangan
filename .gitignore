@@ -5,3 +5,6 @@ app.json
 .env*
 node_modules/
 _site/
+
+# data IBKU hasil impor Excel (anggaran riil + nama pejabat)
+*ibku-seed*
