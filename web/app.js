@@ -543,8 +543,8 @@
     const v = (k, def = '') => esc(l?.[k] ?? def);
     const today = new Date().toISOString().slice(0, 10);
     const pencatat = [...new Set([BP_NAME, ...(S.ibku?.pencatat || [])])];
-    const subOpts = d.subkegiatan.map((s) => `<option value="${esc(s.kode)}" ${s.kode === l?.kodeDpa ? 'selected' : ''}>${esc(s.kode)} — ${esc(s.nama.slice(0, 70))}</option>`).join('');
-    const rekOpts = (sk, sel) => `<option value="">—</option>${(d.subkegiatan.find((s) => s.kode === sk)?.belanja || []).map((b) => `<option value="${esc(b.kode)}" ${b.kode === sel ? 'selected' : ''}>${esc(b.kode)} — ${esc((b.nama || '').slice(0, 60))}</option>`).join('')}`;
+    const subOpts = d.subkegiatan.map((s) => `<option value="${esc(s.kode)}" ${s.kode === l?.kodeDpa ? 'selected' : ''}>${esc(s.kode)}</option>`).join('');
+    const rekOpts = (sk, sel) => `<option value="">—</option>${(d.subkegiatan.find((s) => s.kode === sk)?.belanja || []).map((b) => `<option value="${esc(b.kode)}" ${b.kode === sel ? 'selected' : ''}>${esc(b.kode)}</option>`).join('')}`;
     const fld = (label, name, extra = '', cls = '') => `<div class="field ${cls}"><label>${label}</label><input class="input" name="${name}" ${extra}></div>`;
     const sec = (t) => `<div class="ibku-sec">${t}</div>`;
     const mkCol = (l?.mk || 'K') === 'M' ? '#16a34a' : '#dc2626';
@@ -560,14 +560,14 @@
       ${fld('Nama rekanan / penyedia / wajib pajak', 'rekanan', `value="${v('rekanan')}"`)}
       <div class="field"><label>Kode DPA (sub kegiatan)</label><select class="input" name="kodeDpa"><option value="">—</option>${subOpts}</select></div>
       <div class="field"><label>Kode belanja</label><select class="input" name="kodeBelanja">${rekOpts(l?.kodeDpa, l?.kodeBelanja)}</select></div>
-      ${fld('Jumlah (Rp)', 'jumlah', `inputmode="numeric" value="${l ? rp(l.jumlah) : ''}" required`)}
+      ${fld('Jumlah (Rp)', 'jumlah', `inputmode="numeric" style="text-align:right" value="${l ? rp(l.jumlah) : ''}" required`)}
       ${sec('PAJAK')}
       ${fld('Nilai SPJ dari timbul pajak (Rp)', 'nilaiSpjPajak', `inputmode="numeric" value="${l?.nilaiSpjPajak ? rp(l.nilaiSpjPajak) : ''}"`)}
       ${fld('Kode NTPN (16 digit)', 'ntpn', `value="${v('ntpn')}"`)}
       ${fld('Kode billing / ID billing', 'billing', `value="${v('billing')}"`)}
       ${fld('NPWP', 'npwp', `value="${v('npwp')}"`)}
-      ${fld('Kode akun (411211)', 'kodeAkun', `value="${v('kodeAkun')}"`)}
-      ${fld('Kode jenis pajak (920)', 'kodeJenisPajak', `value="${v('kodeJenisPajak')}"`)}
+      ${fld('Kode akun', 'kodeAkun', `value="${v('kodeAkun')}"`)}
+      ${fld('Kode Jenis Pajak', 'kodeJenisPajak', `value="${v('kodeJenisPajak')}"`)}
       ${sec('SPM DAN SP2D')}
       ${fld('No. SPM', 'spmNo', `value="${v('spmNo')}"`)}
       ${fld('Tanggal SPM', 'spmTgl', `type="date" value="${v('spmTgl')}"`)}
@@ -575,12 +575,10 @@
       ${fld('No. SP2D', 'sp2dNo', `value="${v('sp2dNo')}"`)}
       ${fld('Tanggal SP2D', 'sp2dTgl', `type="date" value="${v('sp2dTgl')}"`)}
       ${fld('Nilai SP2D (Rp)', 'nilaiSp2d', `inputmode="numeric" value="${l?.nilaiSp2d ? rp(l.nilaiSp2d) : ''}"`)}
-      ${edit ? '' : '<label class="field" style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><input type="checkbox" name="pasangan"> Buat pasangan baris K otomatis (khusus pajak/iuran dengan M)</label>'}
     </div>`;
     const bg = modal(edit ? 'Ubah Baris BKU' : 'Tambah Baris BKU', html, async (fd) => {
       const body = Object.fromEntries(fd.entries());
       body.jumlah = parseNum(body.jumlah); body.nilaiSp2d = parseNum(body.nilaiSp2d); body.nilaiSpjPajak = parseNum(body.nilaiSpjPajak);
-      body.pasangan = fd.get('pasangan') === 'on';
       if (edit) await api(`/api/penatausahaan/ibku/${encodeURIComponent(l.id)}`, { method: 'PUT', body });
       else await api('/api/penatausahaan/ibku', { method: 'POST', body });
       toast(edit ? 'Baris diperbarui.' : 'Baris ditambahkan.'); S.app = null; await loadApp(true); render();
