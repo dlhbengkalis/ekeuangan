@@ -870,12 +870,13 @@
     const dasar0 = (m.laporan?.dasar || []);
     const tujL = [...tuj]; const tuj0 = m.kotaTujuan || f.tujuan || ''; if (tuj0 && !tujL.includes(tuj0)) tujL.unshift(tuj0);
     const html = `<div class="grid2 sppd-form">
-      <div class="field" style="grid-column:span 5"><label>No. SPT</label><input class="input" name="sptNo" value="${esc(g?.sptNo || '')}"></div>
-      <div class="field" style="grid-column:span 3"><label>Tgl. SPT</label><input class="input" type="date" name="sptTgl" value="${esc(g?.sptTgl || '')}"></div>
-      <div class="field" style="grid-column:span 4"><label>Jenis</label><select class="input" name="jenis"><option value="dalam" ${jns !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${jns === 'luar' ? 'selected' : ''}>Luar daerah</option></select></div>
       <h3 class="sp-h">Nota Dinas</h3>
       <div class="field" style="grid-column:span 8"><label>Nomor Nota Dinas</label><input class="input" name="notaNo" value="${esc(m.laporan?.notaNo || '')}"></div>
       <div class="field" style="grid-column:span 4"><label>Tgl. Nota Dinas</label><input class="input" type="date" name="notaTgl" value="${esc(m.laporan?.notaTgl || '')}"></div>
+      <h3 class="sp-h">SPT</h3>
+      <div class="field" style="grid-column:span 5"><label>No. SPT</label><input class="input" name="sptNo" value="${esc(g?.sptNo || '')}"></div>
+      <div class="field" style="grid-column:span 3"><label>Tgl. SPT</label><input class="input" type="date" name="sptTgl" value="${esc(g?.sptTgl || '')}"></div>
+      <div class="field" style="grid-column:span 4"><label>Jenis</label><select class="input" name="jenis"><option value="dalam" ${jns !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${jns === 'luar' ? 'selected' : ''}>Luar daerah</option></select></div>
       <h3 class="sp-h">Dasar SPT</h3>
       <div id="dasar-list" style="grid-column:1/-1">${(dasar0.length ? dasar0 : ['']).map(dasarRow).join('')}</div>
       <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="dasar-add">${ic('plus')} Tambah dasar</button></div>
