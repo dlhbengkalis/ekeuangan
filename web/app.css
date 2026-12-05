@@ -592,3 +592,5 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .sp-peg-tbl th, .sp-peg-tbl td, .sp-peg-tbl td b { font-size: 12px; }
 
 .sp-doc .sp-kop-img { display: block; width: 100%; height: auto; margin: 0 0 14px; }
+
+.seg.sp-tabs button { font-size: 12px; height: 34px; padding: 0 12px; }
