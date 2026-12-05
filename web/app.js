@@ -700,9 +700,9 @@
         <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada perjalanan dinas pada periode ini.</td></tr>'}</tbody></table></div>`;
     } else {
       const kind = S.spmKind || 'pegawai';
-      const cols = { pegawai: ['Nama', 'NIP', 'Pangkat / Gol.', 'Jabatan', 'Unit Kerja'], tujuan: ['Nama Tujuan', 'Jenis', 'Provinsi'], standar: ['Tujuan / Kota', 'Jenis', 'Uang Harian (Rp)', 'Penginapan / malam (Rp)', 'Transport PP (Rp)'] }[kind];
+      const cols = { pegawai: ['Nama', 'NIP / NIR', 'Pangkat / Gol.', 'Jabatan', 'Status'], tujuan: ['Nama Tujuan', 'Jenis', 'Provinsi'], standar: ['Tujuan / Kota', 'Jenis', 'Uang Harian (Rp)', 'Penginapan / malam (Rp)', 'Transport PP (Rp)'] }[kind];
       const jl = (j) => (j === 'luar' ? 'Luar daerah' : 'Dalam daerah');
-      const cell = { pegawai: (r) => [`<b>${esc(r.nama)}</b>`, esc(r.nip), esc([r.pangkat, r.golongan].filter(Boolean).join(' / ')), esc(r.jabatan), esc(r.unit)], tujuan: (r) => [`<b>${esc(r.nama)}</b>`, jl(r.jenis), esc(r.provinsi)], standar: (r) => [`<b>${esc(r.kota)}</b>`, jl(r.jenis), rp(r.uangHarian), rp(r.penginapan), rp(r.transport)] }[kind];
+      const cell = { pegawai: (r) => [`<b>${esc(r.nama)}</b>`, esc(r.nip), esc([r.pangkat, r.golongan].filter(Boolean).join(' / ')), esc(r.jabatan), r.unit === 'Outsourcing' ? 'Outsourcing' : 'ASN / PPPK'], tujuan: (r) => [`<b>${esc(r.nama)}</b>`, jl(r.jenis), esc(r.provinsi)], standar: (r) => [`<b>${esc(r.kota)}</b>`, jl(r.jenis), rp(r.uangHarian), rp(r.penginapan), rp(r.transport)] }[kind];
       const rows = (S.spm[kind] || []).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
       const numc = kind === 'standar' ? [2, 3, 4] : [];
       content = `<div class="seg" style="margin-bottom:10px">${[['pegawai', 'Pegawai'], ['tujuan', 'Tujuan Perjalanan'], ['standar', 'Standar Biaya']].map(([k, l]) => `<button class="${k === kind ? 'on' : ''}" data-act="sp-kind" data-kind="${k}">${l}</button>`).join('')}</div>
@@ -736,7 +736,7 @@
       return `${kop}<h2>SURAT PERINTAH TUGAS</h2><p class="c">Nomor : ${esc(it.sptNo || '……………………')}</p>
         <table class="t0"><tr><td style="width:90px">Dasar</td><td style="width:14px">:</td><td>${(m.laporan?.dasar || []).length ? (m.laporan.dasar).map((d, i, a) => `<div style="margin-bottom:4px">${a.length > 1 ? i + 1 + '. ' : ''}${esc(d)}</div>`).join('') : '……………………'}</td></tr></table>
         <p class="c"><b>MEMERINTAHKAN :</b></p>
-        <table class="t0"><tr><td style="width:90px">Kepada</td><td style="width:14px">:</td><td>${g.members.map((y, i) => { const q = (S.spm?.pegawai || []).find((p) => p.nama.toLowerCase() === String(y.nama).toLowerCase()) || {}; return `<div style="margin-bottom:6px">${g.members.length > 1 ? i + 1 + '. ' : ''}<b>${esc(y.nama)}</b>${[q.nip ? 'NIP. ' + esc(q.nip) : '', esc([q.pangkat, q.golongan].filter(Boolean).join(' / ')), esc(q.jabatan || '')].filter(Boolean).map((t) => '<br>' + t).join('')}</div>`; }).join('')}</td></tr>
+        <table class="t0"><tr><td style="width:90px">Kepada</td><td style="width:14px">:</td><td>${g.members.map((y, i) => { const q = (S.spm?.pegawai || []).find((p) => p.nama.toLowerCase() === String(y.nama).toLowerCase()) || {}; return `<div style="margin-bottom:6px">${g.members.length > 1 ? i + 1 + '. ' : ''}<b>${esc(y.nama)}</b>${[q.nip ? (q.unit === 'Outsourcing' ? 'NIR. ' : 'NIP. ') + esc(q.nip) : '', esc([q.pangkat, q.golongan].filter(Boolean).join(' / ')), esc(q.jabatan || '')].filter(Boolean).map((t) => '<br>' + t).join('')}</div>`; }).join('')}</td></tr>
         <tr><td>Untuk</td><td>:</td><td>${keperluan || '……………………'}${tujuan ? `<br>Tujuan: ${tujuan}` : ''}</td></tr>
         <tr><td>Waktu</td><td>:</td><td>${m.berangkat ? `${esc(TGL_PJG(m.berangkat))}${m.kembali ? ' s.d. ' + esc(TGL_PJG(m.kembali)) : ''} (${hari} hari)` : '……………………'}</td></tr></table>
         <p class="j">Demikian Surat Perintah Tugas ini dibuat untuk dilaksanakan dengan penuh tanggung jawab dan melaporkan hasilnya kepada pemberi tugas.</p>${ttd}`;
@@ -745,7 +745,7 @@
     return `${kop}<h2 style="margin-bottom:2px">SURAT PERJALANAN DINAS (SPPD)</h2><p class="c">Nomor : ${esc(it.sppdNo || '……………………')}</p>
       <table class="tb">
       ${row(1, 'Pengguna Anggaran / Kuasa Pengguna Anggaran', esc(kp.jabatan1 || 'Kepala Dinas Lingkungan Hidup Kabupaten Bengkalis'))}
-      ${row(2, 'Nama / NIP Pegawai yang melaksanakan perjalanan dinas', `<b>${esc(it.nama)}</b>${pg.nip ? '<br>NIP. ' + esc(pg.nip) : ''}`)}
+      ${row(2, 'Nama / NIP Pegawai yang melaksanakan perjalanan dinas', `<b>${esc(it.nama)}</b>${pg.nip ? '<br>' + (pg.unit === 'Outsourcing' ? 'NIR. ' : 'NIP. ') + esc(pg.nip) : ''}`)}
       ${row(3, 'a. Pangkat dan golongan<br>b. Jabatan / instansi', `${esc([pg.pangkat, pg.golongan].filter(Boolean).join(' / ')) || '……'}<br>${esc(pg.jabatan || '……')}`)}
       ${row(4, 'Maksud perjalanan dinas', keperluan || '……')}
       ${row(5, 'Alat angkut yang dipergunakan', m.tiket?.pergi?.maskapai ? 'Pesawat udara' : (m.transportLaut ? 'Kapal laut' : 'Kendaraan darat / dinas'))}
@@ -845,16 +845,25 @@
     const t = (n, lbl, c = 1) => `<div class="field" style="grid-column:span ${c}"><label>${lbl}</label><input class="input" name="${n}" value="${esc(r?.[n] ?? '')}"></div>`;
     const m = (n, lbl) => `<div class="field"><label>${lbl}</label><input class="input" name="${n}" inputmode="numeric" style="text-align:right" value="${r?.[n] ? rp(r[n]) : ''}"></div>`;
     const jn = `<div class="field"><label>Jenis</label><select class="input" name="jenis"><option value="dalam" ${r?.jenis !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${r?.jenis === 'luar' ? 'selected' : ''}>Luar daerah</option></select></div>`;
-    const html = { pegawai: `<div class="form-grid" style="grid-template-columns:1fr 1fr">${t('nama', 'Nama', 2)}${t('nip', 'NIP')}${t('jabatan', 'Jabatan')}${t('pangkat', 'Pangkat')}${t('golongan', 'Golongan')}${t('unit', 'Unit Kerja', 2)}</div>`,
+    const out0 = r?.unit === 'Outsourcing';
+    const sp = (n, lbl, c, extra = '') => `<div class="field" style="grid-column:span ${c}"><label${n === 'nip' ? ' id="lbl-nip"' : ''}>${lbl}</label><input class="input" name="${n}" value="${esc(r?.[n] ?? '')}" ${extra}></div>`;
+    const html = { pegawai: `<div class="grid2 sppd-form">${sp('nama', 'Nama', 8)}<div class="field" style="grid-column:span 4"><label>Status</label><select class="input" name="status"><option value="ASN">ASN / PPPK</option><option value="Outsourcing" ${out0 ? 'selected' : ''}>Outsourcing</option></select></div>
+      ${sp('nip', out0 ? 'NIR' : 'NIP', 5)}${sp('pangkat', 'Pangkat', 4, out0 ? 'disabled' : '')}${sp('golongan', 'Golongan', 3, out0 ? 'disabled' : '')}
+      ${sp('jabatan', 'Jabatan', 12)}</div>`,
       tujuan: `<div class="form-grid" style="grid-template-columns:1fr 1fr">${t('nama', 'Nama tujuan', 2)}${jn}${t('provinsi', 'Provinsi')}</div>`,
       standar: `<div class="form-grid" style="grid-template-columns:1fr 1fr">${t('kota', 'Tujuan / Kota', 2)}${jn}${m('uangHarian', 'Uang Harian (Rp)')}${m('penginapan', 'Penginapan per malam (Rp)')}${m('transport', 'Transport pergi-pulang (Rp)')}</div>` }[kind];
     const ttl = { pegawai: 'Pegawai', tujuan: 'Tujuan Perjalanan', standar: 'Standar Biaya' }[kind];
-    modal(`${edit ? 'Ubah' : 'Tambah'} ${ttl}`, html, async (fd) => {
+    const bgm = modal(`${edit ? 'Ubah' : 'Tambah'} ${ttl}`, html, async (fd) => {
       const body = Object.fromEntries(fd.entries());
+      if (kind === 'pegawai') { const out = body.status === 'Outsourcing'; body.unit = out ? 'Outsourcing' : (r?.unit && r.unit !== 'Outsourcing' ? r.unit : ''); if (out) { body.pangkat = ''; body.golongan = ''; } delete body.status; }
       for (const k of ['uangHarian', 'penginapan', 'transport']) if (k in body) body[k] = parseNum(body[k]);
       await api(`/api/penatausahaan/sppd-master/${kind}${edit ? '/' + r.id : ''}`, { method: edit ? 'PUT' : 'POST', body });
       spDone('Data disimpan.');
     });
+    if (kind === 'pegawai') {
+      const f3 = $('form', bgm); f3.classList.add('wide');
+      f3.status.addEventListener('change', () => { const o = f3.status.value === 'Outsourcing'; $('#lbl-nip', bgm).textContent = o ? 'NIR' : 'NIP'; f3.pangkat.disabled = o; f3.golongan.disabled = o; });
+    }
   }
   function sppdForm(x, fromList) {
     const edit = !!x?.id; const v = (k, def = '') => esc(x?.[k] ?? def);
