@@ -1280,12 +1280,33 @@ async function handle(req: Request): Promise<Response> {
       sptNo: r.spt_no, sptTgl: iso(r.spt_tgl), sppdNo: r.sppd_no, berangkat: iso(r.berangkat), kembali: iso(r.kembali), uangHarian: Number(r.uang_harian),
       bayar30: !!r.bayar_30, transportDarat: Number(r.transport_darat), transportLaut: Number(r.transport_laut), transportTaksi: Number(r.transport_taksi),
       kontribusi: Number(r.kontribusi), representasi: Number(r.representasi), hotel: r.hotel || {}, tiket: r.tiket || {},
+      status: r.status || 'Menunggu', statusBayar: r.status_bayar || 'Belum', catatanStatus: r.catatan_status || '', laporan: r.laporan || {},
     });
     if (!key && m === 'GET') {
       const rows = await sql`select * from ekeuangan.sppd order by berangkat nulls last, urut`;
       return json(req, { rows: rows.map(sppdRow) });
     }
     requireRole(me, WRITE_ROLES);
+    if (key && seg[4] === 'status' && m === 'PUT') {
+      const b = await body();
+      const st = ['Menunggu', 'Disetujui', 'Ditolak'].includes(b.status) ? b.status : null;
+      const sb = ['Belum', 'Dibayar'].includes(b.statusBayar) ? b.statusBayar : null;
+      const upd = await sql`update ekeuangan.sppd set status = coalesce(${st}, status), status_bayar = coalesce(${sb}, status_bayar),
+        catatan_status = ${str(b.catatan, 500)}, diubah = now(), diubah_oleh = ${me.id} where id = ${key} returning id`;
+      if (!upd.length) throw new HttpError(404, 'Data SPPD tidak ditemukan.');
+      return json(req, { ok: true });
+    }
+    if (key && seg[4] === 'laporan' && m === 'PUT') {
+      const b = await body();
+      const lap = {
+        ringkasan: str(b.ringkasan, 4000), hasil: str(b.hasil, 4000), tindakLanjut: str(b.tindakLanjut, 4000), kesimpulan: str(b.kesimpulan, 4000),
+        verifikasi: ['Belum Ada', 'Menunggu Verifikasi', 'Diverifikasi', 'Perlu Perbaikan'].includes(b.verifikasi) ? b.verifikasi : 'Menunggu Verifikasi',
+        catatan: str(b.catatan, 500), tanggal: /^\d{4}-\d{2}-\d{2}$/.test(String(b.tanggal || '')) ? String(b.tanggal) : new Date().toISOString().slice(0, 10),
+      };
+      const upd = await sql`update ekeuangan.sppd set laporan = ${sql.json(lap)}, diubah = now(), diubah_oleh = ${me.id} where id = ${key} returning id`;
+      if (!upd.length) throw new HttpError(404, 'Data SPPD tidak ditemukan.');
+      return json(req, { ok: true });
+    }
     const readSppd = async () => {
       const b = await body();
       const d = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
@@ -1327,6 +1348,96 @@ async function handle(req: Request): Promise<Response> {
       const del = await sql`delete from ekeuangan.sppd where id = ${key} returning id`;
       if (!del.length) throw new HttpError(404, 'Data SPPD tidak ditemukan.');
       await sql`update ekeuangan.bku_line set sppd_id = null where sppd_id = ${key}`;
+      return json(req, { ok: true });
+    }
+  }
+
+  // ----- SPPD: data master (pegawai, tujuan, standar biaya)
+  if (seg[1] === 'penatausahaan' && seg[2] === 'sppd-master') {
+    const kind = seg[3], id = seg[4];
+    const idn = id ? Number(id) : 0;
+    const kinds = ['pegawai', 'tujuan', 'standar'];
+    if (!kinds.includes(kind)) throw new HttpError(404, 'Data master tidak dikenal.');
+    if (!id && m === 'GET') {
+      const rows = kind === 'pegawai' ? await sql`select * from ekeuangan.sppd_pegawai order by nama`
+        : kind === 'tujuan' ? await sql`select * from ekeuangan.sppd_tujuan order by nama`
+        : await sql`select * from ekeuangan.sppd_standar order by kota`;
+      return json(req, { rows: rows.map((r: Any) => ({
+        id: Number(r.id), nama: r.nama, nip: r.nip, pangkat: r.pangkat, golongan: r.golongan, jabatan: r.jabatan, unit: r.unit,
+        jenis: r.jenis, provinsi: r.provinsi, kota: r.kota, uangHarian: Number(r.uang_harian ?? 0), penginapan: Number(r.penginapan ?? 0), transport: Number(r.transport ?? 0),
+      })) });
+    }
+    requireRole(me, WRITE_ROLES);
+    const jenisOf = (v: unknown) => (v === 'luar' ? 'luar' : 'dalam');
+    if (!id && m === 'POST') {
+      const b = await body();
+      if (kind === 'pegawai') {
+        if (!str(b.nama, 200)) throw new HttpError(400, 'Nama pegawai wajib diisi.');
+        await sql`insert into ekeuangan.sppd_pegawai (nama, nip, pangkat, golongan, jabatan, unit) values (${str(b.nama, 200)}, ${str(b.nip, 40)}, ${str(b.pangkat, 100)}, ${str(b.golongan, 20)}, ${str(b.jabatan, 200)}, ${str(b.unit, 200)})`;
+      } else if (kind === 'tujuan') {
+        if (!str(b.nama, 200)) throw new HttpError(400, 'Nama tujuan wajib diisi.');
+        await sql`insert into ekeuangan.sppd_tujuan (nama, jenis, provinsi) values (${str(b.nama, 200)}, ${jenisOf(b.jenis)}, ${str(b.provinsi, 100)})`;
+      } else {
+        if (!str(b.kota, 200)) throw new HttpError(400, 'Kota/tujuan wajib diisi.');
+        await sql`insert into ekeuangan.sppd_standar (kota, jenis, uang_harian, penginapan, transport) values (${str(b.kota, 200)}, ${jenisOf(b.jenis)}, ${Math.max(0, int(b.uangHarian))}, ${Math.max(0, int(b.penginapan))}, ${Math.max(0, int(b.transport))})`;
+      }
+      return json(req, { ok: true }, 201);
+    }
+    if (id && m === 'PUT') {
+      const b = await body();
+      let n = 0;
+      if (kind === 'pegawai') {
+        if (!str(b.nama, 200)) throw new HttpError(400, 'Nama pegawai wajib diisi.');
+        n = (await sql`update ekeuangan.sppd_pegawai set nama = ${str(b.nama, 200)}, nip = ${str(b.nip, 40)}, pangkat = ${str(b.pangkat, 100)}, golongan = ${str(b.golongan, 20)}, jabatan = ${str(b.jabatan, 200)}, unit = ${str(b.unit, 200)} where id = ${idn} returning id`).length;
+      } else if (kind === 'tujuan') {
+        if (!str(b.nama, 200)) throw new HttpError(400, 'Nama tujuan wajib diisi.');
+        n = (await sql`update ekeuangan.sppd_tujuan set nama = ${str(b.nama, 200)}, jenis = ${jenisOf(b.jenis)}, provinsi = ${str(b.provinsi, 100)} where id = ${idn} returning id`).length;
+      } else {
+        if (!str(b.kota, 200)) throw new HttpError(400, 'Kota/tujuan wajib diisi.');
+        n = (await sql`update ekeuangan.sppd_standar set kota = ${str(b.kota, 200)}, jenis = ${jenisOf(b.jenis)}, uang_harian = ${Math.max(0, int(b.uangHarian))}, penginapan = ${Math.max(0, int(b.penginapan))}, transport = ${Math.max(0, int(b.transport))} where id = ${idn} returning id`).length;
+      }
+      if (!n) throw new HttpError(404, 'Data tidak ditemukan.');
+      return json(req, { ok: true });
+    }
+    if (id && m === 'DELETE') {
+      const n = kind === 'pegawai' ? (await sql`delete from ekeuangan.sppd_pegawai where id = ${idn} returning id`).length
+        : kind === 'tujuan' ? (await sql`delete from ekeuangan.sppd_tujuan where id = ${idn} returning id`).length
+        : (await sql`delete from ekeuangan.sppd_standar where id = ${idn} returning id`).length;
+      if (!n) throw new HttpError(404, 'Data tidak ditemukan.');
+      return json(req, { ok: true });
+    }
+  }
+
+  // ----- SPPD: arsip dokumen (file disimpan base64 di database, maks. 3 MB)
+  if (seg[1] === 'penatausahaan' && seg[2] === 'sppd-arsip') {
+    const id = seg[3];
+    const meta = (r: Any) => ({ id: r.id, sppdId: r.sppd_id, nama: r.nama, kategori: r.kategori, tipe: r.tipe, ukuran: Number(r.ukuran), dibuat: r.dibuat });
+    if (!id && m === 'GET') {
+      const rows = await sql`select id, sppd_id, nama, kategori, tipe, ukuran, dibuat from ekeuangan.sppd_arsip order by dibuat desc`;
+      return json(req, { rows: rows.map(meta) });
+    }
+    if (id && m === 'GET') {
+      const r = (await sql`select * from ekeuangan.sppd_arsip where id = ${id}`)[0];
+      if (!r) throw new HttpError(404, 'Dokumen tidak ditemukan.');
+      return json(req, { ...meta(r), data: r.data });
+    }
+    requireRole(me, WRITE_ROLES);
+    if (!id && m === 'POST') {
+      const b = await body();
+      const data = String(b.data || '').replace(/^data:[^,]*,/, '');
+      if (!str(b.nama, 200) || !data) throw new HttpError(400, 'Nama dan isi dokumen wajib ada.');
+      if (!/^[A-Za-z0-9+/=\s]+$/.test(data)) throw new HttpError(400, 'Isi dokumen tidak valid.');
+      const ukuran = Math.floor(data.length * 3 / 4);
+      if (ukuran > 3 * 1024 * 1024) throw new HttpError(413, 'Ukuran dokumen maksimal 3 MB.');
+      const nid = `A-${crypto.randomUUID()}`;
+      const sp = str(b.sppdId, 60) || null;
+      await sql`insert into ekeuangan.sppd_arsip (id, sppd_id, nama, kategori, tipe, ukuran, data, dibuat_oleh)
+        values (${nid}, ${sp}, ${str(b.nama, 200)}, ${str(b.kategori, 60) || 'Lainnya'}, ${str(b.tipe, 100)}, ${ukuran}, ${data}, ${me.id})`;
+      return json(req, { ok: true, id: nid }, 201);
+    }
+    if (id && m === 'DELETE') {
+      const n = (await sql`delete from ekeuangan.sppd_arsip where id = ${id} returning id`).length;
+      if (!n) throw new HttpError(404, 'Dokumen tidak ditemukan.');
       return json(req, { ok: true });
     }
   }
