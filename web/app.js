@@ -711,7 +711,7 @@
       const bk = BIAYA_K.find((b) => b[0] === kind);
       const cols = bk ? [bk[2], 'Jenis', bk[3], bk[4]] : { pegawai: ['No.', 'Nama', 'NIP / NIR', 'Pangkat / Gol.', 'Jabatan', 'Status'], tujuan: ['Nama Tujuan', 'Jenis', 'Provinsi'], }[kind];
       const jl = (j) => (j === 'luar' ? 'Luar daerah' : 'Dalam daerah');
-      const cell = bk ? (r) => [`<b>${esc(r.tujuan)}</b>`, jl(r.jenis), esc(r.tingkat), rp(r.nilai)] : { pegawai: (r) => [esc(r.urut || ''), `<b>${esc(r.nama)}</b>`, esc(r.nip), esc([r.pangkat, r.golongan].filter(Boolean).join(' / ')), esc(r.jabatan), ['ASN', 'PPPK', 'PPPK PW', 'Outsourcing'].includes(r.unit) ? r.unit : 'ASN'], tujuan: (r) => [`<b>${esc(r.nama)}</b>`, jl(r.jenis), esc(r.provinsi)]}[kind];
+      const cell = bk ? (r) => [`<b>${esc(r.tujuan)}</b>`, jl(r.jenis), esc(r.tingkat), rp(r.nilai)] : { pegawai: (r) => [esc(r.urut || ''), `<b>${esc(r.nama)}</b>`, esc(r.nip), esc(r.pangkat && r.golongan ? `${r.pangkat} (${r.golongan})` : (r.pangkat || r.golongan || '')), esc(r.jabatan), ['ASN', 'PPPK', 'PPPK PW', 'Outsourcing'].includes(r.unit) ? r.unit : 'ASN'], tujuan: (r) => [`<b>${esc(r.nama)}</b>`, jl(r.jenis), esc(r.provinsi)]}[kind];
       const rows = (S.spm[kind] || []).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
       const numc = bk ? [3] : [];
       content = `<div class="seg sp-tabs" style="margin-bottom:10px;max-width:100%;overflow-x:auto">${[['pegawai', 'Pegawai'], ['tujuan', 'Tujuan Perjalanan'], ...BIAYA_K.map((b) => [b[0], b[1]])].map(([k, l]) => `<button class="${k === kind ? 'on' : ''}" data-act="sp-kind" data-kind="${k}">${l}</button>`).join('')}</div>
