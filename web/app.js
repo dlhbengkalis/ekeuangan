@@ -301,16 +301,14 @@
       rows.push(`<tr class="lv-P"><td>${esc(p.kode)}</td><td>${esc(p.nama)}</td><td class="num">${rp(p.pagu)}</td><td class="num">${rp(p.sd)}</td><td class="num">${rp(p.pagu - p.sd)}</td><td class="num">${pc(p.persen)}</td></tr>`);
       for (const s of subs) {
         const o = open.has(s.kode), ds = `data-kode="${esc(s.kode)}"`;
-        rows.push(`<tr><td><div class="kode-cell"><button class="arr" data-act="toggle" ${ds} title="${o ? 'Tutup' : 'Buka'} rekening">${o ? '▾' : '▸'}</button><span>${esc(s.kode)}</span>
-          ${kodeAct(abtn('Tambah rekening', 'add-rek', 'plus', ds) + abtn('Ubah sub kegiatan', 'edit-sub', 'edit', ds) + abtn('Hapus sub kegiatan', 'del-sub', 'trash', ds))}</div></td>
-          <td>${esc(s.nama)} ${s.manual ? '<span class="tag">manual</span>' : ''}</td>
+        rows.push(`<tr><td><div class="kode-cell"><button class="arr" data-act="toggle" ${ds} title="${o ? 'Tutup' : 'Buka'} rekening">${o ? '▾' : '▸'}</button><span>${esc(s.kode)}</span></div></td>
+          <td><div class="nama-cell"><span>${esc(s.nama)} ${s.manual ? '<span class="tag">manual</span>' : ''}</span>${kodeAct(abtn('Tambah rekening', 'add-rek', 'plus', ds) + abtn('Ubah sub kegiatan', 'edit-sub', 'edit', ds) + abtn('Hapus sub kegiatan', 'del-sub', 'trash', ds))}</div></td>
           <td class="num">${rp(s.pagu)}</td><td class="num">${rp(s.realSpj)}</td><td class="num">${rp(s.pagu - s.realSpj)}</td><td class="num">${pc(s.persen)}</td></tr>`);
         if (!o) continue;
         for (const b of s.belanja) {
           const key = `${s.kode}|${b.kode}`, orek = openRek.has(key), dr = `data-kode="${esc(s.kode)}" data-rek="${esc(b.kode)}"`, rin = b.rincian || [];
-          rows.push(`<tr class="rek"><td><div class="kode-cell" style="padding-left:22px"><button class="arr" data-act="toggle-rek" ${dr} title="${orek ? 'Tutup' : 'Buka'} rincian objek belanja">${orek ? '▾' : '▸'}</button><span class="muted">${esc(b.kode)}</span>
-            ${kodeAct(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', dr) + abtn('Ubah rekening', 'edit-rek', 'edit', dr) + abtn('Hapus rekening', 'del-rek', 'trash', dr))}</div></td>
-            <td>${esc(b.nama)} ${b.manual ? '<span class="tag">manual</span>' : ''}${rin.length ? ` <span class="tag grey">${rin.length} rincian</span>` : ''}</td>
+          rows.push(`<tr class="rek"><td><div class="kode-cell" style="padding-left:22px"><button class="arr" data-act="toggle-rek" ${dr} title="${orek ? 'Tutup' : 'Buka'} rincian objek belanja">${orek ? '▾' : '▸'}</button><span class="muted">${esc(b.kode)}</span></div></td>
+            <td><div class="nama-cell"><span>${esc(b.nama)} ${b.manual ? '<span class="tag">manual</span>' : ''}${rin.length ? ` <span class="tag grey">${rin.length} rincian</span>` : ''}</span>${kodeAct(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', dr) + abtn('Ubah rekening', 'edit-rek', 'edit', dr) + abtn('Hapus rekening', 'del-rek', 'trash', dr))}</div></td>
             <td class="num">${rp(b.pagu)}</td><td class="num">${rp(b.realSpj)}</td><td class="num">${rp(b.pagu - b.realSpj)}</td><td class="num">${pc(pct(b.realSpj, b.pagu))}</td></tr>`);
           if (!orek) continue;
           const tot = rin.reduce((t, x) => t + x.total, 0), sel = b.pagu - tot, klp = b.kelompok || [];
@@ -331,7 +329,7 @@
     $('#app').innerHTML = shell('dpa', 'Dokumen Pelaksanaan Anggaran', `${esc(d.meta.jenisDokumen || '')}`, `
       <div class="toolbar"><div class="search">${ic('search')}<input class="input" id="dpa-q" placeholder="Cari kode atau sub kegiatan…" value="${esc(S.dpaQ || '')}"></div>
         <div class="grow"></div>${canWrite() ? `<button class="btn primary" data-act="add-sub">${ic('plus')} Sub Kegiatan</button>` : ''}</div>
-      <div class="table-wrap"><table class="data" id="dpa-table"><thead><tr><th>Kode</th><th>Program / Sub Kegiatan / Rekening</th><th class="num">Pagu (Rp)</th><th class="num">Realisasi SPJ (Rp)</th><th class="num">Sisa (Rp)</th><th class="num">%</th></tr></thead>
+      <div class="table-wrap"><table class="data" id="dpa-table"><thead><tr><th>Kode</th><th>Program / Sub Kegiatan / Rekening/Rincian Belanja</th><th class="num">Pagu (Rp)</th><th class="num">Realisasi SPJ (Rp)</th><th class="num">Sisa (Rp)</th><th class="num">%</th></tr></thead>
       <tbody>${rows.join('') || '<tr><td colspan="6" class="empty">Tidak ada data.</td></tr>'}</tbody>
       <tfoot><tr><td colspan="2">Jumlah</td><td class="num">${rp(rk.pagu)}</td><td class="num">${rp(rk.realSd)}</td><td class="num">${rp(rk.pagu - rk.realSd)}</td><td class="num">${pc(rk.persen)}</td></tr></tfoot></table></div>`);
     const qi = $('#dpa-q');
