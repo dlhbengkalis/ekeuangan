@@ -612,11 +612,19 @@
   };
   // ---- Perjalanan Dinas: SPT, SPPD, biaya & pembayaran, data master
   const spPill = (t) => `<span class="pill ${{ Menunggu: 'amber', Disetujui: 'up', Ditolak: 'red', Dibayar: 'blue', Belum: 'grey' }[t] || 'grey'}" style="font-size:11px;padding:1px 8px">${esc(t)}</span>`;
+  const BIAYA_K = [
+    ['transport', 'Biaya Transport', 'Tujuan / Kota', 'Moda / Uraian', 'Tarif pergi-pulang (Rp)'],
+    ['penginapan', 'Biaya Penginapan', 'Tujuan / Kota', 'Tingkat / Golongan', 'Tarif per malam (Rp)'],
+    ['harian', 'Uang Harian', 'Tujuan / Provinsi', 'Tingkat / Golongan', 'Tarif per hari (Rp)'],
+    ['representatif', 'Representatif', 'Tujuan / Kota', 'Tingkat / Jabatan', 'Tarif per hari (Rp)'],
+    ['tiket', 'Tiket Pesawat', 'Rute (asal - tujuan)', 'Kelas', 'Tarif (Rp)'],
+  ];
   async function loadSpm() {
     if (S.spm) return;
     const g = (p) => api(p).then((r) => r.rows).catch(() => []);
-    const [pegawai, tujuan, standar] = await Promise.all([g('/api/penatausahaan/sppd-master/pegawai'), g('/api/penatausahaan/sppd-master/tujuan'), g('/api/penatausahaan/sppd-master/standar')]);
-    S.spm = { pegawai, tujuan, standar };
+    const ks = ['pegawai', 'tujuan', ...BIAYA_K.map((b) => b[0])];
+    const res = await Promise.all(ks.map((k) => g('/api/penatausahaan/sppd-master/' + k)));
+    S.spm = Object.fromEntries(ks.map((k, i) => [k, res[i]]));
   }
   const spKeep = () => { S.sppdKeep = true; };
   const spDirty = () => { S.sppdBase = null; S.spm = null; };
@@ -700,14 +708,15 @@
         <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada perjalanan dinas pada periode ini.</td></tr>'}</tbody></table></div>`;
     } else {
       const kind = S.spmKind || 'pegawai';
-      const cols = { pegawai: ['Nama', 'NIP / NIR', 'Pangkat / Gol.', 'Jabatan', 'Status'], tujuan: ['Nama Tujuan', 'Jenis', 'Provinsi'], standar: ['Tujuan / Kota', 'Jenis', 'Uang Harian (Rp)', 'Penginapan / malam (Rp)', 'Transport PP (Rp)'] }[kind];
+      const bk = BIAYA_K.find((b) => b[0] === kind);
+      const cols = bk ? [bk[2], 'Jenis', bk[3], bk[4]] : { pegawai: ['Nama', 'NIP / NIR', 'Pangkat / Gol.', 'Jabatan', 'Status'], tujuan: ['Nama Tujuan', 'Jenis', 'Provinsi'], }[kind];
       const jl = (j) => (j === 'luar' ? 'Luar daerah' : 'Dalam daerah');
-      const cell = { pegawai: (r) => [`<b>${esc(r.nama)}</b>`, esc(r.nip), esc([r.pangkat, r.golongan].filter(Boolean).join(' / ')), esc(r.jabatan), ['ASN', 'PPPK', 'PPPK PW', 'Outsourcing'].includes(r.unit) ? r.unit : 'ASN'], tujuan: (r) => [`<b>${esc(r.nama)}</b>`, jl(r.jenis), esc(r.provinsi)], standar: (r) => [`<b>${esc(r.kota)}</b>`, jl(r.jenis), rp(r.uangHarian), rp(r.penginapan), rp(r.transport)] }[kind];
+      const cell = bk ? (r) => [`<b>${esc(r.tujuan)}</b>`, jl(r.jenis), esc(r.tingkat), rp(r.nilai)] : { pegawai: (r) => [`<b>${esc(r.nama)}</b>`, esc(r.nip), esc([r.pangkat, r.golongan].filter(Boolean).join(' / ')), esc(r.jabatan), ['ASN', 'PPPK', 'PPPK PW', 'Outsourcing'].includes(r.unit) ? r.unit : 'ASN'], tujuan: (r) => [`<b>${esc(r.nama)}</b>`, jl(r.jenis), esc(r.provinsi)]}[kind];
       const rows = (S.spm[kind] || []).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
-      const numc = kind === 'standar' ? [2, 3, 4] : [];
-      content = `<div class="seg" style="margin-bottom:10px">${[['pegawai', 'Pegawai'], ['tujuan', 'Tujuan Perjalanan'], ['standar', 'Standar Biaya']].map(([k, l]) => `<button class="${k === kind ? 'on' : ''}" data-act="sp-kind" data-kind="${k}">${l}</button>`).join('')}</div>
+      const numc = bk ? [3] : [];
+      content = `<div class="seg" style="margin-bottom:10px">${[['pegawai', 'Pegawai'], ['tujuan', 'Tujuan Perjalanan'], ...BIAYA_K.map((b) => [b[0], b[1]])].map(([k, l]) => `<button class="${k === kind ? 'on' : ''}" data-act="sp-kind" data-kind="${k}">${l}</button>`).join('')}</div>
         <div class="table-wrap"><table class="data${kind === 'pegawai' ? ' sp-peg-tbl' : ''}"><thead><tr>${cols.map((c, i) => `<th${numc.includes(i) ? ' class="num"' : ''}>${c}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r) => `<tr data-mid="${r.id}">${cell(r).map((c, i) => `<td${numc.includes(i) ? ' class="num"' : ''}>${c}</td>`).join('')}<td><div class="row-actions">${W ? `<button class="icon-btn" title="Ubah" data-act="sp-m-edit">${ic('edit')}</button>` : ''}</div></td></tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="empty">Belum ada data.</td></tr>`}</tbody></table></div>
-        ${kind === 'standar' ? '<p class="muted small">Standar biaya dipakai untuk mengisi otomatis Uang Harian, biaya penginapan per malam, dan transport saat Tujuan pada form perjalanan cocok dengan nama kota di sini. Sesuaikan dengan Peraturan Bupati / SBU yang berlaku (verifikasi ke regulasi terbaru).</p>' : ''}`;
+        ${bk && ['transport', 'penginapan', 'harian'].includes(kind) ? '<p class="muted small">Tarif ini mengisi otomatis kolom terkait pada form perjalanan bila Tujuan cocok dengan nama di sini. Sesuaikan dengan Peraturan Bupati / SBU yang berlaku (verifikasi ke regulasi terbaru).</p>' : ''}`;
     }
     const addBtn = !W ? '' : tab === 'master' ? `<button class="btn primary btn-xs" data-act="sp-m-add">${ic('plus')} Tambah</button>` : (tab === 'spt' ? `<button class="btn primary btn-xs" data-act="spt-add">${ic('plus')} Tambah SPT</button>` : `<button class="btn primary btn-xs" data-act="sppd-add">${ic('plus')} Tambah SPPD</button>`);
     const jnsSel = tab !== 'master' ? `<select class="input" id="sp-jns" style="width:210px"><option value="">Semua Perjalanan Dinas</option><option value="biasa" ${S.sppdJns === 'biasa' ? 'selected' : ''}>Perjalanan Dinas Biasa</option><option value="kota" ${S.sppdJns === 'kota' ? 'selected' : ''}>Perjalanan Dinas Dalam Kota</option></select>` : '';
@@ -861,8 +870,8 @@
   function sptForm(g) {
     const edit = !!g; const f = g?.first || {}; const m = f.m || {};
     const jns = m.jenis || (f.jns === 'biasa' ? 'luar' : 'dalam');
-    const spm = S.spm || { pegawai: [], tujuan: [], standar: [] };
-    const tuj = [...new Set([...spm.standar.map((r) => r.kota), ...spm.tujuan.map((r) => r.nama)])];
+    const spm = S.spm || { pegawai: [], tujuan: [] };
+    const tuj = [...new Set([...spm.tujuan.map((r) => r.nama)])];
     const names = g ? g.members.map((y) => y.nama) : [''];
     const pegOpts = (v) => { const L = spm.pegawai.map((r) => r.nama); if (v && !L.includes(v)) L.unshift(v); return `<option value="">— pilih pegawai —</option>${L.map((n) => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}`; };
     const pegRow = (v) => `<div class="peg-row"><select class="input" name="peg">${pegOpts(v)}</select><button type="button" class="icon-btn" data-peg-del title="Hapus pegawai">${ic('x')}</button></div>`;
@@ -919,7 +928,7 @@
   function spMasterForm(kind, r) {
     const edit = !!r;
     const t = (n, lbl, c = 1) => `<div class="field" style="grid-column:span ${c}"><label>${lbl}</label><input class="input" name="${n}" value="${esc(r?.[n] ?? '')}"></div>`;
-    const m = (n, lbl) => `<div class="field"><label>${lbl}</label><input class="input" name="${n}" inputmode="numeric" style="text-align:right" value="${r?.[n] ? rp(r[n]) : ''}"></div>`;
+    const m = (n, lbl, c = 1) => `<div class="field" style="grid-column:span ${c}"><label>${lbl}</label><input class="input" name="${n}" inputmode="numeric" style="text-align:right" value="${r?.[n] ? rp(r[n]) : ''}"></div>`;
     const jn = `<div class="field"><label>Jenis</label><select class="input" name="jenis"><option value="dalam" ${r?.jenis !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${r?.jenis === 'luar' ? 'selected' : ''}>Luar daerah</option></select></div>`;
     const ST = ['ASN', 'PPPK', 'PPPK PW', 'Outsourcing'];
     const st0 = ST.includes(r?.unit) ? r.unit : 'ASN';
@@ -930,12 +939,12 @@
       ${sp('pangkat', 'Pangkat', 7, out0 ? 'disabled' : '')}${sp('golongan', 'Golongan', 5, out0 ? 'disabled' : '')}
       ${sp('jabatan', 'Jabatan', 12)}</div>`,
       tujuan: `<div class="form-grid" style="grid-template-columns:1fr 1fr">${t('nama', 'Nama tujuan', 2)}${jn}${t('provinsi', 'Provinsi')}</div>`,
-      standar: `<div class="form-grid" style="grid-template-columns:1fr 1fr">${t('kota', 'Tujuan / Kota', 2)}${jn}${m('uangHarian', 'Uang Harian (Rp)')}${m('penginapan', 'Penginapan per malam (Rp)')}${m('transport', 'Transport pergi-pulang (Rp)')}</div>` }[kind];
-    const ttl = { pegawai: 'Pegawai', tujuan: 'Tujuan Perjalanan', standar: 'Standar Biaya' }[kind];
+      }[kind] || (() => { const bk = BIAYA_K.find((b) => b[0] === kind); return `<div class="form-grid" style="grid-template-columns:1fr 1fr">${t('tujuan', bk[2], 2)}${jn}${t('tingkat', bk[3])}${m('nilai', bk[4], 2)}</div>`; })();
+    const ttl = { pegawai: 'Pegawai', tujuan: 'Tujuan Perjalanan' }[kind] || BIAYA_K.find((b) => b[0] === kind)[1];
     const bgm = modal(`${edit ? 'Ubah' : 'Tambah'} ${ttl}`, html, async (fd) => {
       const body = Object.fromEntries(fd.entries());
       if (kind === 'pegawai') { const out = body.status === 'Outsourcing'; body.unit = body.status; if (out) { body.pangkat = ''; body.golongan = ''; } delete body.status; }
-      for (const k of ['uangHarian', 'penginapan', 'transport']) if (k in body) body[k] = parseNum(body[k]);
+      if ('nilai' in body) body.nilai = parseNum(body.nilai);
       await api(`/api/penatausahaan/sppd-master/${kind}${edit ? '/' + r.id : ''}`, { method: edit ? 'PUT' : 'POST', body });
       spDone('Data disimpan.');
     });
@@ -963,8 +972,8 @@
     const flight = (w, ttl) => `${sec(ttl)}
       ${fld('Tanggal', `${w}_tanggal`, `type="date" value="${t(w, 'tanggal')}"`, 3)}${fld('Asal Keberangkatan', `${w}_asal`, `value="${t(w, 'asal')}"`, 3)}${fld('Tujuan Keberangkatan', `${w}_tujuan`, `value="${t(w, 'tujuan')}"`, 3)}${fld('Harga Tiket (Rp)', `${w}_harga`, `value="${rpv(x?.tiket?.[w]?.harga)}"`, 3, true)}
       ${fld('No. Tiket', `${w}_noTiket`, `value="${t(w, 'noTiket')}"`, 3)}${fld('Kode Booking', `${w}_booking`, `value="${t(w, 'booking')}"`, 2)}${fld('Nomor Kursi', `${w}_kursi`, `value="${t(w, 'kursi')}"`, 2)}${fld('Maskapai', `${w}_maskapai`, `value="${t(w, 'maskapai')}"`, 2)}${fld('Kode Penerbangan', `${w}_kode`, `value="${t(w, 'kode')}"`, 3)}`;
-    const spm = S.spm || { pegawai: [], tujuan: [], standar: [] };
-    const tujNames = [...new Set([...spm.standar.map((r) => r.kota), ...spm.tujuan.map((r) => r.nama)])];
+    const spm = S.spm || { pegawai: [], tujuan: [] };
+    const tujNames = [...new Set([...spm.tujuan.map((r) => r.nama)])];
     const html = `<div class="grid2 sppd-form"><datalist id="dl-peg">${spm.pegawai.map((r) => `<option value="${esc(r.nama)}">${esc(r.nip || r.jabatan)}</option>`).join('')}</datalist><datalist id="dl-tuj">${tujNames.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
       <input type="hidden" name="h_menginap" value="${h('menginap')}">
       ${fld('No. BKU', 'noBku', `value="${v('noBku')}"`, 3)}${fld('Tgl. BKU', 'tglBku', `value="${esc(x?.tglBku ? fmtTgl(x.tglBku) : '')}" readonly`, 2)}${fld('No. SPT', 'sptNo', `value="${v('sptNo')}"`, 3)}${fld('Tgl. SPT', 'sptTgl', `type="date" value="${v('sptTgl')}"`, 2)}
@@ -1021,12 +1030,14 @@
     // Standar Biaya: isi otomatis uang harian, penginapan/malam, transport darat dan jenis bila Tujuan cocok
     const hint = document.createElement('div'); hint.className = 'muted small'; hint.style.cssText = 'grid-column:1/-1;margin-top:-4px;display:none'; f.kotaTujuan.closest('.field').parentNode.insertBefore(hint, f.kotaTujuan.closest('.field').nextSibling);
     const applyStd = () => {
-      const sd = spm.standar.find((r) => r.kota.toLowerCase() === f.kotaTujuan.value.trim().toLowerCase());
-      if (!sd) { hint.style.display = 'none'; return; }
+      const kt = f.kotaTujuan.value.trim().toLowerCase();
+      const fd = (k) => (spm[k] || []).find((r) => (r.tujuan || '').toLowerCase() === kt);
+      const hr = fd('harian'), pg = fd('penginapan'), tr = fd('transport');
+      if (!hr && !pg && !tr) { hint.style.display = 'none'; return; }
       const put = (n, val) => { if (val && !parseNum(f[n].value)) { f[n].value = `${rp(val)},00`; } };
-      put('uangHarian', sd.uangHarian); put('h_perMalam', sd.penginapan); put('transportDarat', sd.transport);
-      f.jenis.value = sd.jenis;
-      hint.style.display = ''; hint.textContent = `Standar biaya ${sd.kota}: uang harian Rp ${rp(sd.uangHarian)} · penginapan Rp ${rp(sd.penginapan)}/malam · transport Rp ${rp(sd.transport)} (hanya mengisi kolom yang masih kosong).`;
+      if (hr) put('uangHarian', hr.nilai); if (pg) put('h_perMalam', pg.nilai); if (tr) put('transportDarat', tr.nilai);
+      f.jenis.value = (hr || pg || tr).jenis;
+      hint.style.display = ''; hint.textContent = `Tarif master ${f.kotaTujuan.value.trim()}: uang harian Rp ${rp(hr?.nilai || 0)} · penginapan Rp ${rp(pg?.nilai || 0)}/malam · transport Rp ${rp(tr?.nilai || 0)} (hanya mengisi kolom yang masih kosong).`;
       total();
     };
     f.kotaTujuan.addEventListener('change', applyStd);
