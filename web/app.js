@@ -656,38 +656,58 @@
   function sppdForm(x, fromList) {
     const edit = !!x?.id; const v = (k, def = '') => esc(x?.[k] ?? def);
     const h = (k) => esc(x?.hotel?.[k] ?? ''); const t = (w, k) => esc(x?.tiket?.[w]?.[k] ?? '');
-    const fld = (label, name, extra = '') => `<div class="field"><label>${label}</label><input class="input" name="${name}" ${extra}></div>`;
-    const money = (label, name, val) => fld(label, name, `inputmode="numeric" value="${val ? rp(val) : ''}"`);
-    const flight = (w, ttl) => `<h3 class="sp-h">${ttl}</h3>${[['asal', 'Asal keberangkatan'], ['tujuan', 'Tujuan'], ['harga', 'Harga tiket (Rp)'], ['tanggal', 'Tanggal'], ['maskapai', 'Maskapai'], ['kode', 'Nomor kode penerbangan'], ['kursi', 'Nomor kursi'], ['booking', 'Kode booking'], ['noTiket', 'No. tiket']]
-      .map(([k, l]) => fld(l, `${w}_${k}`, `${k === 'tanggal' ? 'type="date" ' : ''}value="${t(w, k)}"`)).join('')}`;
+    const fld = (label, name, extra = '', c = 3, rpf = false) => `<div class="field" style="grid-column:span ${c}"><label>${label}</label><input class="input${rpf ? ' rp-in' : ''}" name="${name}" ${rpf ? 'inputmode="numeric" style="text-align:right" ' : ''}${extra}></div>`;
+    const rpv = (val) => (Number(String(val ?? '').replace(/\./g, '').replace(',', '.')) ? `${rp(parseNum(val))},00` : '');
+    const money = (label, name, val, c = 4) => fld(label, name, `value="${rpv(val)}"`, c, true);
+    const sec = (ttl) => `<h3 class="sp-h">${ttl}</h3>`;
+    const flight = (w, ttl) => `${sec(ttl)}
+      ${fld('Tanggal', `${w}_tanggal`, `type="date" value="${t(w, 'tanggal')}"`, 3)}${fld('Asal Keberangkatan', `${w}_asal`, `value="${t(w, 'asal')}"`, 3)}${fld('Tujuan Keberangkatan', `${w}_tujuan`, `value="${t(w, 'tujuan')}"`, 3)}${fld('Harga Tiket (Rp)', `${w}_harga`, `value="${rpv(x?.tiket?.[w]?.harga)}"`, 3, true)}
+      ${fld('No. Tiket', `${w}_noTiket`, `value="${t(w, 'noTiket')}"`, 3)}${fld('Kode Booking', `${w}_booking`, `value="${t(w, 'booking')}"`, 2)}${fld('Nomor Kursi', `${w}_kursi`, `value="${t(w, 'kursi')}"`, 2)}${fld('Maskapai', `${w}_maskapai`, `value="${t(w, 'maskapai')}"`, 2)}${fld('Kode Penerbangan', `${w}_kode`, `value="${t(w, 'kode')}"`, 3)}`;
     const html = `<div class="grid2 sppd-form">
-      <div class="field"><label>Jenis perjalanan</label><select class="input" name="jenis"><option value="dalam" ${x?.jenis !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${x?.jenis === 'luar' ? 'selected' : ''}>Luar daerah / provinsi</option></select></div>
-      ${fld('No. BKU pembayaran (opsional)', 'noBku', `value="${v('noBku')}"`)}
-      ${fld('Nama pegawai', 'namaPegawai', `value="${v('namaPegawai')}" required`)}${fld('Keperluan (maksud dalam SPT)', 'keperluan', `value="${v('keperluan')}"`)}
-      ${fld('Lembaga/instansi/organisasi tujuan (visum SPPD)', 'instansiTujuan', `value="${v('instansiTujuan')}"`)}${fld('Tujuan kota / kecamatan', 'kotaTujuan', `value="${v('kotaTujuan')}"`)}
-      ${fld('Nomor SPT', 'sptNo', `value="${v('sptNo')}"`)}${fld('Tanggal SPT', 'sptTgl', `type="date" value="${v('sptTgl')}"`)}
-      ${fld('Nomor SPPD', 'sppdNo', `value="${v('sppdNo')}"`)}
-      ${fld('Tanggal berangkat', 'berangkat', `type="date" value="${v('berangkat')}"`)}${fld('Tanggal kembali', 'kembali', `type="date" value="${v('kembali')}"`)}
-      ${money('Uang harian (nilai per hari)', 'uangHarian', x?.uangHarian)}<label class="field" style="display:flex;gap:8px;align-items:end"><input type="checkbox" name="bayar30" ${x?.bayar30 ? 'checked' : ''}> Hanya dibayar 30% (tanpa menginap)</label>
-      ${money('Total transportasi darat PP', 'transportDarat', x?.transportDarat)}${money('Total transportasi laut PP', 'transportLaut', x?.transportLaut)}
-      ${money('Total transportasi taksi', 'transportTaksi', x?.transportTaksi)}${money('Kontribusi', 'kontribusi', x?.kontribusi)}${money('Representasi', 'representasi', x?.representasi)}
-      <h3 class="sp-h">Hotel</h3>
-      ${fld('Nama yang menginap', 'h_menginap', `value="${h('menginap')}"`)}${fld('Nama hotel', 'h_nama', `value="${h('nama')}"`)}${fld('Alamat hotel', 'h_alamat', `value="${h('alamat')}"`)}${fld('Nomor kamar', 'h_kamar', `value="${h('kamar')}"`)}
-      ${fld('Tanggal check in', 'h_checkin', `type="date" value="${h('checkin')}"`)}${fld('Tanggal check out', 'h_checkout', `type="date" value="${h('checkout')}"`)}${fld('Biaya hotel per malam (Rp)', 'h_perMalam', `inputmode="numeric" value="${h('perMalam')}"`)}
-      ${flight('pergi', 'Tiket pesawat — Berangkat')}${flight('pulang', 'Tiket pesawat — Kembali')}</div>`;
-    const bg = modal(edit || fromList ? 'Edit SPPD' : 'Tambah SPPD', html, async (fd) => {
+      <input type="hidden" name="jenis" value="${esc(x?.jenis || 'dalam')}"><input type="hidden" name="uangHarian" value="${esc(x?.uangHarian || 0)}"><input type="hidden" name="h_menginap" value="${h('menginap')}">
+      ${fld('No. BKU', 'noBku', `value="${v('noBku')}"`)}${fld('Tgl. BKU', 'tglBku', `value="${esc(x?.tglBku ? fmtTgl(x.tglBku) : '')}" readonly`)}${fld('No. SPT', 'sptNo', `value="${v('sptNo')}"`)}${fld('Tgl. SPT', 'sptTgl', `type="date" value="${v('sptTgl')}"`)}
+      ${sec('SPPD')}
+      ${fld('No. SPPD', 'sppdNo', `value="${v('sppdNo')}"`, 3)}${fld('Nama Pegawai', 'namaPegawai', `value="${v('namaPegawai')}" required`, 3)}${fld('Tujuan', 'kotaTujuan', `value="${v('kotaTujuan')}"`, 2)}${fld('Tgl. Berangkat', 'berangkat', `type="date" value="${v('berangkat')}"`, 2)}${fld('Tgl. Kembali', 'kembali', `type="date" value="${v('kembali')}"`, 2)}
+      ${fld('Maksud / Keperluan', 'keperluan', `value="${v('keperluan')}"`, 7)}${fld('Lembaga / Instansi (Visum)', 'instansiTujuan', `value="${v('instansiTujuan')}"`, 5)}
+      <div class="field" style="grid-column:10 / span 3"><label>Nilai Kwitansi (Rp) — total seluruh biaya</label><input class="input" id="sp-total" readonly style="text-align:right;font-weight:700"></div>
+      ${sec('Transportasi')}
+      ${money('Darat (Rp)', 'transportDarat', x?.transportDarat)}${money('Laut (Rp)', 'transportLaut', x?.transportLaut)}${money('Taksi (Rp)', 'transportTaksi', x?.transportTaksi)}
+      ${money('Representasi (Rp)', 'representasi', x?.representasi)}${money('Kontribusi (Rp)', 'kontribusi', x?.kontribusi)}
+      ${sec('Hotel')}
+      ${fld('Nomor Kamar', 'h_kamar', `value="${h('kamar')}"`, 4)}${fld('Nama Hotel', 'h_nama', `value="${h('nama')}"`, 4)}${fld('Alamat Hotel', 'h_alamat', `value="${h('alamat')}"`, 4)}
+      ${fld('Check In', 'h_checkin', `type="date" value="${h('checkin')}"`, 3)}${fld('Check Out', 'h_checkout', `type="date" value="${h('checkout')}"`, 3)}${fld('Biaya Hotel per Malam (Rp)', 'h_perMalam', `value="${rpv(x?.hotel?.perMalam)}"`, 3, true)}
+      <label class="field" style="grid-column:span 3;display:flex;flex-direction:row;gap:8px;align-items:end;padding-bottom:6px"><input type="checkbox" name="bayar30" ${x?.bayar30 ? 'checked' : ''}> Tanpa Menginap (30%)</label>
+      ${flight('pergi', 'Tiket Pesawat — Berangkat')}${flight('pulang', 'Tiket Pesawat — Kembali')}</div>`;
+    const bg = modal(edit || fromList ? 'Edit Perjalanan Dinas' : 'Tambah Perjalanan Dinas', html, async (fd) => {
       const g = (k) => String(fd.get(k) || '');
       const fl = (w) => Object.fromEntries(['asal', 'tujuan', 'harga', 'tanggal', 'maskapai', 'kode', 'kursi', 'booking', 'noTiket'].map((k) => [k, g(`${w}_${k}`)]));
       const body = { jenis: g('jenis'), noBku: g('noBku'), namaPegawai: g('namaPegawai'), keperluan: g('keperluan'), instansiTujuan: g('instansiTujuan'), kotaTujuan: g('kotaTujuan'),
         sptNo: g('sptNo'), sptTgl: g('sptTgl'), sppdNo: g('sppdNo'), berangkat: g('berangkat'), kembali: g('kembali'), uangHarian: parseNum(g('uangHarian')), bayar30: fd.get('bayar30') === 'on',
         transportDarat: parseNum(g('transportDarat')), transportLaut: parseNum(g('transportLaut')), transportTaksi: parseNum(g('transportTaksi')), kontribusi: parseNum(g('kontribusi')), representasi: parseNum(g('representasi')),
-        hotel: { menginap: g('h_menginap'), nama: g('h_nama'), alamat: g('h_alamat'), kamar: g('h_kamar'), checkin: g('h_checkin'), checkout: g('h_checkout'), perMalam: g('h_perMalam') },
-        tiket: { pergi: fl('pergi'), pulang: fl('pulang') } };
+        hotel: { menginap: g('h_menginap') || g('namaPegawai'), nama: g('h_nama'), alamat: g('h_alamat'), kamar: g('h_kamar'), checkin: g('h_checkin'), checkout: g('h_checkout'), perMalam: String(parseNum(g('h_perMalam')) || '') },
+        tiket: { pergi: { ...fl('pergi'), harga: String(parseNum(g('pergi_harga')) || '') }, pulang: { ...fl('pulang'), harga: String(parseNum(g('pulang_harga')) || '') } } };
       if (edit) await api(`/api/penatausahaan/sppd/${encodeURIComponent(x.id)}`, { method: 'PUT', body });
       else await api('/api/penatausahaan/sppd', { method: 'POST', body });
-      toast(edit ? 'SPPD diperbarui.' : 'SPPD ditambahkan.'); render();
+      toast(edit || fromList ? 'Perjalanan dinas diperbarui.' : 'Perjalanan dinas ditambahkan.'); render();
     });
-    $('form', bg).classList.add('wide');
+    const f = $('form', bg);
+    f.classList.add('wide');
+    // kolom Rp: pemisah ribuan otomatis + ,00; rata kanan
+    const rpLive = (el) => { const raw = el.value.replace(/[^\d,]/g, ''); const k = raw.indexOf(','); const ip = (k < 0 ? raw : raw.slice(0, k)).replace(/^0+(?=\d)/, ''); const dec = k < 0 ? null : raw.slice(k + 1).replace(/,/g, '').slice(0, 2); el.value = ip.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (dec === null ? '' : ',' + dec); };
+    const rpBlur = (el) => { rpLive(el); if (!el.value) return; const k = el.value.indexOf(','); el.value = k < 0 ? el.value + ',00' : el.value + '0'.repeat(3 - (el.value.length - k)); };
+    const total = () => {
+      const n = (k) => parseNum(f[k]?.value);
+      const hari = f.berangkat.value && f.kembali.value ? dayDiff(f.berangkat.value, f.kembali.value) + 1 : 0;
+      const tanpa = f.bayar30.checked;
+      const malam = f.h_checkin.value && f.h_checkout.value ? Math.max(0, dayDiff(f.h_checkin.value, f.h_checkout.value)) : 0;
+      const sum_ = n('uangHarian') * hari * (tanpa ? 0.3 : 1) + n('transportDarat') + n('transportLaut') + n('transportTaksi') + n('representasi') + n('kontribusi')
+        + (tanpa ? 0 : n('h_perMalam') * malam) + n('pergi_harga') + n('pulang_harga');
+      $('#sp-total').value = `${rp(sum_)},00`;
+    };
+    $$('.rp-in', f).forEach((el) => { el.addEventListener('input', () => { rpLive(el); total(); }); el.addEventListener('blur', () => rpBlur(el)); });
+    ['berangkat', 'kembali', 'h_checkin', 'h_checkout'].forEach((n) => f[n].addEventListener('change', total));
+    f.bayar30.addEventListener('change', total);
+    total();
   }
 
   // ------------------------------------------------------------------ halaman: RFK — input realisasi per rekening per triwulan
@@ -1187,7 +1207,7 @@
       if (act === 'ibku-edit') { await loadApp(); return ibkuForm(S.ibku.lines.find((l) => l.id === tr.dataset.key)); }
       if (act === 'ibku-del') { const l = S.ibku.lines.find((x) => x.id === tr.dataset.key); if (!confirm(`Hapus baris ${l?.noBku}? Laporan akan dihitung ulang.`)) return; await api(`/api/penatausahaan/ibku/${encodeURIComponent(tr.dataset.key)}`, { method: 'DELETE' }); toast('Baris dihapus.'); S.app = null; render(); return; }
       if (act === 'sppd-add') return sppdForm(null);
-      if (act === 'sppd-edit') { const it = S.sppdItems?.[Number(tr.dataset.idx)]; if (it?.m) return sppdForm(it.m); if (!it) return; return sppdForm({ noBku: it.noBku, namaPegawai: it.nama, keperluan: it.maksud, kotaTujuan: it.tujuan, sppdNo: it.sppdNo, jenis: 'dalam' }, true); }
+      if (act === 'sppd-edit') { const it = S.sppdItems?.[Number(tr.dataset.idx)]; if (it?.m) return sppdForm({ ...it.m, tglBku: it.tglBku }, true); if (!it) return; return sppdForm({ noBku: it.noBku, tglBku: it.tglBku, namaPegawai: it.nama, keperluan: it.maksud, kotaTujuan: it.tujuan, sppdNo: it.sppdNo, jenis: 'dalam' }, true); }
       if (act === 'sppd-del') { const x = S.sppd.find((y) => y.id === tr.dataset.key); if (!confirm(`Hapus SPPD ${x?.namaPegawai}?`)) return; await api(`/api/penatausahaan/sppd/${encodeURIComponent(tr.dataset.key)}`, { method: 'DELETE' }); toast('SPPD dihapus.'); render(); return; }
       if (act === 'bku-add') { a.disabled = true; await api('/api/penatausahaan/bku', { method: 'POST', body: bkuRowData(tr) }); toast('Transaksi ditambahkan.'); await loadApp(true); render(); return; }
       if (act === 'bku-edit') { S.bkuEdit = tr.dataset.key; render(); return; }
