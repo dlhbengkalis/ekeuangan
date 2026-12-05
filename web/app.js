@@ -202,7 +202,7 @@
 
   // ------------------------------------------------------------------ halaman: login
   function pageLogin() {
-    document.title = 'Masuk · e-finance DLH Bengkalis';
+    document.title = 'Masuk · e-keuangan';
     $('#app').innerHTML = `<div class="login"><div class="login-card">
       <div class="brand"><img src="/logo-bengkalis.png" alt=""><div><b>e-finance</b><span>Dinas Lingkungan Hidup Kab. Bengkalis</span></div></div>
       <h1>Masuk</h1><p>Gunakan username atau NIP yang terdaftar.</p>
@@ -1052,7 +1052,7 @@
     }
     const paper = params.get('kertas') || rep.paper || 'A4';
     const orient = params.get('o') || rep.o || 'landscape';
-    document.title = `${rep.judul} · e-finance`;
+    document.title = `${rep.judul} · e-keuangan`;
     const back = rep.rfk ? '#/laporan-rfk' : '#/laporan';
     const title = rep.noTitle || rep.noKop ? '' : `<div class="doc-title">${esc(rep.title ? rep.title() : rep.judul)}</div><div class="doc-sub">${esc(d.meta.opd.toUpperCase())} — Periode ${esc(d.meta.periode)}</div>`;
     $('#app').innerHTML = `<div class="print-page">
@@ -1208,7 +1208,7 @@
     const [page, arg] = path.split('/');
     if (!S.session?.token) { if (page !== 'login') { location.hash = '#/login'; return; } return pageLogin(); }
     if (page === 'login') { location.hash = '#/dashboard'; return; }
-    if (page !== 'cetak') document.title = 'e-finance · DLH Kabupaten Bengkalis';
+    if (page !== 'cetak') document.title = 'e-keuangan';
     if (!S.app) $('#app').innerHTML = '<div class="loading">Memuat data…</div>';
     try {
       if (page === 'dashboard') await pageDashboard();
