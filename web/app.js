@@ -654,7 +654,7 @@
     S.sppdItems = items;
     const q = (S.sppdQ || '').toLowerCase();
     const tahunL = [...new Set(bulan.map((b) => b.slice(0, 4)))];
-    if (S.sppdThn === undefined) { S.sppdThn = String(ibm.periode || '').slice(0, 4) || tahunL[tahunL.length - 1] || ''; S.sppdBln = String(ibm.periode || '').slice(5, 7); }
+    if (S.sppdThn === undefined) { const cy = String(new Date().getFullYear()); S.sppdThn = tahunL.includes(cy) ? cy : (tahunL[tahunL.length - 1] || ''); S.sppdBln = ''; }
     if (S.sppdThn && !tahunL.includes(S.sppdThn)) { S.sppdThn = ''; S.sppdBln = ''; }
     const bulanL = bulan.filter((b) => b.startsWith(S.sppdThn)).map((b) => b.slice(5));
     if (S.sppdBln && !bulanL.includes(S.sppdBln)) S.sppdBln = '';
