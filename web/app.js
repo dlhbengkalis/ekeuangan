@@ -543,8 +543,8 @@
     const v = (k, def = '') => esc(l?.[k] ?? def);
     const today = new Date().toISOString().slice(0, 10);
     const pencatat = [...new Set([BP_NAME, ...(S.ibku?.pencatat || [])])];
-    const subOpts = d.subkegiatan.map((s) => `<option value="${esc(s.kode)}" ${s.kode === l?.kodeDpa ? 'selected' : ''}>${esc(s.kode)}</option>`).join('');
-    const rekOpts = (sk, sel) => `<option value="">—</option>${(d.subkegiatan.find((s) => s.kode === sk)?.belanja || []).map((b) => `<option value="${esc(b.kode)}" ${b.kode === sel ? 'selected' : ''}>${esc(b.kode)}</option>`).join('')}`;
+    const subOpts = d.subkegiatan.map((s) => `<option value="${esc(s.kode)}" ${s.kode === l?.kodeDpa ? 'selected' : ''}>${esc(s.kode)} — ${esc(s.nama.slice(0, 90))}</option>`).join('');
+    const rekOpts = (sk, sel) => `<option value="">—</option>${(d.subkegiatan.find((s) => s.kode === sk)?.belanja || []).map((b) => `<option value="${esc(b.kode)}" ${b.kode === sel ? 'selected' : ''}>${esc(b.kode)} — ${esc((b.nama || '').slice(0, 80))}</option>`).join('')}`;
     const fld = (label, name, extra = '', cls = '') => `<div class="field ${cls}"><label>${label}</label><input class="input" name="${name}" ${extra}></div>`;
     const sec = (t) => `<div class="ibku-sec">${t}</div>`;
     const mkCol = (l?.mk || 'K') === 'M' ? '#16a34a' : '#dc2626';
@@ -585,7 +585,12 @@
     });
     const f = $('form', bg);
     f.classList.add('wide');
-    f.kodeDpa.addEventListener('change', () => { f.kodeBelanja.innerHTML = rekOpts(f.kodeDpa.value, ''); });
+    // dropdown: daftar menampilkan "kode — nama", kolom terisi hanya menampilkan kode
+    const kodeOnly = (sel) => { for (const o of sel.options) { if (o.dataset.full === undefined) o.dataset.full = o.textContent; o.textContent = o.value && o === sel.selectedOptions[0] ? o.value : o.dataset.full; } };
+    const fullList = (sel) => { for (const o of sel.options) if (o.dataset.full !== undefined) o.textContent = o.dataset.full; };
+    const wire = (sel) => { sel.addEventListener('mousedown', () => fullList(sel)); sel.addEventListener('focus', () => fullList(sel)); sel.addEventListener('change', () => kodeOnly(sel)); sel.addEventListener('blur', () => kodeOnly(sel)); kodeOnly(sel); };
+    wire(f.kodeDpa); wire(f.kodeBelanja);
+    f.kodeDpa.addEventListener('change', () => { f.kodeBelanja.innerHTML = rekOpts(f.kodeDpa.value, ''); kodeOnly(f.kodeBelanja); });
     if (!edit) f.kategori.addEventListener('change', () => { if (IBKU_MK[f.kategori.value]) f.mk.value = IBKU_MK[f.kategori.value]; else f.mk.value = 'M'; });
   }
 
