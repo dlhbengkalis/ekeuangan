@@ -551,7 +551,7 @@
     const html = `<div class="grid2 ibku-form">
       ${fld('Tanggal', 'tanggal', `type="date" value="${v('tanggal', today)}" required`)}
       ${fld('No. BKU (kosong = otomatis)', 'noBku', `value="${v('noBku')}"`)}
-      <div class="field"><label>Penerimaan / Pengeluaran</label><select class="input" name="mk" style="font-weight:700;color:${mkCol}" onchange="this.style.color=this.value==='M'?'#16a34a':'#dc2626'"><option value="M" style="color:#16a34a;font-weight:700" ${l?.mk === 'M' ? 'selected' : ''}>Penerimaan</option><option value="K" style="color:#dc2626;font-weight:700" ${(l?.mk || 'K') === 'K' ? 'selected' : ''}>Pengeluaran</option></select></div>
+      <div class="field"><label>Penerimaan / Pengeluaran</label><select class="input" name="mk" style="font-weight:700;color:${mkCol}" onchange="var m=this.value==='M';this.style.color=m?'#16a34a':'#dc2626';this.form.jumlah.style.background=m?'#dcfce7':'#fee2e2'"><option value="M" style="color:#16a34a;font-weight:700" ${l?.mk === 'M' ? 'selected' : ''}>Penerimaan</option><option value="K" style="color:#dc2626;font-weight:700" ${(l?.mk || 'K') === 'K' ? 'selected' : ''}>Pengeluaran</option></select></div>
       ${sec('TRANSAKSI')}
       <div class="field"><label>Kategori transaksi</label><select class="input" name="kategori">${IBKU_KAT.map((k) => `<option ${k === (l?.kategori || 'Transaksi Non Tunai') ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div>
       <div class="field"><label>LS atau UP/GU/TU</label><select class="input" name="jenisDana"><option value="">—</option>${IBKU_JENIS.map((j) => `<option ${j === l?.jenisDana ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
@@ -560,7 +560,7 @@
       ${fld('Nama rekanan / penyedia / wajib pajak', 'rekanan', `value="${v('rekanan')}"`)}
       <div class="field"><label>Kode DPA (sub kegiatan)</label><select class="input" name="kodeDpa"><option value="">—</option>${subOpts}</select></div>
       <div class="field"><label>Kode belanja</label><select class="input" name="kodeBelanja">${rekOpts(l?.kodeDpa, l?.kodeBelanja)}</select></div>
-      ${fld('Jumlah (Rp)', 'jumlah', `inputmode="numeric" style="text-align:right" value="${l ? rp(l.jumlah) : ''}" required`)}
+      ${fld('Jumlah (Rp)', 'jumlah', `inputmode="numeric" style="text-align:right;background:${mkCol === '#16a34a' ? '#dcfce7' : '#fee2e2'}" value="${l ? rp(l.jumlah) : ''}" required`)}
       ${sec('PAJAK')}
       ${fld('Nilai SPJ dari timbul pajak (Rp)', 'nilaiSpjPajak', `inputmode="numeric" style="text-align:right" value="${l?.nilaiSpjPajak ? rp(l.nilaiSpjPajak) : ''}"`)}
       ${fld('Kode akun', 'kodeAkun', `value="${v('kodeAkun')}"`)}
