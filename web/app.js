@@ -267,8 +267,8 @@
           <div class="card">
             <div class="card-h"><h2>Realisasi RFK</h2><a class="link-btn" href="#/laporan-rfk">${ic('rfkrep')} Laporan RFK</a></div>
             <div class="money-cards" id="rfk-cards">
-              <div class="mcard primary"><div class="top">Keuangan<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d.</div><div class="val">…</div></div></div>
-              <div class="mcard green"><div class="top">Fisik<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d.</div><div class="val">…</div></div></div>
+              <div class="mcard green"><div class="top">Keuangan<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d.</div><div class="val">…</div></div></div>
+              <div class="mcard primary"><div class="top">Fisik<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d.</div><div class="val">…</div></div></div>
             </div>
           </div>
           <div class="card" style="flex:1;min-height:0">
@@ -289,8 +289,8 @@
       const el = $('#rfk-cards'); if (!el) return;
       const rr = $('#rfk-rp'); if (rr) rr.textContent = `Rp ${rp(t.rp)}`;
       el.innerHTML = `
-        <div class="mcard primary"><div class="top">Keuangan<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d. ${BULAN[b - 1]}</div><div class="val">${pc(t.keu)}%</div></div></div>
-        <div class="mcard green"><div class="top">Fisik<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d. ${BULAN[b - 1]}</div><div class="val">${pc(t.fisik)}%</div></div></div>`;
+        <div class="mcard green"><div class="top">Keuangan<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d. ${BULAN[b - 1]}</div><div class="val">${pc(t.keu)}%</div></div></div>
+        <div class="mcard primary"><div class="top">Fisik<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d. ${BULAN[b - 1]}</div><div class="val">${pc(t.fisik)}%</div></div></div>`;
     }).catch(() => {});
   }
   const tile = (icon, color, label, v) => `<div class="tile"><div class="ic" style="color:${color}">${ic(icon)}</div><div><span>${label}</span><b>Rp ${rp(v)}</b></div></div>`;
