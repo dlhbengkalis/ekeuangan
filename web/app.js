@@ -670,14 +670,22 @@
     const lama = (m) => (m?.berangkat && m?.kembali ? `${dayDiff(m.berangkat, m.kembali) + 1} hari` : '');
     let content = '';
     if (tab === 'spt') {
-      const body = list.map((x) => `<tr data-idx="${ix(x)}"${x.key ? ` data-key="${esc(x.key)}"` : ''}>
-        ${stk(esc(x.sptNo), esc(x.sptTgl ? fmtTgl(x.sptTgl) : ''))}
-        ${stk(`<b>${esc(x.nama)}</b>`, esc(S.spm.pegawai.find((p) => p.nama.toLowerCase() === String(x.nama).toLowerCase())?.jabatan || ''))}
-        ${stk(esc(x.tujuan), esc(x.m?.instansiTujuan || ''))}
-        <td class="stk"><span class="clip" style="max-width:380px">${esc(x.maksud) || '<i class="muted">—</i>'}</span></td>
-        ${stk(waktu(x.m), lama(x.m))}
-        <td><div class="row-actions"><button class="icon-btn" title="Pratinjau SPT" data-act="sp-print-spt">${ic('eye')}<b class="sp-lbl">SPT</b></button><button class="icon-btn" title="Pratinjau SPPD" data-act="sp-print-sppd">${ic('eye')}<b class="sp-lbl">SPPD</b></button>${W ? `<button class="icon-btn" title="Ubah / lengkapi data" data-act="sppd-edit">${ic('edit')}</button>` : ''}</div></td></tr>`).join('');
-      content = `<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama · Jabatan</span></th><th>Tujuan<br><span class="muted">Kota · Instansi</span></th><th>Maksud / Keperluan</th><th>Waktu Pelaksanaan<br><span class="muted">Tanggal · Lama</span></th><th></th></tr></thead>
+      const gmap = new Map(), groups = [];
+      for (const x of list) {
+        const k = x.sptNo ? `n:${x.sptNo}` : `i:${ix(x)}`;
+        if (!gmap.has(k)) { const o = { sptNo: x.sptNo, sptTgl: x.sptTgl, members: [] }; gmap.set(k, o); groups.push(o); }
+        gmap.get(k).members.push(x);
+      }
+      for (const g of groups) { g.first = g.members.find((y) => y.m) || g.members[0]; }
+      S.sptGroups = groups;
+      const body = groups.map((g, gi) => { const f = g.first, mm = f.m; return `<tr data-gi="${gi}">
+        ${stk(esc(g.sptNo), esc(g.sptTgl ? fmtTgl(g.sptTgl) : ''))}
+        <td class="stk">${g.members.map((y, i) => `<span>${g.members.length > 1 ? i + 1 + '. ' : ''}<b>${esc(y.nama) || '<i class="muted">—</i>'}</b></span>`).join('')}</td>
+        ${stk(esc(f.tujuan), esc(mm?.instansiTujuan || ''))}
+        <td class="stk"><span class="clip" style="max-width:380px">${esc(f.maksud) || '<i class="muted">—</i>'}</span></td>
+        ${stk(waktu(mm), lama(mm))}
+        <td><div class="row-actions"><button class="icon-btn" title="Pratinjau SPT" data-act="sp-print-spt">${ic('eye')}<b class="sp-lbl">SPT</b></button><button class="icon-btn" title="Pratinjau SPPD" data-act="sp-print-sppd">${ic('eye')}<b class="sp-lbl">SPPD</b></button>${W ? `<button class="icon-btn" title="Ubah SPT" data-act="spt-edit">${ic('edit')}</button>` : ''}</div></td></tr>`; }).join('');
+      content = `<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama</span></th><th>Tujuan<br><span class="muted">Kota · Instansi</span></th><th>Maksud / Keperluan</th><th>Waktu Pelaksanaan<br><span class="muted">Tanggal · Lama</span></th><th></th></tr></thead>
         <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada data pada periode ini.</td></tr>'}</tbody></table></div>`;
     } else if (tab === 'sppd') {
       const body = list.map((x) => `<tr data-idx="${ix(x)}"${x.key ? ` data-key="${esc(x.key)}"` : ''}>
@@ -713,7 +721,7 @@
         <div class="table-wrap"><table class="data"><thead><tr>${cols.map((c, i) => `<th${numc.includes(i) ? ' class="num"' : ''}>${c}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r) => `<tr data-mid="${r.id}">${cell(r).map((c, i) => `<td${numc.includes(i) ? ' class="num"' : ''}>${c}</td>`).join('')}<td><div class="row-actions">${W ? `<button class="icon-btn" title="Ubah" data-act="sp-m-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus" data-act="sp-m-del">${ic('trash')}</button>` : ''}</div></td></tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="empty">Belum ada data.</td></tr>`}</tbody></table></div>
         ${kind === 'standar' ? '<p class="muted small">Standar biaya dipakai untuk mengisi otomatis Uang Harian, biaya penginapan per malam, dan transport saat Tujuan pada form perjalanan cocok dengan nama kota di sini. Sesuaikan dengan Peraturan Bupati / SBU yang berlaku (verifikasi ke regulasi terbaru).</p>' : ''}`;
     }
-    const addBtn = !W ? '' : tab === 'master' ? `<button class="btn primary btn-xs" data-act="sp-m-add">${ic('plus')} Tambah</button>` : tab === 'biaya' ? '' : `<button class="btn primary btn-xs" data-act="sppd-add">${ic('plus')} Tambah SPPD</button>`;
+    const addBtn = !W ? '' : tab === 'master' ? `<button class="btn primary btn-xs" data-act="sp-m-add">${ic('plus')} Tambah</button>` : tab === 'biaya' ? '' : (tab === 'spt' ? `<button class="btn primary btn-xs" data-act="spt-add">${ic('plus')} Tambah SPT</button>` : `<button class="btn primary btn-xs" data-act="sppd-add">${ic('plus')} Tambah SPPD</button>`);
     const jnsSel = tab !== 'master' ? `<select class="input" id="sp-jns" style="width:210px"><option value="">Semua Perjalanan Dinas</option><option value="biasa" ${S.sppdJns === 'biasa' ? 'selected' : ''}>Perjalanan Dinas Biasa</option><option value="kota" ${S.sppdJns === 'kota' ? 'selected' : ''}>Perjalanan Dinas Dalam Kota</option></select>` : '';
     const stSel = '';
     $('#app').innerHTML = shell('sppd', 'Perjalanan Dinas', '', `
@@ -727,7 +735,8 @@
   const spDone = (msg) => { toast(msg); spDirty(); render(); };
   // ---- pratinjau SPT & SPPD (halaman pratinjau seperti Laporan BP/BPP)
   const TGL_PJG = (d) => { if (!d) return '……………'; const [y, m, dd] = String(d).slice(0, 10).split('-'); return `${Number(dd)} ${BULAN[Number(m) - 1]} ${y}`; };
-  function spDocHtml(kind, it, kp) {
+  function spDocHtml(kind, g, kp, pil) {
+    const it = pil || g.first;
     const m = it.m || {};
     const pg = (S.spm?.pegawai || []).find((p) => p.nama.toLowerCase() === String(it.nama).toLowerCase()) || {};
     const hari = m.berangkat && m.kembali ? dayDiff(m.berangkat, m.kembali) + 1 : 0;
@@ -739,8 +748,7 @@
       return `${kop}<h2>SURAT PERINTAH TUGAS</h2><p class="c">Nomor : ${esc(it.sptNo || '……………………')}</p>
         <table class="t0"><tr><td style="width:90px">Dasar</td><td style="width:14px">:</td><td>Perjalanan dinas sebagaimana tercatat pada BKU Nomor ${esc(it.noBku || '……')}${it.tglBku ? ' tanggal ' + esc(TGL_PJG(it.tglBku)) : ''}.</td></tr></table>
         <p class="c"><b>MEMERINTAHKAN :</b></p>
-        <table class="t0"><tr><td style="width:90px">Kepada</td><td style="width:14px">:</td><td><b>${esc(it.nama)}</b></td></tr>
-        <tr><td></td><td></td><td>${[pg.nip ? 'NIP. ' + esc(pg.nip) : '', esc([pg.pangkat, pg.golongan].filter(Boolean).join(' / ')), esc(pg.jabatan || '')].filter(Boolean).join('<br>')}</td></tr>
+        <table class="t0"><tr><td style="width:90px">Kepada</td><td style="width:14px">:</td><td>${g.members.map((y, i) => { const q = (S.spm?.pegawai || []).find((p) => p.nama.toLowerCase() === String(y.nama).toLowerCase()) || {}; return `<div style="margin-bottom:6px">${g.members.length > 1 ? i + 1 + '. ' : ''}<b>${esc(y.nama)}</b>${[q.nip ? 'NIP. ' + esc(q.nip) : '', esc([q.pangkat, q.golongan].filter(Boolean).join(' / ')), esc(q.jabatan || '')].filter(Boolean).map((t) => '<br>' + t).join('')}</div>`; }).join('')}</td></tr>
         <tr><td>Untuk</td><td>:</td><td>${keperluan || '……………………'}${tujuan ? `<br>Tujuan: ${tujuan}` : ''}</td></tr>
         <tr><td>Waktu</td><td>:</td><td>${m.berangkat ? `${esc(TGL_PJG(m.berangkat))}${m.kembali ? ' s.d. ' + esc(TGL_PJG(m.kembali)) : ''} (${hari} hari)` : '……………………'}</td></tr></table>
         <p class="j">Demikian Surat Perintah Tugas ini dibuat untuk dilaksanakan dengan penuh tanggung jawab dan melaporkan hasilnya kepada pemberi tugas.</p>${ttd}`;
@@ -767,14 +775,14 @@
     let kp = {};
     try { kp = (await loadRfk2()).master.kepala || {}; } catch { /* abaikan */ }
     const paper = params.get('kertas') || 'A4';
-    const judul = `${kind === 'spt' ? 'Surat Perintah Tugas (SPT)' : 'Surat Perjalanan Dinas (SPPD)'} — ${it.nama}`;
+    const judul = `${kind === 'spt' ? 'Surat Perintah Tugas (SPT)' : 'Surat Perjalanan Dinas (SPPD)'} — ${it.sptNo || it.first.nama}`;
     document.title = `${judul} · e-keuangan`;
     $('#app').innerHTML = `<div class="print-page">
       <div class="print-bar"><a class="btn" href="#/sppd">${ic('back')} Kembali</a><b>${esc(judul)}</b><div class="grow"></div>
         <label class="small muted">Kertas</label><select class="input" id="pp-paper" style="width:90px;height:36px"><option ${paper === 'A4' ? 'selected' : ''}>A4</option><option ${paper === 'F4' ? 'selected' : ''}>F4</option></select>
         <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button></div>
       <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} portrait; margin: 15mm 20mm; }</style>
-      <div class="paper portrait ${paper} sp-doc">${spDocHtml(kind, it, kp)}</div></div>`;
+      <div class="paper portrait ${paper} sp-doc">${kind === 'spt' ? spDocHtml('spt', it, kp) : it.members.map((y) => `<div class="sp-pb">${spDocHtml('sppd', it, kp, y)}</div>`).join('')}</div></div>`;
     $('#pp-paper').addEventListener('change', (e) => { location.hash = `#/cetak-sppd/${kind}?kertas=${e.target.value}`; });
   }
   async function sppdAct(act, a, tr) {
@@ -782,10 +790,54 @@
     const base = '/api/penatausahaan';
     if (act === 'sp-tab') { S.sppdTab = a.dataset.tab; S.sppdQ = ''; spKeep(); return render(); }
     if (act === 'sp-kind') { S.spmKind = a.dataset.kind; S.sppdQ = ''; spKeep(); return render(); }
-    if (act === 'sp-print-spt' && it) { S.sppdPrint = it; location.hash = '#/cetak-sppd/spt'; return; }
-    if (act === 'sp-print-sppd' && it) { S.sppdPrint = it; location.hash = '#/cetak-sppd/sppd'; return; }
+    const gr = tr?.dataset.gi !== undefined ? S.sptGroups?.[Number(tr.dataset.gi)] : null;
+    if (act === 'sp-print-spt' && gr) { S.sppdPrint = gr; location.hash = '#/cetak-sppd/spt'; return; }
+    if (act === 'sp-print-sppd' && gr) { S.sppdPrint = gr; location.hash = '#/cetak-sppd/sppd'; return; }
+    if (act === 'spt-add') return sptForm(null);
+    if (act === 'spt-edit' && gr) return sptForm(gr);
     if (act === 'sp-m-add' || act === 'sp-m-edit') return spMasterForm(S.spmKind || 'pegawai', act === 'sp-m-edit' ? (S.spm[S.spmKind || 'pegawai'] || []).find((r) => String(r.id) === tr.dataset.mid) : null);
     if (act === 'sp-m-del') { if (!confirm('Hapus data master ini?')) return; await api(`${base}/sppd-master/${S.spmKind || 'pegawai'}/${encodeURIComponent(tr.dataset.mid)}`, { method: 'DELETE' }); return spDone('Data dihapus.'); }
+  }
+  function sptForm(g) {
+    const edit = !!g; const f = g?.first || {}; const m = f.m || {};
+    const jns = m.jenis || (f.jns === 'biasa' ? 'luar' : 'dalam');
+    const spm = S.spm || { pegawai: [], tujuan: [], standar: [] };
+    const tuj = [...new Set([...spm.standar.map((r) => r.kota), ...spm.tujuan.map((r) => r.nama)])];
+    const names = g ? g.members.map((y) => y.nama) : [''];
+    const pegRow = (v) => `<div class="peg-row"><input class="input" name="peg" list="dl-peg2" placeholder="Nama pegawai" value="${esc(v)}"><button type="button" class="icon-btn" data-peg-del title="Hapus pegawai">${ic('x')}</button></div>`;
+    const html = `<div class="grid2 sppd-form"><datalist id="dl-peg2">${spm.pegawai.map((r) => `<option value="${esc(r.nama)}">${esc(r.jabatan || r.nip)}</option>`).join('')}</datalist><datalist id="dl-tuj2">${tuj.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
+      <div class="field" style="grid-column:span 5"><label>No. SPT</label><input class="input" name="sptNo" value="${esc(g?.sptNo || '')}"></div>
+      <div class="field" style="grid-column:span 3"><label>Tgl. SPT</label><input class="input" type="date" name="sptTgl" value="${esc(g?.sptTgl || '')}"></div>
+      <div class="field" style="grid-column:span 4"><label>Jenis</label><select class="input" name="jenis"><option value="dalam" ${jns !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${jns === 'luar' ? 'selected' : ''}>Luar daerah</option></select></div>
+      <div class="field" style="grid-column:1/-1"><label>Maksud / Keperluan</label><textarea class="input" name="keperluan" rows="2">${esc(m.keperluan || f.maksud || '')}</textarea></div>
+      <div class="field" style="grid-column:span 4"><label>Tujuan</label><input class="input" name="kotaTujuan" list="dl-tuj2" value="${esc(m.kotaTujuan || f.tujuan || '')}"></div>
+      <div class="field" style="grid-column:span 4"><label>Lembaga / Instansi (Visum)</label><input class="input" name="instansiTujuan" value="${esc(m.instansiTujuan || '')}"></div>
+      <div class="field" style="grid-column:span 2"><label>Tgl. Berangkat</label><input class="input" type="date" name="berangkat" value="${esc(m.berangkat || '')}"></div>
+      <div class="field" style="grid-column:span 2"><label>Tgl. Kembali</label><input class="input" type="date" name="kembali" value="${esc(m.kembali || '')}"></div>
+      <h3 class="sp-h">Pegawai yang ditugaskan</h3>
+      <div id="peg-list" style="grid-column:1/-1">${names.map(pegRow).join('')}</div>
+      <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="peg-add">${ic('plus')} Tambah pegawai</button></div></div>`;
+    const bg = modal(edit ? 'Edit SPT' : 'Tambah SPT', html, async (fd) => {
+      const names2 = [...new Set(fd.getAll('peg').map((v) => String(v).trim()).filter(Boolean))];
+      if (!names2.length) throw new Error('Isi minimal satu nama pegawai.');
+      const sv = (k) => String(fd.get(k) || '');
+      const common = { sptNo: sv('sptNo'), sptTgl: sv('sptTgl'), keperluan: sv('keperluan'), kotaTujuan: sv('kotaTujuan'), instansiTujuan: sv('instansiTujuan'), berangkat: sv('berangkat'), kembali: sv('kembali') };
+      const full = (mm) => ({ jenis: mm.jenis, noBku: mm.noBku, namaPegawai: mm.namaPegawai, keperluan: mm.keperluan, instansiTujuan: mm.instansiTujuan, kotaTujuan: mm.kotaTujuan, sptNo: mm.sptNo, sptTgl: mm.sptTgl, sppdNo: mm.sppdNo, berangkat: mm.berangkat, kembali: mm.kembali,
+        uangHarian: mm.uangHarian, bayar30: mm.bayar30, transportDarat: mm.transportDarat, transportLaut: mm.transportLaut, transportTaksi: mm.transportTaksi, kontribusi: mm.kontribusi, representasi: mm.representasi, hotel: mm.hotel || {}, tiket: mm.tiket || { pergi: {}, pulang: {} } });
+      const empty = { uangHarian: 0, bayar30: false, transportDarat: 0, transportLaut: 0, transportTaksi: 0, kontribusi: 0, representasi: 0, hotel: {}, tiket: { pergi: {}, pulang: {} } };
+      const exist = g ? g.members : [];
+      for (const n of names2) {
+        const mem = exist.find((y) => y.nama === n);
+        if (mem?.m) await api(`/api/penatausahaan/sppd/${encodeURIComponent(mem.m.id)}`, { method: 'PUT', body: { ...full(mem.m), ...common } });
+        else await api('/api/penatausahaan/sppd', { method: 'POST', body: { ...empty, jenis: mem ? (mem.jns === 'biasa' ? 'luar' : 'dalam') : sv('jenis'), noBku: mem?.noBku || '', sppdNo: mem?.sppdNo || '', namaPegawai: n, ...common } });
+      }
+      for (const mem of exist) if (!names2.includes(mem.nama) && mem.m) await api(`/api/penatausahaan/sppd/${encodeURIComponent(mem.m.id)}`, { method: 'PUT', body: { ...full(mem.m), sptNo: '', sptTgl: '' } });
+      spDone(edit ? 'SPT diperbarui.' : 'SPT ditambahkan.');
+    });
+    const f2 = $('form', bg); f2.classList.add('wide');
+    const lst = $('#peg-list', bg);
+    $('#peg-add', bg).addEventListener('click', () => { lst.insertAdjacentHTML('beforeend', pegRow('')); lst.lastElementChild.querySelector('input').focus(); });
+    lst.addEventListener('click', (e) => { const d = e.target.closest('[data-peg-del]'); if (d) { if (lst.children.length > 1) d.closest('.peg-row').remove(); else d.closest('.peg-row').querySelector('input').value = ''; } });
   }
   function spMasterForm(kind, r) {
     const edit = !!r;
