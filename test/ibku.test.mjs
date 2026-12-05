@@ -51,3 +51,38 @@ const panjarTotal = (opening) => { const d2 = structuredClone(doc); for (const x
 eq('Panjar UP/GU akhir (tanpa kunci)', panjarTotal(null), 2572850);
 eq('Panjar UP/GU akhir (setelah kunci saldo awal)', panjarTotal(core.computeIbkuOpening(basePj, lines, core.ibkuPeriode(lines))), 2572850);
 console.log('periode:', doc.meta.periode, '| baris BKU BP:', doc.bku.length, '| SPM:', doc.spm.length, '| peringatan:', doc.ibku.peringatan.length ? doc.ibku.peringatan : 'tidak ada');
+
+// 6. Periode berikutnya (Oktober, belum ada baris): saldo awal & panjar terbawa dari bulan sebelumnya
+{
+  const d3 = structuredClone(doc); for (const x of d3.subkegiatan) { x.realIni = 0; x.realSpj = 0; }
+  core.applyIbku(d3, basePj, lines, { buku: 'BP', bulan: '2026-10', extraBulan: ['2026-10'] });
+  eq('Periode Okt: saldo awal BKU = saldo akhir Sept', d3.bkuSaldoAwal, 110978330 + 624140095 - 643664045);
+  eq('Periode Okt: jumlah baris BKU', d3.bku.length, 0);
+  eq('Periode Okt: realisasi bulan ini', d3.subkegiatan.reduce((s, x) => s + (x.realIni || 0), 0), 0);
+  eq('Periode Okt: realisasi s.d. = Sept', d3.subkegiatan.reduce((s, x) => s + (x.realSpj || 0), 0), 1043233901);
+  eq('Periode Okt: panjar UP/GU awal = akhir Sept', d3.subkegiatan.reduce((t, x) => t + (x.panjarGu || 0), 0), 2572850);
+  eq('Periode Okt: daftar bulan memuat Okt', d3.ibku.bulan.includes('2026-10') ? 1 : 0, 1);
+}
+
+// 7. compose: ubah/hapus rekening DPA + rincian objek belanja
+{
+  const a2 = src.indexOf('// ===== compose.ts'), b2 = src.indexOf('// ===== akhir ibku-core =====');
+  const t2 = '/tmp/compose-test.ts';
+  writeFileSync(t2, 'type Any = any;\n' + src.slice(a2, b2));
+  const { compose } = await import(t2);
+  const mk = () => ({ ringkasan: {}, bidang: [], pptk: [], lra: [], rekening: [], jenisBelanja: [], programs: [{ kode: 'P1', nama: 'Prog' }], referensi: [], meta: {}, bkuSaldoAwal: 0, resume: {}, panjar: {}, bku: [], spm: [],
+    subkegiatan: [{ kode: 'S1', nama: 'Sub 1', programKode: 'P1', bidang: 'B', pptk: 'X', realSpj: 0, panjarGu: 0, panjarTu: 0, belanja: [
+      { kode: '5.1.02.01.001.00001', nama: 'Rek A', pagu: 1000, realSpj: 0, sisa: 1000, anggaranB18: 1000, split: {}, realLalu: 0, realIni: 0 },
+      { kode: '5.1.02.01.001.00002', nama: 'Rek B', pagu: 500, realSpj: 0, sisa: 500, anggaranB18: 500, split: {}, realLalu: 0, realIni: 0 }] }] });
+  const out = compose(mk(), { subs: [], reks: [], bkuManual: [], bkuDeleted: [], bkuEdits: {},
+    overrides: { sub: { S1: { nama: 'Sub 1 baru' } }, rek: { 'S1|5.1.02.01.001.00001': { nama: 'Rek A baru', pagu: 1200 }, 'S1|5.1.02.01.001.00002': { hapus: true } } },
+    rincian: [{ id: 'r1', subKode: 'S1', rekKode: '5.1.02.01.001.00001', uraian: 'ATK', koefisien: 2.5, satuan: 'paket', hargaSatuan: 400 },
+              { id: 'r2', subKode: 'S1', rekKode: '5.1.02.01.001.00001', uraian: 'Kertas', koefisien: 10, satuan: 'rim', hargaSatuan: 20 }] });
+  const s1 = out.subkegiatan[0];
+  eq('DPA: nama sub diubah', s1.nama === 'Sub 1 baru' ? 1 : 0, 1);
+  eq('DPA: rekening B dihapus', s1.belanja.length, 1);
+  eq('DPA: pagu rekening A diubah', s1.belanja[0].pagu, 1200);
+  eq('DPA: pagu sub kegiatan mengikuti', s1.pagu, 1200);
+  eq('Rincian: total ATK 2,5 x 400', s1.belanja[0].rincian[0].total, 1000);
+  eq('Rincian: jumlah rincian', s1.belanja[0].rincianTotal, 1200);
+}

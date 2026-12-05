@@ -38,6 +38,10 @@ export interface ManualState {
   bkuEdits: Record<string, Partial<BkuRow>>;
   bkuNextNo?: number | null;
   ibku?: { lines: IbkuLine[]; opts?: IbkuOpts } | null;
+  /** Perubahan DPA (nama/pagu/hapus) atas sub kegiatan & rekening dokumen dasar. rek: kunci "sub|rek". */
+  overrides?: { sub: Record<string, { nama?: string | null; hapus?: boolean }>; rek: Record<string, { nama?: string | null; pagu?: number | null; hapus?: boolean }> };
+  /** Rincian objek belanja per rekening: koefisien × harga satuan = total. */
+  rincian?: { id: string; subKode: string; rekKode: string; uraian: string; koefisien: number; satuan: string; hargaSatuan: number }[];
 }
 
 const BULAN: Record<string, number> = {
@@ -125,6 +129,32 @@ export function compose(base: Any, manual: ManualState): Any {
     if (sub) sub.belanja.push(manualBelanja(r, ref));
   }
   const touched = new Set([...manual.subs.map((s) => s.kode), ...manual.reks.map((r) => r.subKode)]);
+  // perubahan DPA atas dokumen dasar (ubah nama/pagu rekening, hapus sub kegiatan/rekening)
+  const ov = manual.overrides;
+  if (ov) {
+    doc.subkegiatan = doc.subkegiatan.filter((s: Any) => !ov.sub[s.kode]?.hapus);
+    for (const s of doc.subkegiatan) {
+      const so = ov.sub[s.kode];
+      if (so?.nama) s.nama = so.nama;
+      const before = s.belanja.length;
+      s.belanja = s.belanja.filter((b: Any) => !ov.rek[`${s.kode}|${b.kode}`]?.hapus);
+      let changed = s.belanja.length !== before;
+      for (const b of s.belanja) {
+        const ro = ov.rek[`${s.kode}|${b.kode}`];
+        if (!ro) continue;
+        if (ro.nama) b.nama = ro.nama;
+        if (ro.pagu && ro.pagu > 0) { b.pagu = ro.pagu; b.anggaranB18 = ro.pagu; b.sisa = ro.pagu - (b.realSpj || 0); changed = true; }
+      }
+      if (changed) touched.add(s.kode);
+    }
+  }
+  for (const r of manual.rincian || []) {
+    const sub = doc.subkegiatan.find((x: Any) => x.kode === r.subKode);
+    const bel = sub?.belanja.find((b: Any) => b.kode === r.rekKode);
+    if (!bel) continue;
+    (bel.rincian = bel.rincian || []).push({ id: r.id, uraian: r.uraian, koefisien: r.koefisien, satuan: r.satuan, hargaSatuan: r.hargaSatuan, total: Math.round(r.koefisien * r.hargaSatuan) });
+  }
+  for (const s of doc.subkegiatan) for (const b of s.belanja) if (b.rincian) b.rincianTotal = sumBy(b.rincian, (x: Any) => x.total);
   for (const s of doc.subkegiatan) if (touched.has(s.kode)) refreshSub(s);
   doc.subkegiatan.sort((a: Any, b: Any) => a.kode.localeCompare(b.kode, 'en', { numeric: true }));
   doc.dpaManual = {
@@ -261,7 +291,7 @@ export interface IbkuLine {
   nilaiSpjPajak?: number; ntpn?: string; billing?: string; kodeAkun?: string; kodeJenisPajak?: string;
   rekanan?: string; npwp?: string; sppdId?: string | null;
 }
-export interface IbkuOpts { bulan?: string | null; buku?: string | null; opening?: Any | null }
+export interface IbkuOpts { bulan?: string | null; buku?: string | null; opening?: Any | null; extraBulan?: string[] }
 
 export const BP_NAME = 'Bendahara Pengeluaran';
 export const JENIS_KEY: Record<string, string> = { LSG: 'lsGaji', LSB: 'lsBarang', 'LSB SKPD': 'lsBarang', 'UP/GU': 'upGu', TU: 'tu' };
@@ -467,7 +497,7 @@ export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts
   doc.meta.periode = `${BLN[mm - 1]} ${yy}`;
   doc.meta.bulan = mm;
   doc.meta.tanggalLaporan = `${new Date(yy, mm, 0).getDate()} ${BLN[mm - 1]} ${yy}`;
-  doc.ibku = { aktif: true, periode, buku, jumlahBaris: lines.length, bulan: [...new Set(lines.map(ym))].sort(), pencatat: [...new Set(lines.map((l) => l.pencatat))].sort(), peringatan: warnings, tidakTerpetakan: unmapped };
+  doc.ibku = { aktif: true, periode, buku, jumlahBaris: lines.length, bulan: [...new Set([...lines.map(ym), ...(opts.extraBulan || [])])].sort(), pencatat: [...new Set(lines.map((l) => l.pencatat))].sort(), peringatan: warnings, tidakTerpetakan: unmapped };
   return doc;
 }
 // ===== akhir ibku-core =====
@@ -540,14 +570,21 @@ const requireRole = (u: Any, roles: string[]) => {
 
 // ---------------------------------------------------------------- dokumen
 async function loadManual(): Promise<ManualState> {
-  const [subs, reks, bkuM, bkuD, bkuE, st] = await Promise.all([
+  const [subs, reks, bkuM, bkuD, bkuE, st, ovr, rinc] = await Promise.all([
     sql`select * from ekeuangan.dpa_sub order by kode`,
     sql`select * from ekeuangan.dpa_rek order by sub_kode, urut`,
     sql`select * from ekeuangan.bku_manual order by urut`,
     sql`select id from ekeuangan.bku_deleted`,
     sql`select * from ekeuangan.bku_edit`,
     sql`select bku_next_no from ekeuangan.settings where id = 1`,
+    sql`select * from ekeuangan.dpa_override`.catch(() => [] as Any[]),
+    sql`select * from ekeuangan.dpa_rincian order by urut`.catch(() => [] as Any[]),
   ]);
+  const overrides: NonNullable<ManualState['overrides']> = { sub: {}, rek: {} };
+  for (const o of ovr as Any[]) {
+    if (o.rek_kode === '') overrides.sub[o.sub_kode] = { nama: o.nama, hapus: o.dihapus };
+    else overrides.rek[`${o.sub_kode}|${o.rek_kode}`] = { nama: o.nama, pagu: o.pagu == null ? null : Number(o.pagu), hapus: o.dihapus };
+  }
   const manualSubKodes = new Set(subs.map((s: Any) => s.kode));
   const bkuRow = (r: Any) => ({
     id: r.id, noBku: r.no_bku, tanggal: r.tanggal, uraian: r.uraian, kode: r.kode,
@@ -568,6 +605,8 @@ async function loadManual(): Promise<ManualState> {
       return [id, rest];
     })),
     bkuNextNo: st[0]?.bku_next_no ?? null,
+    overrides,
+    rincian: (rinc as Any[]).map((r) => ({ id: r.id, subKode: r.sub_kode, rekKode: r.rek_kode, uraian: r.uraian, koefisien: Number(r.koefisien), satuan: r.satuan, hargaSatuan: Number(r.harga_satuan) })),
   };
 }
 async function loadBase(): Promise<Any> {
@@ -583,17 +622,19 @@ const lineRow = (r: Any): IbkuLine => ({
   nilaiSpjPajak: Number(r.nilai_spj_pajak), ntpn: r.ntpn, billing: r.billing, kodeAkun: r.kode_akun, kodeJenisPajak: r.kode_jenis_pajak,
   rekanan: r.rekanan, npwp: r.npwp, sppdId: r.sppd_id,
 });
-async function loadIbku(): Promise<{ lines: IbkuLine[]; opening: Any | null }> {
-  const [rows, st] = await Promise.all([
+async function loadIbku(): Promise<{ lines: IbkuLine[]; opening: Any | null; extra: string[] }> {
+  const [rows, st, per] = await Promise.all([
     sql`select * from ekeuangan.bku_line order by tanggal, urut`,
     sql`select ibku_opening from ekeuangan.settings where id = 1`,
+    sql`select ym from ekeuangan.ibku_periode order by ym`.catch(() => [] as Any[]),
   ]);
-  return { lines: rows.map(lineRow), opening: st[0]?.ibku_opening ?? null };
+  return { lines: rows.map(lineRow), opening: st[0]?.ibku_opening ?? null, extra: (per as Any[]).map((r) => r.ym as string) };
 }
+const allBulan = (ib: { lines: IbkuLine[]; extra: string[] }) => [...new Set([...ib.lines.map((l) => String(l.tanggal).slice(0, 7)), ...ib.extra])].sort();
 async function buildDoc(q?: URLSearchParams) {
-  const [base, manual, ib] = await Promise.all([loadBase(), loadManual(), loadIbku().catch(() => ({ lines: [] as IbkuLine[], opening: null }))]);
+  const [base, manual, ib] = await Promise.all([loadBase(), loadManual(), loadIbku().catch(() => ({ lines: [] as IbkuLine[], opening: null, extra: [] as string[] }))]);
   if (ib.lines.length) {
-    manual.ibku = { lines: ib.lines, opts: { bulan: q?.get('bulan') || null, buku: q?.get('buku') || 'BP', opening: ib.opening } };
+    manual.ibku = { lines: ib.lines, opts: { bulan: q?.get('bulan') || allBulan(ib).pop() || null, buku: q?.get('buku') || 'BP', opening: ib.opening, extraBulan: ib.extra } };
   }
   return compose(base, manual);
 }
@@ -784,11 +825,31 @@ async function handle(req: Request): Promise<Response> {
       });
       return json(req, { ok: true, kode: k }, 201);
     }
+    const usedBySub = async (k: string) => (await sql`select 1 from ekeuangan.bku_line where kode_dpa = ${k} limit 1`).length > 0;
+    const usedByRek = async (k: string, r: string) => (await sql`select 1 from ekeuangan.bku_line where kode_dpa = ${k} and kode_belanja = ${r} limit 1`).length > 0;
+    if (kode && seg.length === 4 && m === 'PUT') {
+      const b = await body();
+      const nama = str(b.nama, 300);
+      if (!nama) throw new HttpError(400, 'Nama sub kegiatan wajib diisi.');
+      const upd = await sql`update ekeuangan.dpa_sub set nama = ${nama} where kode = ${kode} returning kode`;
+      if (!upd.length) {
+        if (!baseKodes.has(kode)) throw new HttpError(404, 'Sub kegiatan tidak ditemukan.');
+        await sql`insert into ekeuangan.dpa_override (sub_kode, rek_kode, nama) values (${kode}, '', ${nama})
+          on conflict (sub_kode, rek_kode) do update set nama = excluded.nama, diubah = now()`;
+      }
+      return json(req, { ok: true });
+    }
     if (kode && seg.length === 4 && m === 'DELETE') {
-      const del = await sql`delete from ekeuangan.dpa_sub where kode = ${kode} returning kode`;
-      if (!del.length) throw new HttpError(baseKodes.has(kode) ? 403 : 404,
-        baseKodes.has(kode) ? 'Sub kegiatan dari dokumen DPA tidak dapat dihapus.' : 'Sub kegiatan tidak ditemukan.');
-      await sql`delete from ekeuangan.dpa_rek where sub_kode = ${kode}`;
+      if (!baseKodes.has(kode) && !(await sql`select 1 from ekeuangan.dpa_sub where kode = ${kode}`).length) throw new HttpError(404, 'Sub kegiatan tidak ditemukan.');
+      if (await usedBySub(kode)) throw new HttpError(409, 'Sub kegiatan sudah dipakai pada baris BKU; hapus/ubah baris BKU-nya dahulu.');
+      if (baseKodes.has(kode)) {
+        await sql`insert into ekeuangan.dpa_override (sub_kode, rek_kode, dihapus) values (${kode}, '', true)
+          on conflict (sub_kode, rek_kode) do update set dihapus = true, diubah = now()`;
+      } else {
+        await sql`delete from ekeuangan.dpa_sub where kode = ${kode}`;
+        await sql`delete from ekeuangan.dpa_rek where sub_kode = ${kode}`;
+      }
+      await sql`delete from ekeuangan.dpa_rincian where sub_kode = ${kode}`;
       return json(req, { ok: true });
     }
     if (kode && seg[4] === 'rekening') {
@@ -807,14 +868,61 @@ async function handle(req: Request): Promise<Response> {
           values (${kode}, ${r.kode}, ${r.nama}, ${r.pagu}, ${me.id})`;
         return json(req, { ok: true }, 201);
       }
+      const rek = seg[5];
+      const baseSub = base.subkegiatan.find((x: Any) => x.kode === kode);
+      const inBase = !!baseSub?.belanja.some((x: Any) => x.kode === rek);
+      const inManual = (await sql`select 1 from ekeuangan.dpa_rek where sub_kode = ${kode} and kode = ${rek}`).length > 0;
+      if (seg.length >= 6 && !inBase && !inManual) throw new HttpError(404, 'Rekening tidak ditemukan.');
+      if (seg.length === 6 && m === 'PUT') {
+        const b = await body();
+        const nama = str(b.nama, 300), pagu = int(b.pagu);
+        if (!nama || pagu <= 0) throw new HttpError(400, 'Uraian dan pagu rekening wajib diisi (pagu > 0).');
+        if (inManual) await sql`update ekeuangan.dpa_rek set nama = ${nama}, pagu = ${pagu} where sub_kode = ${kode} and kode = ${rek}`;
+        else await sql`insert into ekeuangan.dpa_override (sub_kode, rek_kode, nama, pagu) values (${kode}, ${rek}, ${nama}, ${pagu})
+          on conflict (sub_kode, rek_kode) do update set nama = excluded.nama, pagu = excluded.pagu, dihapus = false, diubah = now()`;
+        return json(req, { ok: true });
+      }
       if (seg.length === 6 && m === 'DELETE') {
+        if (await usedByRek(kode, rek)) throw new HttpError(409, 'Rekening sudah dipakai pada baris BKU; hapus/ubah baris BKU-nya dahulu.');
         if (isManualSub) {
           const n = await sql`select count(*)::int as n from ekeuangan.dpa_rek where sub_kode = ${kode}`;
           if (n[0].n <= 1) throw new HttpError(400, 'Sub kegiatan manual minimal memiliki satu rekening. Hapus sub kegiatannya bila perlu.');
         }
-        const del = await sql`delete from ekeuangan.dpa_rek where sub_kode = ${kode} and kode = ${seg[5]} returning kode`;
-        if (!del.length) throw new HttpError(403, 'Hanya rekening input manual yang dapat dihapus.');
+        if (inManual) await sql`delete from ekeuangan.dpa_rek where sub_kode = ${kode} and kode = ${rek}`;
+        else await sql`insert into ekeuangan.dpa_override (sub_kode, rek_kode, dihapus) values (${kode}, ${rek}, true)
+          on conflict (sub_kode, rek_kode) do update set dihapus = true, diubah = now()`;
+        await sql`delete from ekeuangan.dpa_rincian where sub_kode = ${kode} and rek_kode = ${rek}`;
         return json(req, { ok: true });
+      }
+      // rincian objek belanja: uraian, koefisien, satuan, harga satuan (total = koefisien x harga satuan)
+      if (seg[6] === 'rincian') {
+        const readR = async () => {
+          const b = await body();
+          const r = { uraian: str(b.uraian, 300), koefisien: Number(b.koefisien), satuan: str(b.satuan, 40), hargaSatuan: int(b.hargaSatuan) };
+          if (!r.uraian || !r.satuan) throw new HttpError(400, 'Uraian dan satuan wajib diisi.');
+          if (!Number.isFinite(r.koefisien) || r.koefisien <= 0) throw new HttpError(400, 'Koefisien harus lebih dari 0.');
+          if (r.hargaSatuan < 0) throw new HttpError(400, 'Harga satuan tidak boleh negatif.');
+          return r;
+        };
+        if (seg.length === 7 && m === 'POST') {
+          const r = await readR();
+          const id = crypto.randomUUID();
+          await sql`insert into ekeuangan.dpa_rincian (id, sub_kode, rek_kode, uraian, koefisien, satuan, harga_satuan, dibuat_oleh)
+            values (${id}, ${kode}, ${rek}, ${r.uraian}, ${r.koefisien}, ${r.satuan}, ${r.hargaSatuan}, ${me.id})`;
+          return json(req, { ok: true, id }, 201);
+        }
+        if (seg.length === 8 && m === 'PUT') {
+          const r = await readR();
+          const upd = await sql`update ekeuangan.dpa_rincian set uraian = ${r.uraian}, koefisien = ${r.koefisien}, satuan = ${r.satuan}, harga_satuan = ${r.hargaSatuan}
+            where id = ${seg[7]} and sub_kode = ${kode} and rek_kode = ${rek} returning id`;
+          if (!upd.length) throw new HttpError(404, 'Rincian tidak ditemukan.');
+          return json(req, { ok: true });
+        }
+        if (seg.length === 8 && m === 'DELETE') {
+          const del = await sql`delete from ekeuangan.dpa_rincian where id = ${seg[7]} and sub_kode = ${kode} and rek_kode = ${rek} returning id`;
+          if (!del.length) throw new HttpError(404, 'Rincian tidak ditemukan.');
+          return json(req, { ok: true });
+        }
       }
     }
   }
@@ -880,12 +988,37 @@ async function handle(req: Request): Promise<Response> {
       const bulan = url.searchParams.get('bulan');
       const pen = url.searchParams.get('pencatat');
       const ib = await loadIbku();
-      const periode = ibkuPeriode(ib.lines, bulan);
+      const periode = ibkuPeriode(ib.lines, bulan || allBulan(ib).pop());
       let lines = ib.lines.filter((l) => String(l.tanggal).slice(0, 7) === periode);
       if (pen && pen !== 'ALL') lines = lines.filter((l) => (pen === 'BP' ? l.pencatat === BP_NAME : l.pencatat === pen));
-      return json(req, { periode, bulan: [...new Set(ib.lines.map((l) => String(l.tanggal).slice(0, 7)))].sort(), pencatat: [...new Set(ib.lines.map((l) => l.pencatat))].sort(), lines });
+      return json(req, { periode, bulan: allBulan(ib), periodeKosong: ib.extra, pencatat: [...new Set(ib.lines.map((l) => l.pencatat))].sort(), lines });
     }
     requireRole(me, WRITE_ROLES);
+    if (sub === 'periode') {
+      const b = await body();
+      const ymv = String(b.periode || url.searchParams.get('periode') || '');
+      const mt = ymv.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
+      if (!mt || +mt[1] < 2000 || +mt[1] > 2100) throw new HttpError(400, 'Periode tidak valid (format yyyy-mm).');
+      const ib = await loadIbku();
+      const all = allBulan(ib);
+      if (m === 'POST') {
+        if (!ib.lines.length) throw new HttpError(400, 'Belum ada baris BKU sebagai dasar saldo awal.');
+        if (all.includes(ymv)) throw new HttpError(409, 'Periode tersebut sudah ada.');
+        const last = all[all.length - 1];
+        const [ly, lm] = last.split('-').map(Number);
+        const next = lm === 12 ? `${ly + 1}-01` : `${ly}-${String(lm + 1).padStart(2, '0')}`;
+        if (ymv !== next) throw new HttpError(400, `Periode berikutnya harus ${next}. Periode dibuat berurutan agar saldo awal terbawa dari bulan sebelumnya.`);
+        await sql`insert into ekeuangan.ibku_periode (ym, dibuat_oleh) values (${ymv}, ${me.id})`;
+        return json(req, { ok: true, periode: ymv }, 201);
+      }
+      if (m === 'DELETE') {
+        if (!ib.extra.includes(ymv)) throw new HttpError(404, 'Periode tidak ditemukan atau sudah berisi baris BKU.');
+        if (ib.lines.some((l) => String(l.tanggal).slice(0, 7) === ymv)) throw new HttpError(409, 'Periode sudah berisi baris BKU; hapus barisnya dahulu.');
+        if (all[all.length - 1] !== ymv) throw new HttpError(409, 'Hanya periode terakhir yang dapat dihapus.');
+        await sql`delete from ekeuangan.ibku_periode where ym = ${ymv}`;
+        return json(req, { ok: true });
+      }
+    }
     if (sub === 'kunci-saldo-awal' && m === 'POST') {
       requireRole(me, ['admin']);
       const [base, ib] = await Promise.all([loadBase(), loadIbku()]);

@@ -402,3 +402,20 @@ table.data th .muted { font-weight: 400; font-size: 11.5px; }
 #bku-table td:nth-child(3) > span { white-space: normal; overflow: visible; max-width: none; }
 #bku-table td.stk .icon-btn { width: 24px; height: 24px; }
 #bku-table td.stk .icon-btn svg { width: 14px; height: 14px; }
+
+/* DPA: teks baris diperkecil, panah di kiri kode, rincian objek belanja */
+#dpa-table th, #dpa-table td { font-size: 11px; padding-top: 7px; padding-bottom: 7px; }
+#dpa-table .kode-cell { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+#dpa-table .kode-cell .arr { width: 20px; height: 20px; border: 0; background: none; cursor: pointer; color: var(--text-2); font-size: 12px; padding: 0; flex: none; }
+#dpa-table .kode-cell .arr:hover { color: var(--blue); }
+#dpa-table .kode-act { display: inline-flex; gap: 2px; margin-left: 6px; }
+#dpa-table .kode-act .icon-btn { width: 22px; height: 22px; border-radius: 6px; }
+#dpa-table .kode-act .icon-btn svg { width: 12px; height: 12px; }
+#dpa-table tr.rek td { background: var(--bg, #fafbfd); }
+#dpa-table .tag { font-size: 9.5px; padding: 1px 6px; }
+table.rinc { width: 100%; border-collapse: collapse; margin: 2px 0 6px; }
+table.rinc th, table.rinc td { font-size: 10.5px; padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+table.rinc th.num, table.rinc td.num { text-align: right; }
+table.rinc tfoot td { font-weight: 600; }
+table.rinc .row-actions .icon-btn { width: 22px; height: 22px; border-radius: 6px; }
+table.rinc .row-actions .icon-btn svg { width: 12px; height: 12px; }

@@ -285,36 +285,81 @@
   const tile = (icon, color, label, v) => `<div class="tile"><div class="ic" style="color:${color}">${ic(icon)}</div><div><span>${label}</span><b>Rp ${rp(v)}</b></div></div>`;
 
   // ------------------------------------------------------------------ halaman: DPA
+  const fmtKoef = (v) => (Number(v) || 0).toLocaleString('id-ID', { maximumFractionDigits: 4 });
+  const parseKoef = (v) => { const t = String(v || '').trim(); return Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/\./g, '')); };
+  const kodeAct = (acts) => canWrite() ? `<span class="kode-act">${acts}</span>` : '';
+  const abtn = (title, act, icon, data) => `<button class="icon-btn" title="${title}" data-act="${act}" ${data}>${ic(icon)}</button>`;
   async function pageDpa() {
     const d = await loadApp();
     const q = (S.dpaQ || '').toLowerCase();
     const open = S.dpaOpen || (S.dpaOpen = new Set());
+    const openRek = S.dpaOpenRek || (S.dpaOpenRek = new Set());
     const rows = [];
     for (const p of d.programs) {
-      const subs = d.subkegiatan.filter((s) => s.programKode === p.kode && (!q || (s.kode + s.nama + s.pptk).toLowerCase().includes(q)));
+      const subs = d.subkegiatan.filter((s) => s.programKode === p.kode && (!q || (s.kode + s.nama).toLowerCase().includes(q)));
       if (!subs.length) continue;
-      rows.push(`<tr class="lv-P"><td>${esc(p.kode)}</td><td colspan="2">${esc(p.nama)}</td><td class="num">${rp(p.pagu)}</td><td class="num">${rp(p.sd)}</td><td class="num">${rp(p.pagu - p.sd)}</td><td class="num">${pc(p.persen)}</td><td></td></tr>`);
+      rows.push(`<tr class="lv-P"><td>${esc(p.kode)}</td><td>${esc(p.nama)}</td><td class="num">${rp(p.pagu)}</td><td class="num">${rp(p.sd)}</td><td class="num">${rp(p.pagu - p.sd)}</td><td class="num">${pc(p.persen)}</td></tr>`);
       for (const s of subs) {
-        const o = open.has(s.kode);
-        rows.push(`<tr><td><button class="link-btn" data-act="toggle" data-kode="${esc(s.kode)}">${o ? '▾' : '▸'} ${esc(s.kode)}</button></td>
-          <td>${esc(s.nama)} ${s.manual ? '<span class="tag">manual</span>' : ''}</td><td class="small muted">${esc(s.pptk)}</td>
-          <td class="num">${rp(s.pagu)}</td><td class="num">${rp(s.realSpj)}</td><td class="num">${rp(s.pagu - s.realSpj)}</td><td class="num">${pc(s.persen)}</td>
-          <td><div class="row-actions">${canWrite() ? `<button class="icon-btn" title="Tambah rekening" data-act="add-rek" data-kode="${esc(s.kode)}">${ic('plus')}</button>` : ''}
-          ${canWrite() && s.manual ? `<button class="icon-btn" title="Hapus sub kegiatan" data-act="del-sub" data-kode="${esc(s.kode)}">${ic('trash')}</button>` : ''}</div></td></tr>`);
-        if (o) for (const b of s.belanja) rows.push(`<tr class="small"><td class="muted" style="padding-left:34px">${esc(b.kode)}</td><td colspan="2">${esc(b.nama)} ${b.manual ? '<span class="tag">manual</span>' : ''}</td>
-          <td class="num">${rp(b.pagu)}</td><td class="num">${rp(b.realSpj)}</td><td class="num">${rp(b.pagu - b.realSpj)}</td><td class="num">${pc(pct(b.realSpj, b.pagu))}</td>
-          <td><div class="row-actions">${canWrite() && b.manual ? `<button class="icon-btn" title="Hapus rekening" data-act="del-rek" data-kode="${esc(s.kode)}" data-rek="${esc(b.kode)}">${ic('trash')}</button>` : ''}</div></td></tr>`);
+        const o = open.has(s.kode), ds = `data-kode="${esc(s.kode)}"`;
+        rows.push(`<tr><td><div class="kode-cell"><button class="arr" data-act="toggle" ${ds} title="${o ? 'Tutup' : 'Buka'} rekening">${o ? '▾' : '▸'}</button><span>${esc(s.kode)}</span>
+          ${kodeAct(abtn('Tambah rekening', 'add-rek', 'plus', ds) + abtn('Ubah sub kegiatan', 'edit-sub', 'edit', ds) + abtn('Hapus sub kegiatan', 'del-sub', 'trash', ds))}</div></td>
+          <td>${esc(s.nama)} ${s.manual ? '<span class="tag">manual</span>' : ''}</td>
+          <td class="num">${rp(s.pagu)}</td><td class="num">${rp(s.realSpj)}</td><td class="num">${rp(s.pagu - s.realSpj)}</td><td class="num">${pc(s.persen)}</td></tr>`);
+        if (!o) continue;
+        for (const b of s.belanja) {
+          const key = `${s.kode}|${b.kode}`, orek = openRek.has(key), dr = `data-kode="${esc(s.kode)}" data-rek="${esc(b.kode)}"`, rin = b.rincian || [];
+          rows.push(`<tr class="rek"><td><div class="kode-cell" style="padding-left:22px"><button class="arr" data-act="toggle-rek" ${dr} title="${orek ? 'Tutup' : 'Buka'} rincian objek belanja">${orek ? '▾' : '▸'}</button><span class="muted">${esc(b.kode)}</span>
+            ${kodeAct(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', dr) + abtn('Ubah rekening', 'edit-rek', 'edit', dr) + abtn('Hapus rekening', 'del-rek', 'trash', dr))}</div></td>
+            <td>${esc(b.nama)} ${b.manual ? '<span class="tag">manual</span>' : ''}${rin.length ? ` <span class="tag grey">${rin.length} rincian</span>` : ''}</td>
+            <td class="num">${rp(b.pagu)}</td><td class="num">${rp(b.realSpj)}</td><td class="num">${rp(b.pagu - b.realSpj)}</td><td class="num">${pc(pct(b.realSpj, b.pagu))}</td></tr>`);
+          if (!orek) continue;
+          const tot = rin.reduce((t, x) => t + x.total, 0), sel = b.pagu - tot;
+          rows.push(`<tr class="rinc-row"><td></td><td colspan="5"><table class="rinc"><thead><tr><th>Rincian Objek Belanja</th><th class="num">Koefisien</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Total (Rp)</th><th></th></tr></thead><tbody>
+            ${rin.map((x) => `<tr><td>${esc(x.uraian)}</td><td class="num">${fmtKoef(x.koefisien)}</td><td>${esc(x.satuan)}</td><td class="num">${rp(x.hargaSatuan)}</td><td class="num">${rp(x.total)}</td>
+              <td><div class="row-actions">${canWrite() ? abtn('Ubah rincian', 'edit-rinc', 'edit', `${dr} data-id="${esc(x.id)}"`) + abtn('Hapus rincian', 'del-rinc', 'trash', `${dr} data-id="${esc(x.id)}"`) : ''}</div></td></tr>`).join('') || '<tr><td colspan="6" class="empty">Belum ada rincian objek belanja.</td></tr>'}
+            </tbody>${rin.length ? `<tfoot><tr><td colspan="4">Jumlah rincian</td><td class="num">${rp(tot)}</td><td></td></tr>
+              <tr><td colspan="4">Selisih terhadap pagu rekening (${rp(b.pagu)})</td><td class="num" style="color:${sel === 0 ? 'inherit' : 'var(--red)'}">${rp(sel)}</td><td></td></tr></tfoot>` : ''}</table></td></tr>`);
+        }
       }
     }
     const rk = d.ringkasan;
     $('#app').innerHTML = shell('dpa', 'Dokumen Pelaksanaan Anggaran', `${esc(d.meta.jenisDokumen || '')}`, `
-      <div class="toolbar"><div class="search">${ic('search')}<input class="input" id="dpa-q" placeholder="Cari kode, sub kegiatan, PPTK…" value="${esc(S.dpaQ || '')}"></div>
+      <div class="toolbar"><div class="search">${ic('search')}<input class="input" id="dpa-q" placeholder="Cari kode atau sub kegiatan…" value="${esc(S.dpaQ || '')}"></div>
         <div class="grow"></div>${canWrite() ? `<button class="btn primary" data-act="add-sub">${ic('plus')} Sub Kegiatan</button>` : ''}</div>
-      <div class="table-wrap"><table class="data"><thead><tr><th>Kode</th><th>Program / Sub Kegiatan / Rekening</th><th>PPTK</th><th class="num">Pagu (Rp)</th><th class="num">Realisasi SPJ (Rp)</th><th class="num">Sisa (Rp)</th><th class="num">%</th><th></th></tr></thead>
-      <tbody>${rows.join('') || '<tr><td colspan="8" class="empty">Tidak ada data.</td></tr>'}</tbody>
-      <tfoot><tr><td colspan="3">Jumlah</td><td class="num">${rp(rk.pagu)}</td><td class="num">${rp(rk.realSd)}</td><td class="num">${rp(rk.pagu - rk.realSd)}</td><td class="num">${pc(rk.persen)}</td><td></td></tr></tfoot></table></div>`);
+      <div class="table-wrap"><table class="data" id="dpa-table"><thead><tr><th>Kode</th><th>Program / Sub Kegiatan / Rekening</th><th class="num">Pagu (Rp)</th><th class="num">Realisasi SPJ (Rp)</th><th class="num">Sisa (Rp)</th><th class="num">%</th></tr></thead>
+      <tbody>${rows.join('') || '<tr><td colspan="6" class="empty">Tidak ada data.</td></tr>'}</tbody>
+      <tfoot><tr><td colspan="2">Jumlah</td><td class="num">${rp(rk.pagu)}</td><td class="num">${rp(rk.realSd)}</td><td class="num">${rp(rk.pagu - rk.realSd)}</td><td class="num">${pc(rk.persen)}</td></tr></tfoot></table></div>`);
     const qi = $('#dpa-q');
     qi.addEventListener('input', () => { S.dpaQ = qi.value; clearTimeout(S.dpaT); S.dpaT = setTimeout(() => { render(); setTimeout(() => { const n = $('#dpa-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
+  }
+  const dpaUrl = (k, r, extra = '') => `/api/penganggaran/dpa/${encodeURIComponent(k)}${r ? `/rekening/${encodeURIComponent(r)}` : ''}${extra}`;
+  const findSub = (k) => S.app.subkegiatan.find((x) => x.kode === k);
+  const findRek = (k, r) => findSub(k)?.belanja.find((x) => x.kode === r);
+  const dpaDone = async (msg) => { toast(msg); await loadApp(true); render(); };
+  function dpaEditSub(k) {
+    const sub = findSub(k);
+    modal(`Ubah Sub Kegiatan — ${k}`, `<div class="field"><label>Nama sub kegiatan</label><input class="input" name="nama" value="${esc(sub.nama)}" required></div>`,
+      async (fd) => { await api(dpaUrl(k), { method: 'PUT', body: { nama: fd.get('nama') } }); await dpaDone('Sub kegiatan diubah.'); });
+  }
+  function dpaEditRek(k, r) {
+    const b = findRek(k, r);
+    modal(`Ubah Rekening — ${r}`, `<div class="field"><label>Kode rekening</label><input class="input" value="${esc(r)}" disabled></div>
+      <div class="field"><label>Uraian rekening</label><input class="input" name="nama" value="${esc(b.nama)}" required></div>
+      <div class="field"><label>Pagu (Rp)</label><input class="input num" name="pagu" inputmode="numeric" value="${rp(b.pagu)}" required></div>`,
+      async (fd) => { await api(dpaUrl(k, r), { method: 'PUT', body: { nama: fd.get('nama'), pagu: parseNum(fd.get('pagu')) } }); await dpaDone('Rekening diubah.'); });
+  }
+  function dpaRincForm(k, r, item) {
+    modal(`${item ? 'Ubah' : 'Tambah'} Rincian Objek Belanja — ${r}`, `
+      <div class="field"><label>Uraian rincian objek belanja</label><input class="input" name="uraian" value="${esc(item?.uraian || '')}" required></div>
+      <div class="form-grid"><div class="field"><label>Koefisien</label><input class="input num" name="koefisien" inputmode="decimal" placeholder="mis. 2,5" value="${item ? fmtKoef(item.koefisien) : ''}" required></div>
+      <div class="field"><label>Satuan</label><input class="input" name="satuan" placeholder="paket, rim, OH, …" value="${esc(item?.satuan || '')}" required></div>
+      <div class="field"><label>Harga satuan (Rp)</label><input class="input num" name="hargaSatuan" inputmode="numeric" value="${item ? rp(item.hargaSatuan) : ''}" required></div></div>
+      <div class="muted small">Total = koefisien × harga satuan (dihitung otomatis). Gunakan koma untuk desimal.</div>`,
+      async (fd) => {
+        const body = { uraian: fd.get('uraian'), koefisien: parseKoef(fd.get('koefisien')), satuan: fd.get('satuan'), hargaSatuan: parseNum(fd.get('hargaSatuan')) };
+        await api(dpaUrl(k, r, `/rincian${item ? `/${encodeURIComponent(item.id)}` : ''}`), { method: item ? 'PUT' : 'POST', body });
+        S.dpaOpen.add(k); S.dpaOpenRek.add(`${k}|${r}`); await dpaDone(item ? 'Rincian diubah.' : 'Rincian ditambahkan.');
+      });
   }
   const rekFields = (prefix = '') => `<div class="form-grid">
       <div class="field"><label>Kode rekening</label><input class="input" name="${prefix}kode" placeholder="5.1.02.01.001.00024" required></div>
@@ -417,17 +462,24 @@
       <td class="stk num" style="white-space:nowrap"><b>${rp(l.jumlah)}</b><span class="muted">${esc(l.jenisDana) || '—'}</span></td>
       <td class="stk" style="white-space:nowrap"><span><span class="tag ${l.mk === 'M' ? '' : 'grey'}">${l.mk === 'M' ? 'Penerimaan' : 'Pengeluaran'}</span></span><span><span class="tag grey">${esc(l.kategori)}</span></span></td>
       <td class="stk"><span>${esc(pencatatSingkat(l.pencatat))}</span>${canWrite() ? `<span class="row-actions"><button class="icon-btn" title="Ubah" data-act="ibku-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus" data-act="ibku-del">${ic('trash')}</button></span>` : ''}</td></tr>`).join('');
+    const [curY, curM] = String(ib.periode).split('-');
+    const perTahun = [...new Set(ib.bulan.map((b) => b.slice(0, 4)))];
+    const perBulan = ib.bulan.filter((b) => b.startsWith(curY)).map((b) => b.slice(5));
+    const periodeKosong = (ib.periodeKosong || []).includes(ib.periode) && !rows.length;
     $('#app').innerHTML = shell('bku', 'Buku Kas Umum — Input IBKU', 'Satu baris = satu baris BKU (M penerimaan / K pengeluaran). Seluruh laporan dihitung dari baris ini.', `
       ${warn.length || unm.length ? `<div class="note warn">${warn.map(esc).join('<br>')}${unm.length ? `<br>Tidak ada di DPA: ${unm.join('; ')}` : ''}</div>` : ''}
-      <div class="toolbar"><select class="input" id="ib-bulan" style="width:170px">${ib.bulan.map((b) => `<option value="${b}" ${b === ib.periode ? 'selected' : ''}>${ymLabel(b)}</option>`).join('')}</select>
+      <div class="toolbar"><select class="input" id="ib-bln" style="width:140px" title="Bulan">${perBulan.map((m) => `<option value="${m}" ${m === curM ? 'selected' : ''}>${BULAN[Number(m) - 1]}</option>`).join('')}</select>
+        <select class="input" id="ib-thn" style="width:100px" title="Tahun">${perTahun.map((y) => `<option value="${y}" ${y === curY ? 'selected' : ''}>${y}</option>`).join('')}</select>
         <select class="input" id="ib-buku" style="width:260px">${bukuOpts.map((b) => `<option value="${esc(b)}" ${b === (S.buku || 'BP') ? 'selected' : ''}>${esc(bukuLabel(b))}</option>`).join('')}</select>
         <div class="search">${ic('search')}<input class="input" id="bku-q" placeholder="Cari no. BKU, uraian, kode, rekanan…" value="${esc(S.bkuQ || '')}"></div>
         <div class="grow"></div><span class="muted small">${rows.length} baris · M ${rp(sum(rows.filter((l) => l.mk === 'M'), (l) => l.jumlah))} · K ${rp(sum(rows.filter((l) => l.mk === 'K'), (l) => l.jumlah))}</span>
-        ${canWrite() ? `<button class="btn primary" data-act="ibku-add">${ic('plus')} Tambah baris</button>` : ''}
+        ${canWrite() ? `${periodeKosong ? `<button class="btn" data-act="ibku-per-del" title="Hapus periode kosong ini">${ic('trash')} Hapus periode</button>` : ''}<button class="btn" data-act="ibku-per-add">${ic('plus')} Tambah Periode</button><button class="btn primary" data-act="ibku-add">${ic('plus')} Tambah baris</button>` : ''}
         <a class="btn" href="#/cetak/bku">${ic('print')} Cetak BKU</a></div>
       <div class="table-wrap"><table class="data" id="bku-table"><thead><tr><th>No. BKU<br><span class="muted">Tanggal</span></th><th>Kode DPA<br><span class="muted">Kode Belanja</span></th><th>Uraian<br><span class="muted">Rekanan</span></th><th class="num">Jumlah (Rp)<br><span class="muted">LS/UP/GU/TU</span></th><th>Penerimaan/Pengeluaran<br><span class="muted">Kategori</span></th><th>Pencatat</th></tr></thead>
       <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada baris pada periode/buku ini.</td></tr>'}</tbody></table></div>`);
-    $('#ib-bulan').addEventListener('change', async (e) => { S.bulan = e.target.value; S.app = null; render(); });
+    const pickPeriode = (ym) => { S.bulan = ym; S.app = null; render(); };
+    $('#ib-bln').addEventListener('change', (e) => pickPeriode(`${curY}-${e.target.value}`));
+    $('#ib-thn').addEventListener('change', (e) => { const y = e.target.value; const ms = ib.bulan.filter((b) => b.startsWith(y)); pickPeriode(ms.includes(`${y}-${curM}`) ? `${y}-${curM}` : ms[ms.length - 1]); });
     $('#ib-buku').addEventListener('change', async (e) => { S.buku = e.target.value; S.app = null; render(); });
     const qi = $('#bku-q');
     qi.addEventListener('input', () => { S.bkuQ = qi.value; clearTimeout(S.bkuT); S.bkuT = setTimeout(() => { render(); setTimeout(() => { const n = $('#bku-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
@@ -972,17 +1024,43 @@
       }
       if (act === 'logout') { try { await api('/api/auth/logout', { method: 'POST' }); } catch { /* abaikan */ } saveSession(null); resetData(); location.hash = '#/login'; return; }
       if (act === 'toggle') { const k = a.dataset.kode; S.dpaOpen.has(k) ? S.dpaOpen.delete(k) : S.dpaOpen.add(k); render(); return; }
+      if (act === 'toggle-rek') { const k = `${a.dataset.kode}|${a.dataset.rek}`; S.dpaOpenRek.has(k) ? S.dpaOpenRek.delete(k) : S.dpaOpenRek.add(k); render(); return; }
       if (act === 'add-sub') return dpaAddSub();
       if (act === 'add-rek') {
         const kode = a.dataset.kode;
         return modal(`Tambah Rekening — ${kode}`, rekFields(), async (fd) => {
           await api(`/api/penganggaran/dpa/${encodeURIComponent(kode)}/rekening`, { method: 'POST', body: { kode: fd.get('kode'), nama: fd.get('nama'), pagu: parseNum(fd.get('pagu')) } });
-          toast('Rekening ditambahkan.'); S.dpaOpen.add(kode); await loadApp(true); render();
+          S.dpaOpen.add(kode); await dpaDone('Rekening ditambahkan.');
         });
       }
-      if (act === 'del-sub') { if (!confirm(`Hapus sub kegiatan manual ${a.dataset.kode} beserta rekeningnya?`)) return; await api(`/api/penganggaran/dpa/${encodeURIComponent(a.dataset.kode)}`, { method: 'DELETE' }); toast('Sub kegiatan dihapus.'); await loadApp(true); render(); return; }
-      if (act === 'del-rek') { if (!confirm(`Hapus rekening ${a.dataset.rek}?`)) return; await api(`/api/penganggaran/dpa/${encodeURIComponent(a.dataset.kode)}/rekening/${encodeURIComponent(a.dataset.rek)}`, { method: 'DELETE' }); toast('Rekening dihapus.'); await loadApp(true); render(); return; }
+      if (act === 'edit-sub') return dpaEditSub(a.dataset.kode);
+      if (act === 'edit-rek') return dpaEditRek(a.dataset.kode, a.dataset.rek);
+      if (act === 'add-rinc') return dpaRincForm(a.dataset.kode, a.dataset.rek, null);
+      if (act === 'edit-rinc') return dpaRincForm(a.dataset.kode, a.dataset.rek, findRek(a.dataset.kode, a.dataset.rek)?.rincian?.find((x) => x.id === a.dataset.id));
+      if (act === 'del-sub') { if (!confirm(`Hapus sub kegiatan ${a.dataset.kode} beserta seluruh rekening dan rinciannya?`)) return; await api(dpaUrl(a.dataset.kode), { method: 'DELETE' }); return dpaDone('Sub kegiatan dihapus.'); }
+      if (act === 'del-rek') { if (!confirm(`Hapus rekening ${a.dataset.rek} beserta rinciannya?`)) return; await api(dpaUrl(a.dataset.kode, a.dataset.rek), { method: 'DELETE' }); return dpaDone('Rekening dihapus.'); }
+      if (act === 'del-rinc') { if (!confirm('Hapus rincian objek belanja ini?')) return; await api(dpaUrl(a.dataset.kode, a.dataset.rek, `/rincian/${encodeURIComponent(a.dataset.id)}`), { method: 'DELETE' }); return dpaDone('Rincian dihapus.'); }
 
+      if (act === 'ibku-per-add') {
+        await loadApp();
+        const last = (S.ibku?.bulan || []).slice(-1)[0];
+        if (!last) return toast('Belum ada periode BKU sebagai dasar saldo awal.', true);
+        const [ly, lm] = last.split('-').map(Number), ny = lm === 12 ? ly + 1 : ly, nm = lm === 12 ? 1 : lm + 1;
+        return modal('Tambah Periode BKU', `<div class="form-grid"><div class="field"><label>Bulan</label><select class="input" name="bln">${BULAN.map((n, i) => `<option value="${String(i + 1).padStart(2, '0')}" ${i + 1 === nm ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+          <div class="field"><label>Tahun</label><input class="input" name="thn" inputmode="numeric" value="${ny}" required></div></div>
+          <div class="muted small">Periode terakhir saat ini: ${ymLabel(last)}. Periode dibuat berurutan; saldo kas, panjar, dan realisasi s.d. bulan lalu otomatis terbawa dari bulan-bulan sebelumnya.</div>`,
+        async (fd) => {
+          const per = `${String(fd.get('thn')).trim()}-${fd.get('bln')}`;
+          await api('/api/penatausahaan/ibku/periode', { method: 'POST', body: { periode: per } });
+          S.bulan = per; S.app = null; toast(`Periode ${ymLabel(per)} dibuat.`); render();
+        }, 'Buat periode');
+      }
+      if (act === 'ibku-per-del') {
+        const per = S.ibku?.periode;
+        if (!confirm(`Hapus periode kosong ${ymLabel(per)}?`)) return;
+        await api(`/api/penatausahaan/ibku/periode?periode=${encodeURIComponent(per)}`, { method: 'DELETE' });
+        S.bulan = null; S.app = null; toast('Periode dihapus.'); render(); return;
+      }
       if (act === 'ibku-add') { await loadApp(); return ibkuForm(null); }
       if (act === 'ibku-edit') { await loadApp(); return ibkuForm(S.ibku.lines.find((l) => l.id === tr.dataset.key)); }
       if (act === 'ibku-del') { const l = S.ibku.lines.find((x) => x.id === tr.dataset.key); if (!confirm(`Hapus baris ${l?.noBku}? Laporan akan dihitung ulang.`)) return; await api(`/api/penatausahaan/ibku/${encodeURIComponent(tr.dataset.key)}`, { method: 'DELETE' }); toast('Baris dihapus.'); S.app = null; render(); return; }

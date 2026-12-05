@@ -1,0 +1,42 @@
+-- e-finance DLH Kabupaten Bengkalis — tambahan: periode BKU, perubahan DPA, rincian objek belanja.
+-- Jalankan sekali di SQL Editor Supabase SETELAH setup.sql dan ibku.sql. Aman dijalankan ulang (idempoten).
+-- Tidak berisi data anggaran.
+
+-- Periode BKU yang dibuat lewat "Tambah Periode" (bulan tanpa baris pun tetap muncul; saldo awal dihitung dari bulan-bulan sebelumnya).
+create table if not exists ekeuangan.ibku_periode (
+  ym text primary key check (ym ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+  dibuat timestamptz not null default now(),
+  dibuat_oleh bigint references ekeuangan.users(id) on delete set null
+);
+
+-- Perubahan DPA atas sub kegiatan / rekening dokumen dasar (rek_kode = '' berarti baris sub kegiatan).
+create table if not exists ekeuangan.dpa_override (
+  sub_kode text not null,
+  rek_kode text not null default '',
+  nama text,
+  pagu bigint check (pagu is null or pagu > 0),
+  dihapus boolean not null default false,
+  diubah timestamptz not null default now(),
+  primary key (sub_kode, rek_kode)
+);
+
+-- Rincian objek belanja per rekening: total = koefisien x harga satuan (dihitung di Edge Function).
+create table if not exists ekeuangan.dpa_rincian (
+  id text primary key,
+  sub_kode text not null,
+  rek_kode text not null,
+  uraian text not null,
+  koefisien numeric(18,4) not null check (koefisien > 0),
+  satuan text not null default '',
+  harga_satuan bigint not null default 0 check (harga_satuan >= 0),
+  urut bigserial,
+  dibuat timestamptz not null default now(),
+  dibuat_oleh bigint references ekeuangan.users(id) on delete set null
+);
+create index if not exists dpa_rincian_rek_idx on ekeuangan.dpa_rincian(sub_kode, rek_kode);
+
+revoke all on all tables in schema ekeuangan from anon, authenticated;
+revoke all on all sequences in schema ekeuangan from anon, authenticated;
+alter table ekeuangan.ibku_periode enable row level security;
+alter table ekeuangan.dpa_override enable row level security;
+alter table ekeuangan.dpa_rincian enable row level security;
