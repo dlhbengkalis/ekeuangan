@@ -230,8 +230,9 @@
   async function pageDashboard() {
     const d = await loadApp();
     const rk = d.ringkasan, res = d.resume || {};
+    const bidNm = (n) => (/bendahara pengeluaran/i.test(String(n || '')) ? 'Sekretariat' : n);
     const BID_ORD = ['sekretariat', 'tata lingkungan', 'sampah', 'penaatan', 'pengendalian pencemaran'];
-    const bidRank = (n) => { const i = BID_ORD.findIndex((k) => String(n || '').toLowerCase().includes(k)); return i < 0 ? 99 : i; };
+    const bidRank = (n) => { const i = BID_ORD.findIndex((k) => String(bidNm(n) || '').toLowerCase().includes(k)); return i < 0 ? 99 : i; };
     const bidang = (d.bidang || []).slice().sort((a, b) => bidRank(a.nama) - bidRank(b.nama) || b.pagu - a.pagu);
 
     const ibi = d.ibku;
@@ -275,7 +276,7 @@
           </div>
           <div class="card" style="flex:1;min-height:0">
             <div class="card-h"><h2>Realisasi per Bidang</h2><span class="muted small">pagu · % SPJ</span></div>
-            <div class="bidang-list">${bidang.map((b) => `<div class="bar-row"><div class="nm" title="${esc(b.nama)}">${esc(b.nama)}</div><div class="progress"><i style="width:${Math.min(100, b.persen).toFixed(1)}%"></i></div><div class="num small">${pc(b.persen)}%</div></div>`).join('')}</div>
+            <div class="bidang-list">${bidang.map((b) => `<div class="bar-row"><div class="nm" title="${esc(bidNm(b.nama))}">${esc(bidNm(b.nama))}</div><div class="progress"><i style="width:${Math.min(100, b.persen).toFixed(1)}%"></i></div><div class="num small">${pc(b.persen)}%</div></div>`).join('')}</div>
           </div>
         </div>
       </div>`, periodeCtl);
