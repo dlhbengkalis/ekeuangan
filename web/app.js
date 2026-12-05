@@ -702,7 +702,7 @@
       const kind = S.spmKind || 'pegawai';
       const cols = { pegawai: ['Nama', 'NIP / NIR', 'Pangkat / Gol.', 'Jabatan', 'Status'], tujuan: ['Nama Tujuan', 'Jenis', 'Provinsi'], standar: ['Tujuan / Kota', 'Jenis', 'Uang Harian (Rp)', 'Penginapan / malam (Rp)', 'Transport PP (Rp)'] }[kind];
       const jl = (j) => (j === 'luar' ? 'Luar daerah' : 'Dalam daerah');
-      const cell = { pegawai: (r) => [`<b>${esc(r.nama)}</b>`, esc(r.nip), esc([r.pangkat, r.golongan].filter(Boolean).join(' / ')), esc(r.jabatan), r.unit === 'Outsourcing' ? 'Outsourcing' : 'ASN / PPPK'], tujuan: (r) => [`<b>${esc(r.nama)}</b>`, jl(r.jenis), esc(r.provinsi)], standar: (r) => [`<b>${esc(r.kota)}</b>`, jl(r.jenis), rp(r.uangHarian), rp(r.penginapan), rp(r.transport)] }[kind];
+      const cell = { pegawai: (r) => [`<b>${esc(r.nama)}</b>`, esc(r.nip), esc([r.pangkat, r.golongan].filter(Boolean).join(' / ')), esc(r.jabatan), ['ASN', 'PPPK', 'PPPK PW', 'Outsourcing'].includes(r.unit) ? r.unit : 'ASN'], tujuan: (r) => [`<b>${esc(r.nama)}</b>`, jl(r.jenis), esc(r.provinsi)], standar: (r) => [`<b>${esc(r.kota)}</b>`, jl(r.jenis), rp(r.uangHarian), rp(r.penginapan), rp(r.transport)] }[kind];
       const rows = (S.spm[kind] || []).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
       const numc = kind === 'standar' ? [2, 3, 4] : [];
       content = `<div class="seg" style="margin-bottom:10px">${[['pegawai', 'Pegawai'], ['tujuan', 'Tujuan Perjalanan'], ['standar', 'Standar Biaya']].map(([k, l]) => `<button class="${k === kind ? 'on' : ''}" data-act="sp-kind" data-kind="${k}">${l}</button>`).join('')}</div>
@@ -845,9 +845,11 @@
     const t = (n, lbl, c = 1) => `<div class="field" style="grid-column:span ${c}"><label>${lbl}</label><input class="input" name="${n}" value="${esc(r?.[n] ?? '')}"></div>`;
     const m = (n, lbl) => `<div class="field"><label>${lbl}</label><input class="input" name="${n}" inputmode="numeric" style="text-align:right" value="${r?.[n] ? rp(r[n]) : ''}"></div>`;
     const jn = `<div class="field"><label>Jenis</label><select class="input" name="jenis"><option value="dalam" ${r?.jenis !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${r?.jenis === 'luar' ? 'selected' : ''}>Luar daerah</option></select></div>`;
-    const out0 = r?.unit === 'Outsourcing';
+    const ST = ['ASN', 'PPPK', 'PPPK PW', 'Outsourcing'];
+    const st0 = ST.includes(r?.unit) ? r.unit : 'ASN';
+    const out0 = st0 === 'Outsourcing';
     const sp = (n, lbl, c, extra = '') => `<div class="field" style="grid-column:span ${c}"><label${n === 'nip' ? ' id="lbl-nip"' : ''}>${lbl}</label><input class="input" name="${n}" value="${esc(r?.[n] ?? '')}" ${extra}></div>`;
-    const html = { pegawai: `<div class="grid2 sppd-form">${sp('nama', 'Nama', 8)}<div class="field" style="grid-column:span 4"><label>Status</label><select class="input" name="status"><option value="ASN">ASN / PPPK</option><option value="Outsourcing" ${out0 ? 'selected' : ''}>Outsourcing</option></select></div>
+    const html = { pegawai: `<div class="grid2 sppd-form">${sp('nama', 'Nama', 8)}<div class="field" style="grid-column:span 4"><label>Status</label><select class="input" name="status">${ST.map((o) => `<option ${o === st0 ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
       ${sp('nip', out0 ? 'NIR' : 'NIP', 5)}${sp('pangkat', 'Pangkat', 4, out0 ? 'disabled' : '')}${sp('golongan', 'Golongan', 3, out0 ? 'disabled' : '')}
       ${sp('jabatan', 'Jabatan', 12)}</div>`,
       tujuan: `<div class="form-grid" style="grid-template-columns:1fr 1fr">${t('nama', 'Nama tujuan', 2)}${jn}${t('provinsi', 'Provinsi')}</div>`,
@@ -855,7 +857,7 @@
     const ttl = { pegawai: 'Pegawai', tujuan: 'Tujuan Perjalanan', standar: 'Standar Biaya' }[kind];
     const bgm = modal(`${edit ? 'Ubah' : 'Tambah'} ${ttl}`, html, async (fd) => {
       const body = Object.fromEntries(fd.entries());
-      if (kind === 'pegawai') { const out = body.status === 'Outsourcing'; body.unit = out ? 'Outsourcing' : (r?.unit && r.unit !== 'Outsourcing' ? r.unit : ''); if (out) { body.pangkat = ''; body.golongan = ''; } delete body.status; }
+      if (kind === 'pegawai') { const out = body.status === 'Outsourcing'; body.unit = body.status; if (out) { body.pangkat = ''; body.golongan = ''; } delete body.status; }
       for (const k of ['uangHarian', 'penginapan', 'transport']) if (k in body) body[k] = parseNum(body[k]);
       await api(`/api/penatausahaan/sppd-master/${kind}${edit ? '/' + r.id : ''}`, { method: edit ? 'PUT' : 'POST', body });
       spDone('Data disimpan.');
