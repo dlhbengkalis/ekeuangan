@@ -524,15 +524,13 @@
     const periodeKosong = (ib.periodeKosong || []).includes(ib.periode) && !rows.length;
     $('#app').innerHTML = shell('bku', 'Buku Kas Umum — Input IBKU', 'Satu baris = satu baris BKU (M penerimaan / K pengeluaran). Seluruh laporan dihitung dari baris ini.', `
       ${warn.length || unm.length ? `<div class="note warn">${warn.map(esc).join('<br>')}${unm.length ? `<br>Tidak ada di DPA: ${unm.join('; ')}` : ''}</div>` : ''}
-      <div class="toolbar"><select class="input" id="ib-bln" style="width:140px" title="Bulan">${perBulan.map((m) => `<option value="${m}" ${m === curM ? 'selected' : ''}>${BULAN[Number(m) - 1]}</option>`).join('')}</select>
-        <select class="input" id="ib-thn" style="width:100px" title="Tahun">${perTahun.map((y) => `<option value="${y}" ${y === curY ? 'selected' : ''}>${y}</option>`).join('')}</select>
+      <div class="toolbar">
         <select class="input" id="ib-buku" style="width:260px">${bukuOpts.map((b) => `<option value="${esc(b)}" ${b === (S.buku || 'BP') ? 'selected' : ''}>${esc(bukuLabel(b))}</option>`).join('')}</select>
         <div class="search">${ic('search')}<input class="input" id="bku-q" placeholder="Cari no. BKU, uraian, kode, rekanan…" value="${esc(S.bkuQ || '')}"></div>
         <div class="grow"></div><span class="muted small">${rows.length} baris · M ${rp(sum(rows.filter((l) => l.mk === 'M'), (l) => l.jumlah))} · K ${rp(sum(rows.filter((l) => l.mk === 'K'), (l) => l.jumlah))}</span>
-        ${canWrite() ? `${periodeKosong ? `<button class="btn" data-act="ibku-per-del" title="Hapus periode kosong ini">${ic('trash')} Hapus periode</button>` : ''}<button class="btn" data-act="ibku-per-add">${ic('plus')} Tambah Periode</button><button class="btn primary" data-act="ibku-add">${ic('plus')} Tambah baris</button>` : ''}
-        <a class="btn" href="#/cetak/bku">${ic('print')} Cetak BKU</a></div>
+        ${canWrite() ? `<button class="btn primary" data-act="ibku-add">${ic('plus')} Tambah baris</button>` : ''}</div>
       <div class="table-wrap"><table class="data" id="bku-table"><thead><tr><th>No. BKU<br><span class="muted">Tanggal</span></th><th>Kode DPA<br><span class="muted">Kode Belanja</span></th><th>Uraian<br><span class="muted">Rekanan</span></th><th class="num">Jumlah (Rp)<br><span class="muted">LS/UP/GU/TU</span></th><th>Penerimaan/Pengeluaran<br><span class="muted">Kategori</span></th><th>Pencatat</th></tr></thead>
-      <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada baris pada periode/buku ini.</td></tr>'}</tbody></table></div>`);
+      <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada baris pada periode/buku ini.</td></tr>'}</tbody></table></div>`, `<select class="input" id="ib-bln" style="width:130px" title="Bulan">${perBulan.map((m) => `<option value="${m}" ${m === curM ? 'selected' : ''}>${BULAN[Number(m) - 1]}</option>`).join('')}</select><select class="input" id="ib-thn" style="width:92px" title="Tahun">${perTahun.map((y) => `<option value="${y}" ${y === curY ? 'selected' : ''}>${y}</option>`).join('')}</select>${canWrite() ? `${periodeKosong ? `<button class="icon-btn" data-act="ibku-per-del" title="Hapus periode kosong ini">${ic('trash')}</button>` : ''}<button class="btn btn-xs" data-act="ibku-per-add" title="Tambah periode BKU">${ic('plus')} Periode</button>` : ''}`);
     const pickPeriode = (ym) => { S.bulan = ym; S.app = null; render(); };
     $('#ib-bln').addEventListener('change', (e) => pickPeriode(`${curY}-${e.target.value}`));
     $('#ib-thn').addEventListener('change', (e) => { const y = e.target.value; const ms = ib.bulan.filter((b) => b.startsWith(y)); pickPeriode(ms.includes(`${y}-${curM}`) ? `${y}-${curM}` : ms[ms.length - 1]); });
