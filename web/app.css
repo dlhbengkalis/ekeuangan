@@ -269,3 +269,91 @@ table.rpt .ck { text-align: center; }
 .card-h { flex-wrap: wrap; }
 .mcard .val, .mcard .small { white-space: nowrap; }
 .tiles { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+/* ---------- lebar navigasi mengikuti teks menu terpanjang */
+.shell { grid-template-columns: max-content minmax(0, 1fr); }
+.sidebar { min-width: 0; }
+.nav a, .brand > div { white-space: nowrap; }
+.side-foot { width: 0; min-width: 100%; }
+.side-foot .who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-foot .who span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shell.collapsed { grid-template-columns: 76px minmax(0, 1fr); }
+.shell.collapsed .sidebar { min-width: 0; }
+@media (max-width: 1100px) { .shell { grid-template-columns: 1fr; } }
+
+/* ---------- RFK: input per rekening per triwulan */
+.rfk-tools .icon-btn:disabled { opacity: .4; cursor: not-allowed; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 11px; overflow: hidden; background: var(--surface); }
+.seg button { height: 40px; padding: 0 14px; border: 0; background: none; color: var(--text-2); font-weight: 500; cursor: pointer; border-right: 1px solid var(--line); white-space: nowrap; }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: var(--blue); color: #fff; }
+.pill.warn { color: var(--amber); background: var(--amber-soft); border-color: #fbd9a5; font-size: 12px; }
+.sub-id { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 20px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.sub-id span { display: block; font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.sub-id b { font-weight: 600; font-size: 13.5px; }
+#rfk-table thead { position: sticky; top: 0; z-index: 3; }
+#rfk-table thead th { position: static; text-align: center; padding: 8px 8px; border-right: 1px solid var(--line); }
+#rfk-table thead th.grp { background: #EEF4FF; color: var(--text); }
+#rfk-table thead th.mo { min-width: 80px; }
+#rfk-table th.sd { min-width: 92px; }
+#rfk-table td .input { padding: 0 6px; }
+#rfk-table th.sd, #rfk-table td.sd { background: #F7F9FC; }
+#rfk-table thead th.grp.sd { background: #EEF1F6; }
+#rfk-table td { border-right: 1px solid var(--line-2); padding: 7px 8px; vertical-align: top; }
+#rfk-table td.in { padding: 4px; }
+#rfk-table td.in .input { min-width: 74px; }
+#rfk-table td:nth-child(2) { min-width: 200px; }
+#rfk-table .kode { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#rfk-table .pk { font-size: 12px; color: var(--text-2); margin-top: 3px; }
+#rfk-table td.warn { color: var(--red); font-weight: 600; }
+#rfk-table tfoot td { background: var(--surface-2); }
+.nowrap { white-space: nowrap; }
+
+/* ---------- Laporan RFK: tata letak lembar Excel (Source Serif, 9 pt, A4) */
+.xl-paper { font-family: 'Source Serif Pro', 'Source Serif 4', Cambria, Georgia, 'Times New Roman', serif; font-size: 8pt; padding: 10mm 8mm; }
+.xl-title { text-align: center; margin-bottom: 8px; }
+.xl-title .t1 { font-weight: bold; font-size: 11pt; text-transform: uppercase; }
+.xl-title .t2 { font-size: 9pt; font-weight: bold; }
+.xl-info { border-collapse: collapse; margin: 0 0 8px; font-size: 8.5pt; }
+.xl-info td { padding: 0 6px 0 0; }
+.xl-info td:first-child { width: 150px; }
+table.xl { width: 100%; border-collapse: collapse; font-size: 7.2pt; }
+table.xl th, table.xl td { border: 0.5pt solid #000; padding: 2px 3px; vertical-align: top; }
+table.xl thead th { font-weight: bold; text-align: center; vertical-align: middle; background: #fff; }
+table.xl thead tr.nums th { font-weight: normal; font-size: 6.5pt; padding: 1px; }
+table.xl td.num { text-align: right; white-space: nowrap; }
+table.xl td.c { text-align: center; }
+table.xl td.sat { white-space: nowrap; }
+table.xl tbody td { border-top: 0; border-bottom: 0; }
+table.xl tbody tr.xl-tot td { border-top: 0.5pt solid #000; border-bottom: 0.5pt solid #000; font-weight: bold; }
+table.xl tr.xl-P td, table.xl tr.xl-K td, table.xl tr.xl-S td { border-top: 0.5pt solid #000; }
+table.xl tr.xl-P td { background: #E0E6EE; font-weight: bold; }
+table.xl tr.xl-K td { background: #EAF1FB; font-weight: bold; }
+table.xl tr.xl-S td { background: #F1F2F4; font-weight: bold; }
+table.xl:not(.detail) tr.xl-S td { font-weight: normal; }
+table.xl.rekap tr.xl-S td { background: none; }
+table.xl tr.xl-gap td { height: 6px; }
+table.xl .lk { display: grid; grid-template-columns: 62px 8px minmax(0, 1fr); }
+table.xl .lr { padding-left: 0; }
+table.xl .pk { padding-left: 4px; }
+table.xl td.x { font-size: 6.5pt; white-space: nowrap; }
+table.xl .w-no { width: 18px; }
+table.xl .w-ur { width: 30%; }
+table.xl:not(.detail) .w-ur { width: 34%; }
+.xl-ttd { display: flex; justify-content: flex-end; margin-top: 16px; font-size: 10pt; page-break-inside: avoid; }
+.xl-ttd > div { width: 80mm; text-align: left; }
+.xl-ttd.left { justify-content: flex-start; padding-left: 70mm; }
+.xl-ttd .sp { height: 56px; }
+.xl-ttd b { text-decoration: underline; }
+table.xl-resume { width: 100%; border-collapse: collapse; font-size: 10pt; }
+table.xl-resume td { padding: 2px 4px; vertical-align: top; }
+table.xl-resume td.eq { text-align: center; }
+table.xl-resume td.num { text-align: right; white-space: nowrap; }
+table.xl-resume tr.gap td { height: 8px; }
+table.xl-resume td.note { font-size: 8.5pt; font-style: italic; }
+@media print {
+  table.xl thead { display: table-header-group; }
+  table.xl tr { page-break-inside: avoid; }
+  .xl-paper { padding: 0; }
+  table.xl tr.xl-P td, table.xl tr.xl-K td, table.xl tr.xl-S td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
