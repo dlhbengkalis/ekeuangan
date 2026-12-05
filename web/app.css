@@ -431,3 +431,13 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .ta-pick { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .ta-pick svg { width: 15px; height: 15px; color: var(--text-2); }
 .ta-pick select.input { border: 0; background: transparent; height: 28px; padding: 0 4px; font-size: 13px; font-weight: 600; width: auto; }
+
+/* navigasi ciut: lebar pas ikon, logo tanpa kotak */
+.shell.collapsed { grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
+.shell.collapsed .sidebar { padding: 4px 0 8px; width: 44px; }
+.shell.collapsed .brand { background: none; box-shadow: none; border-radius: 0; padding: 4px 0; }
+.shell.collapsed .brand img { width: 34px; height: 34px; }
+.shell.collapsed .nav a { padding: 11px 0; width: 44px; }
+.shell.collapsed .menu-label { margin: 10px 0 4px; }
+.shell.collapsed .side-foot { padding: 8px 0; gap: 6px; }
+.shell.collapsed .avatar { width: 34px; height: 34px; font-size: 12px; }
