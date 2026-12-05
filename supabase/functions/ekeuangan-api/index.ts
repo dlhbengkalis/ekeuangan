@@ -309,16 +309,15 @@ function panjarEffect(lines: IbkuLine[]) {
   return out;
 }
 
-/** Saldo awal panjar = nilai dokumen dasar dikurangi pengaruh baris IBKU yang sudah ada saat ini ("Kunci saldo awal"). */
-export function computeIbkuOpening(base: Any, lines: IbkuLine[], periode: string) {
-  const eff = panjarEffect(lines.filter((l) => ym(l) <= periode));
+/** Saldo awal panjar ("Kunci saldo awal"): salinan panjar dokumen dasar. Dokumen dasar menyimpan saldo SEBELUM bulan IBKU pertama
+ *  (terverifikasi: Saldo Panjar UP/GU base = saldo awal Excel; efek baris IBKU ditambahkan di applyIbku). Jangan dikurangi efek IBKU lagi. */
+export function computeIbkuOpening(base: Any, _lines: IbkuLine[], _periode: string) {
   const out: Record<string, Any> = {};
-  const subs = new Set([...Object.keys(base.panjar || {}), ...Object.keys(eff)]);
-  for (const s of subs) {
+  for (const s of Object.keys(base.panjar || {})) {
     out[s] = {};
     for (const t of ['gu', 'tu']) {
-      const b = (base.panjar || {})[s]?.[t] || {}, e = eff[s]?.[t] || { panjar: 0, spj: 0, kembali: 0 };
-      out[s][t] = { panjar: num(b.panjar) - e.panjar, spj: num(b.spj) - e.spj, kembali: num(b.kembali) - e.kembali, kasda: num(b.kasda) };
+      const b = (base.panjar || {})[s]?.[t] || {};
+      out[s][t] = { panjar: num(b.panjar), spj: num(b.spj), kembali: num(b.kembali), kasda: num(b.kasda) };
     }
   }
   return out;

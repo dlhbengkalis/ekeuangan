@@ -78,7 +78,7 @@ Urutan pemasangan (setelah langkah 1–3):
 2. Deploy ulang Edge Function `ekeuangan-api` (`supabase/functions/ekeuangan-api/index.ts`).
 3. Impor baris IBKU dari Excel (data keuangan, **jangan di-commit**; file `*ibku-seed*` sudah di-ignore):
    `python3 tools/ibku_seed.py "<file>.xlsm" /tmp/ekeuangan-ibku-seed` → jalankan `.sql` hasilnya di SQL Editor.
-4. Login sebagai admin → panggil `POST /api/penatausahaan/ibku/kunci-saldo-awal` sekali (mengunci saldo panjar awal agar laporan bulan berjalan tidak bergeser).
+4. (Opsional) Login sebagai admin → `POST /api/penatausahaan/ibku/kunci-saldo-awal` menyalin saldo panjar dokumen dasar sebagai saldo awal tetap (dokumen dasar = saldo sebelum bulan IBKU pertama). Tidak wajib selama dokumen dasar tidak diganti.
 5. Publikasikan `web/` (GitHub Pages).
 
 Cara kerja: menu **BKU** berisi baris yang sama dengan sheet `IBKU` (M/K, kategori, kode DPA/belanja, SPM/SP2D, pajak, rekanan). Seluruh laporan (BKU, Realisasi, SPJ, pajak, resume) dihitung dari baris tersebut; dokumen dasar hanya dipakai untuk saldo awal. Entri SPPD ada di menu **Perjalanan Dinas** (terpisah; tidak memengaruhi laporan keuangan).
