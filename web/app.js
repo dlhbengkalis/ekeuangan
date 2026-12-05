@@ -546,24 +546,35 @@
     const subOpts = d.subkegiatan.map((s) => `<option value="${esc(s.kode)}" ${s.kode === l?.kodeDpa ? 'selected' : ''}>${esc(s.kode)} — ${esc(s.nama.slice(0, 70))}</option>`).join('');
     const rekOpts = (sk, sel) => `<option value="">—</option>${(d.subkegiatan.find((s) => s.kode === sk)?.belanja || []).map((b) => `<option value="${esc(b.kode)}" ${b.kode === sel ? 'selected' : ''}>${esc(b.kode)} — ${esc((b.nama || '').slice(0, 60))}</option>`).join('')}`;
     const fld = (label, name, extra = '', cls = '') => `<div class="field ${cls}"><label>${label}</label><input class="input" name="${name}" ${extra}></div>`;
+    const sec = (t) => `<div class="ibku-sec">${t}</div>`;
+    const mkCol = (l?.mk || 'K') === 'M' ? '#16a34a' : '#dc2626';
     const html = `<div class="grid2 ibku-form">
       ${fld('Tanggal', 'tanggal', `type="date" value="${v('tanggal', today)}" required`)}
       ${fld('No. BKU (kosong = otomatis)', 'noBku', `value="${v('noBku')}"`)}
+      <div class="field"><label>Penerimaan / Pengeluaran</label><select class="input" name="mk" style="font-weight:700;color:${mkCol}" onchange="this.style.color=this.value==='M'?'#16a34a':'#dc2626'"><option value="M" style="color:#16a34a;font-weight:700" ${l?.mk === 'M' ? 'selected' : ''}>Penerimaan</option><option value="K" style="color:#dc2626;font-weight:700" ${(l?.mk || 'K') === 'K' ? 'selected' : ''}>Pengeluaran</option></select></div>
+      ${sec('TRANSAKSI')}
       <div class="field"><label>Kategori transaksi</label><select class="input" name="kategori">${IBKU_KAT.map((k) => `<option ${k === (l?.kategori || 'Transaksi Non Tunai') ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div>
-      <div class="field"><label>M / K</label><select class="input" name="mk"><option value="M" ${l?.mk === 'M' ? 'selected' : ''}>M — Penerimaan</option><option value="K" ${(l?.mk || 'K') === 'K' ? 'selected' : ''}>K — Pengeluaran</option></select></div>
-      ${fld('Jumlah (Rp)', 'jumlah', `inputmode="numeric" value="${l ? rp(l.jumlah) : ''}" required`)}
       <div class="field"><label>LS atau UP/GU/TU</label><select class="input" name="jenisDana"><option value="">—</option>${IBKU_JENIS.map((j) => `<option ${j === l?.jenisDana ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
-      <div class="field" style="grid-column:1/-1"><label>Uraian</label><textarea class="input" name="uraian" rows="1" required>${v('uraian')}</textarea></div>
-      <div class="field"><label>Pencatatan dilakukan oleh</label><input class="input" name="pencatat" list="ib-pen" value="${v('pencatat', S.buku && !['BP', 'ALL'].includes(S.buku) ? S.buku : BP_NAME)}"><datalist id="ib-pen">${pencatat.map((p) => `<option value="${esc(p)}">`).join('')}</datalist></div>
+      <div class="field"><label>Pencatatan dilakukan oleh (otomatis)</label><input class="input" name="pencatat" list="ib-pen" value="${v('pencatat', S.buku && !['BP', 'ALL'].includes(S.buku) ? S.buku : BP_NAME)}"><datalist id="ib-pen">${pencatat.map((p) => `<option value="${esc(p)}">`).join('')}</datalist></div>
+      <div class="field" style="grid-column:span 2"><label>Uraian</label><textarea class="input" name="uraian" rows="1" required>${v('uraian')}</textarea></div>
+      ${fld('Rekanan', 'rekanan', `value="${v('rekanan')}"`)}
       <div class="field"><label>Kode DPA (sub kegiatan)</label><select class="input" name="kodeDpa"><option value="">—</option>${subOpts}</select></div>
       <div class="field"><label>Kode belanja</label><select class="input" name="kodeBelanja">${rekOpts(l?.kodeDpa, l?.kodeBelanja)}</select></div>
-      ${fld('No. SPM', 'spmNo', `value="${v('spmNo')}"`)}${fld('Tanggal SPM', 'spmTgl', `type="date" value="${v('spmTgl')}"`)}
-      ${fld('No. SP2D', 'sp2dNo', `value="${v('sp2dNo')}"`)}${fld('Tanggal SP2D', 'sp2dTgl', `type="date" value="${v('sp2dTgl')}"`)}
-      ${fld('No. Cek/Giro / No. STS (Kasda)', 'noCek', `value="${v('noCek')}"`)}${fld('Nilai SP2D (Rp)', 'nilaiSp2d', `inputmode="numeric" value="${l?.nilaiSp2d ? rp(l.nilaiSp2d) : ''}"`)}
-      ${fld('Nilai SPJ dari timbul pajak (Rp)', 'nilaiSpjPajak', `inputmode="numeric" value="${l?.nilaiSpjPajak ? rp(l.nilaiSpjPajak) : ''}"`)}${fld('Kode NTPN (16 digit)', 'ntpn', `value="${v('ntpn')}"`)}
-      ${fld('Kode billing / ID billing', 'billing', `value="${v('billing')}"`)}${fld('Kode akun (411211)', 'kodeAkun', `value="${v('kodeAkun')}"`)}
+      ${fld('Jumlah (Rp)', 'jumlah', `inputmode="numeric" value="${l ? rp(l.jumlah) : ''}" required`)}
+      ${sec('PAJAK')}
+      ${fld('Nilai SPJ dari timbul pajak (Rp)', 'nilaiSpjPajak', `inputmode="numeric" value="${l?.nilaiSpjPajak ? rp(l.nilaiSpjPajak) : ''}"`)}
+      ${fld('Kode NTPN (16 digit)', 'ntpn', `value="${v('ntpn')}"`)}
+      ${fld('Kode billing / ID billing', 'billing', `value="${v('billing')}"`)}
+      ${fld('NPWP', 'npwp', `value="${v('npwp')}"`)}
+      ${fld('Kode akun (411211)', 'kodeAkun', `value="${v('kodeAkun')}"`)}
       ${fld('Kode jenis pajak (920)', 'kodeJenisPajak', `value="${v('kodeJenisPajak')}"`)}
-      ${fld('Nama rekanan / penyedia / wajib pajak', 'rekanan', `value="${v('rekanan')}"`)}${fld('NPWP', 'npwp', `value="${v('npwp')}"`)}
+      ${sec('SPM DAN SP2D')}
+      ${fld('No. SPM', 'spmNo', `value="${v('spmNo')}"`)}
+      ${fld('Tanggal SPM', 'spmTgl', `type="date" value="${v('spmTgl')}"`)}
+      ${fld('No. Cek/Giro / No. STS (Kasda)', 'noCek', `value="${v('noCek')}"`)}
+      ${fld('No. SP2D', 'sp2dNo', `value="${v('sp2dNo')}"`)}
+      ${fld('Tanggal SP2D', 'sp2dTgl', `type="date" value="${v('sp2dTgl')}"`)}
+      ${fld('Nilai SP2D (Rp)', 'nilaiSp2d', `inputmode="numeric" value="${l?.nilaiSp2d ? rp(l.nilaiSp2d) : ''}"`)}
       ${edit ? '' : '<label class="field" style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><input type="checkbox" name="pasangan"> Buat pasangan baris K otomatis (khusus pajak/iuran dengan M)</label>'}
     </div>`;
     const bg = modal(edit ? 'Ubah Baris BKU' : 'Tambah Baris BKU', html, async (fd) => {
