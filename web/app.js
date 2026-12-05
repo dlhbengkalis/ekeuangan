@@ -625,7 +625,14 @@
     items.sort((a, b) => String(a.tglBku || '9').localeCompare(String(b.tglBku || '9')) || String(a.noBku).localeCompare(String(b.noBku), 'en', { numeric: true }));
     S.sppdItems = items;
     const q = (S.sppdQ || '').toLowerCase();
-    const list = items.filter((x) => !q || [x.noBku, x.sptNo, x.nama, x.sppdNo, x.tujuan, x.maksud].join(' ').toLowerCase().includes(q));
+    const tahunL = [...new Set(bulan.map((b) => b.slice(0, 4)))];
+    if (S.sppdThn === undefined) { S.sppdThn = String(ibm.periode || '').slice(0, 4) || tahunL[tahunL.length - 1] || ''; S.sppdBln = String(ibm.periode || '').slice(5, 7); }
+    if (S.sppdThn && !tahunL.includes(S.sppdThn)) { S.sppdThn = ''; S.sppdBln = ''; }
+    const bulanL = bulan.filter((b) => b.startsWith(S.sppdThn)).map((b) => b.slice(5));
+    if (S.sppdBln && !bulanL.includes(S.sppdBln)) S.sppdBln = '';
+    const ymSel = S.sppdThn ? `${S.sppdThn}${S.sppdBln ? '-' + S.sppdBln : ''}` : '';
+    const list = items.filter((x) => (!ymSel || String(x.tglBku || '').startsWith(ymSel)) && (!q || [x.noBku, x.sptNo, x.nama, x.sppdNo, x.tujuan, x.maksud].join(' ').toLowerCase().includes(q)));
+    const filterCtl = `<select class="input" id="sp-bln" style="width:130px" title="Bulan"><option value="">Semua bulan</option>${bulanL.map((m) => `<option value="${m}" ${m === S.sppdBln ? 'selected' : ''}>${BULAN[Number(m) - 1]}</option>`).join('')}</select><select class="input" id="sp-thn" style="width:104px" title="Tahun"><option value="">Semua</option>${tahunL.map((y) => `<option value="${y}" ${y === S.sppdThn ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
     const body = list.map((x, i) => `<tr data-idx="${items.indexOf(x)}"${x.key ? ` data-key="${esc(x.key)}"` : ''}>
       <td class="stk"><span>${esc(x.noBku) || '<i class="muted">—</i>'}</span><span class="muted">${esc(x.tglBku ? fmtTgl(x.tglBku) : '')}</span></td>
       <td class="stk"><span>${esc(x.sptNo) || '<i class="muted">—</i>'}</span><span class="muted">${esc(x.sptTgl ? fmtTgl(x.sptTgl) : '')}</span></td>
@@ -638,7 +645,9 @@
         <span class="muted small">${list.length} perjalanan · total Rp ${rp(sum(list, (x) => x.nilai))}</span>
         ${canWrite() ? `<button class="btn primary btn-xs" data-act="sppd-add">${ic('plus')} Tambah SPPD</button>` : ''}</div>
       <div class="table-wrap"><table class="data"><thead><tr><th>BKU<br><span class="muted">No. · Tanggal</span></th><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama · No. SPPD</span></th><th>SPPD<br><span class="muted">Nama tujuan · Maksud</span></th><th class="num">Nilai Kwitansi (Rp)</th><th></th></tr></thead>
-      <tbody>${body || '<tr><td colspan="6" class="empty">Belum ada pengeluaran BKU dengan kode belanja 5.1.02.04.001.</td></tr>'}</tbody></table></div>`);
+      <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada perjalanan dinas pada periode ini.</td></tr>'}</tbody></table></div>`, filterCtl);
+    $('#sp-bln').addEventListener('change', (e) => { S.sppdBln = e.target.value; render(); });
+    $('#sp-thn').addEventListener('change', (e) => { S.sppdThn = e.target.value; S.sppdBln = ''; render(); });
     const qi = $('#sppd-q');
     qi.addEventListener('input', () => { S.sppdQ = qi.value; clearTimeout(S.sppdT); S.sppdT = setTimeout(() => { render(); setTimeout(() => { const n = $('#sppd-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
   }
