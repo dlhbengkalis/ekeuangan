@@ -670,7 +670,9 @@
       ${sec('SPPD')}
       ${fld('No. SPPD', 'sppdNo', `value="${v('sppdNo')}"`, 3)}${fld('Nama Pegawai', 'namaPegawai', `value="${v('namaPegawai')}" required`, 3)}${fld('Tujuan', 'kotaTujuan', `value="${v('kotaTujuan')}"`, 2)}${fld('Tgl. Berangkat', 'berangkat', `type="date" value="${v('berangkat')}"`, 2)}${fld('Tgl. Kembali', 'kembali', `type="date" value="${v('kembali')}"`, 2)}
       ${fld('Maksud / Keperluan', 'keperluan', `value="${v('keperluan')}"`, 7)}${fld('Lembaga / Instansi (Visum)', 'instansiTujuan', `value="${v('instansiTujuan')}"`, 5)}
-      <div class="field" style="grid-column:10 / span 3"><label>Nilai Kwitansi (Rp) — total seluruh biaya</label><input class="input" id="sp-total" readonly style="text-align:right;font-weight:700"></div>
+      <div class="field" style="grid-column:span 4"><label>Nilai Kwitansi (Rp)</label><input class="input" id="sp-kw" readonly value="${rp(x?.nilaiKw || 0)},00" style="text-align:right;font-weight:700"></div>
+      <div class="field" style="grid-column:span 4"><label>Total Biaya SPPD (Rp)</label><input class="input" id="sp-total" readonly style="text-align:right;font-weight:700"></div>
+      <div class="field" style="grid-column:span 4"><label>Selisih (Rp)</label><input class="input" id="sp-sel" readonly style="text-align:right;font-weight:700"></div>
       ${sec('Transportasi')}
       ${money('Darat (Rp)', 'transportDarat', x?.transportDarat)}${money('Laut (Rp)', 'transportLaut', x?.transportLaut)}${money('Taksi (Rp)', 'transportTaksi', x?.transportTaksi)}
       ${money('Uang Harian (Rp)', 'uangHarian', x?.uangHarian)}${money('Representasi (Rp)', 'representasi', x?.representasi)}${money('Kontribusi (Rp)', 'kontribusi', x?.kontribusi)}
@@ -704,6 +706,8 @@
       const sum_ = n('uangHarian') * hari * (tanpa ? 0.3 : 1) + n('transportDarat') + n('transportLaut') + n('transportTaksi') + n('representasi') + n('kontribusi')
         + (tanpa ? 0 : n('h_perMalam') * malam) + n('pergi_harga') + n('pulang_harga');
       $('#sp-total').value = `${rp(sum_)},00`;
+      const sel = Math.round((Number(x?.nilaiKw) || 0) - sum_), el = $('#sp-sel');
+      el.value = `${rp(sel)},00`; el.style.color = sel < 0 ? '#dc2626' : sel > 0 ? '#16a34a' : '#1d4ed8';
     };
     $$('.rp-in', f).forEach((el) => { el.addEventListener('input', () => { rpLive(el); total(); }); el.addEventListener('blur', () => rpBlur(el)); });
     ['berangkat', 'kembali', 'h_checkin', 'h_checkout'].forEach((n) => f[n].addEventListener('change', total));
@@ -1208,7 +1212,7 @@
       if (act === 'ibku-edit') { await loadApp(); return ibkuForm(S.ibku.lines.find((l) => l.id === tr.dataset.key)); }
       if (act === 'ibku-del') { const l = S.ibku.lines.find((x) => x.id === tr.dataset.key); if (!confirm(`Hapus baris ${l?.noBku}? Laporan akan dihitung ulang.`)) return; await api(`/api/penatausahaan/ibku/${encodeURIComponent(tr.dataset.key)}`, { method: 'DELETE' }); toast('Baris dihapus.'); S.app = null; render(); return; }
       if (act === 'sppd-add') return sppdForm(null);
-      if (act === 'sppd-edit') { const it = S.sppdItems?.[Number(tr.dataset.idx)]; if (it?.m) return sppdForm({ ...it.m, tglBku: it.tglBku }, true); if (!it) return; return sppdForm({ noBku: it.noBku, tglBku: it.tglBku, namaPegawai: it.nama, keperluan: it.maksud, kotaTujuan: it.tujuan, sppdNo: it.sppdNo, jenis: 'dalam' }, true); }
+      if (act === 'sppd-edit') { const it = S.sppdItems?.[Number(tr.dataset.idx)]; if (it?.m) return sppdForm({ ...it.m, tglBku: it.tglBku, nilaiKw: it.bku ? it.nilai : 0 }, true); if (!it) return; return sppdForm({ noBku: it.noBku, tglBku: it.tglBku, nilaiKw: it.nilai, namaPegawai: it.nama, keperluan: it.maksud, kotaTujuan: it.tujuan, sppdNo: it.sppdNo, jenis: 'dalam' }, true); }
       if (act === 'sppd-del') { const x = S.sppd.find((y) => y.id === tr.dataset.key); if (!confirm(`Hapus SPPD ${x?.namaPegawai}?`)) return; await api(`/api/penatausahaan/sppd/${encodeURIComponent(tr.dataset.key)}`, { method: 'DELETE' }); toast('SPPD dihapus.'); render(); return; }
       if (act === 'bku-add') { a.disabled = true; await api('/api/penatausahaan/bku', { method: 'POST', body: bkuRowData(tr) }); toast('Transaksi ditambahkan.'); await loadApp(true); render(); return; }
       if (act === 'bku-edit') { S.bkuEdit = tr.dataset.key; render(); return; }
