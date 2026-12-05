@@ -530,3 +530,9 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .nav a.active { font-weight: 600; }
 .brand b { font-size: 14px; }
 .nav a { font-size: 12px; }
+/* info pengguna kiri bawah: tidak terpotong */
+.shell:not(.collapsed) .side-foot { padding: 8px 6px; gap: 8px; }
+.shell:not(.collapsed) .side-foot .avatar { width: 34px; height: 34px; font-size: 12px; }
+.shell:not(.collapsed) .side-foot .icon-btn { width: 32px; height: 32px; }
+.shell:not(.collapsed) .side-foot .who b { white-space: normal; overflow: visible; text-overflow: clip; font-size: 12.5px; line-height: 1.25; word-break: break-word; }
+.shell:not(.collapsed) .side-foot .who span { white-space: normal; overflow: visible; text-overflow: clip; font-size: 11.5px; }
