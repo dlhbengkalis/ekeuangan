@@ -709,9 +709,9 @@
     } else {
       const kind = S.spmKind || 'pegawai';
       const bk = BIAYA_K.find((b) => b[0] === kind);
-      const cols = bk ? [bk[2], 'Jenis', bk[3], bk[4]] : { pegawai: ['Nama', 'NIP / NIR', 'Pangkat / Gol.', 'Jabatan', 'Status'], tujuan: ['Nama Tujuan', 'Jenis', 'Provinsi'], }[kind];
+      const cols = bk ? [bk[2], 'Jenis', bk[3], bk[4]] : { pegawai: ['No.', 'Nama', 'NIP / NIR', 'Pangkat / Gol.', 'Jabatan', 'Status'], tujuan: ['Nama Tujuan', 'Jenis', 'Provinsi'], }[kind];
       const jl = (j) => (j === 'luar' ? 'Luar daerah' : 'Dalam daerah');
-      const cell = bk ? (r) => [`<b>${esc(r.tujuan)}</b>`, jl(r.jenis), esc(r.tingkat), rp(r.nilai)] : { pegawai: (r) => [`<b>${esc(r.nama)}</b>`, esc(r.nip), esc([r.pangkat, r.golongan].filter(Boolean).join(' / ')), esc(r.jabatan), ['ASN', 'PPPK', 'PPPK PW', 'Outsourcing'].includes(r.unit) ? r.unit : 'ASN'], tujuan: (r) => [`<b>${esc(r.nama)}</b>`, jl(r.jenis), esc(r.provinsi)]}[kind];
+      const cell = bk ? (r) => [`<b>${esc(r.tujuan)}</b>`, jl(r.jenis), esc(r.tingkat), rp(r.nilai)] : { pegawai: (r) => [esc(r.urut || ''), `<b>${esc(r.nama)}</b>`, esc(r.nip), esc([r.pangkat, r.golongan].filter(Boolean).join(' / ')), esc(r.jabatan), ['ASN', 'PPPK', 'PPPK PW', 'Outsourcing'].includes(r.unit) ? r.unit : 'ASN'], tujuan: (r) => [`<b>${esc(r.nama)}</b>`, jl(r.jenis), esc(r.provinsi)]}[kind];
       const rows = (S.spm[kind] || []).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
       const numc = bk ? [3] : [];
       content = `<div class="seg sp-tabs" style="margin-bottom:10px;max-width:100%;overflow-x:auto">${[['pegawai', 'Pegawai'], ['tujuan', 'Tujuan Perjalanan'], ...BIAYA_K.map((b) => [b[0], b[1]])].map(([k, l]) => `<button class="${k === kind ? 'on' : ''}" data-act="sp-kind" data-kind="${k}">${l}</button>`).join('')}</div>
@@ -934,7 +934,7 @@
     const st0 = ST.includes(r?.unit) ? r.unit : 'ASN';
     const out0 = st0 === 'Outsourcing';
     const sp = (n, lbl, c, extra = '') => `<div class="field" style="grid-column:span ${c}"><label${n === 'nip' ? ' id="lbl-nip"' : ''}>${lbl}</label><input class="input" name="${n}" value="${esc(r?.[n] ?? '')}" ${extra}></div>`;
-    const html = { pegawai: `<div class="grid2 sppd-form peg-form">${sp('nama', 'Nama', 12)}
+    const html = { pegawai: `<div class="grid2 sppd-form peg-form"><div class="field" style="grid-column:span 3"><label>No.</label><input class="input" name="urut" inputmode="numeric" value="${esc(r?.urut || '')}" placeholder="otomatis"></div>${sp('nama', 'Nama', 9)}
       <div class="field" style="grid-column:span 5"><label>Status</label><select class="input" name="status">${ST.map((o) => `<option ${o === st0 ? 'selected' : ''}>${o}</option>`).join('')}</select></div>${sp('nip', out0 ? 'NIR' : 'NIP', 7)}
       ${sp('pangkat', 'Pangkat', 7, out0 ? 'disabled' : '')}${sp('golongan', 'Golongan', 5, out0 ? 'disabled' : '')}
       ${sp('jabatan', 'Jabatan', 12)}</div>`,
@@ -945,6 +945,7 @@
       const body = Object.fromEntries(fd.entries());
       if (kind === 'pegawai') { const out = body.status === 'Outsourcing'; body.unit = body.status; if (out) { body.pangkat = ''; body.golongan = ''; } delete body.status; }
       if ('nilai' in body) body.nilai = parseNum(body.nilai);
+      if ('urut' in body) body.urut = parseNum(body.urut) || 0;
       await api(`/api/penatausahaan/sppd-master/${kind}${edit ? '/' + r.id : ''}`, { method: edit ? 'PUT' : 'POST', body });
       spDone('Data disimpan.');
     });
