@@ -590,3 +590,5 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .sp-doc .spt-tp { margin: 16px 0 0 52%; line-height: 1.4; }
 @media print { .sp-doc .sp-ttd { break-inside: avoid; } }
 .sp-peg-tbl th, .sp-peg-tbl td, .sp-peg-tbl td b { font-size: 12px; }
+
+.sp-doc .sp-kop-img { display: block; width: 100%; height: auto; margin: 0 0 14px; }

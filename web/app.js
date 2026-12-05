@@ -752,7 +752,7 @@
     const [y2, m2, d2] = m.kembali.split('-').map(Number);
     return `${d1} ${BULAN[m1 - 1]}${y1 !== y2 ? ' ' + y1 : ''} s/d ${d2} ${BULAN[m2 - 1]} ${y2}`;
   };
-  const spKop = () => `<div class="sp-kop"><img src="/logo-kop.png" alt=""><div><div class="k1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="k2">DINAS LINGKUNGAN HIDUP</div><div class="k3">Jalan Pertanian Nomor 16, Senggoro, Bengkalis, Riau 28714<br>Telepon (0766) 21582, Faksimile (0766) 21582</div><div class="k4">Laman https://dlh.bengkaliskab.go.id, Pos-el : dlhkabupatenbengkalis@gmail.com</div></div></div><div class="sp-rule"></div>`;
+  const spKop = () => `<img class="sp-kop-img" src="/kop-dlh.png" alt="Kop surat Dinas Lingkungan Hidup Kabupaten Bengkalis">`;
   const spPeg = (y, withSatker) => {
     const q = (S.spm?.pegawai || []).find((p) => p.nama.toLowerCase() === String(y.nama).toLowerCase()) || {};
     const out = q.unit === 'Outsourcing';
