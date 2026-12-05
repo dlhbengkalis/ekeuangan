@@ -631,7 +631,8 @@
     const bulanL = bulan.filter((b) => b.startsWith(S.sppdThn)).map((b) => b.slice(5));
     if (S.sppdBln && !bulanL.includes(S.sppdBln)) S.sppdBln = '';
     const ymSel = S.sppdThn ? `${S.sppdThn}${S.sppdBln ? '-' + S.sppdBln : ''}` : '';
-    const list = items.filter((x) => (!ymSel || String(x.tglBku || '').startsWith(ymSel)) && (!q || [x.noBku, x.sptNo, x.nama, x.sppdNo, x.tujuan, x.maksud].join(' ').toLowerCase().includes(q)));
+    const jnsOf = (x) => { const k = String(x.bku?.kodeBelanja || ''); if (k.endsWith('00001')) return 'biasa'; if (k.endsWith('00003')) return 'kota'; return x.m?.jenis === 'luar' ? 'biasa' : x.m ? 'kota' : ''; };
+    const list = items.filter((x) => (!S.sppdJns || jnsOf(x) === S.sppdJns) && (!ymSel || String(x.tglBku || '').startsWith(ymSel)) && (!q || [x.noBku, x.sptNo, x.nama, x.sppdNo, x.tujuan, x.maksud].join(' ').toLowerCase().includes(q)));
     const filterCtl = `<select class="input" id="sp-bln" style="width:130px" title="Bulan"><option value="">Semua bulan</option>${bulanL.map((m) => `<option value="${m}" ${m === S.sppdBln ? 'selected' : ''}>${BULAN[Number(m) - 1]}</option>`).join('')}</select><select class="input" id="sp-thn" style="width:104px" title="Tahun"><option value="">Semua</option>${tahunL.map((y) => `<option value="${y}" ${y === S.sppdThn ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
     const body = list.map((x, i) => `<tr data-idx="${items.indexOf(x)}"${x.key ? ` data-key="${esc(x.key)}"` : ''}>
       <td class="stk"><span>${esc(x.noBku) || '<i class="muted">—</i>'}</span><span class="muted">${esc(x.tglBku ? fmtTgl(x.tglBku) : '')}</span></td>
@@ -642,10 +643,11 @@
       <td><div class="row-actions">${canWrite() ? `<button class="icon-btn" title="Ubah / lengkapi SPT & SPPD" data-act="sppd-edit">${ic('edit')}</button>${x.key ? `<button class="icon-btn" title="Hapus data SPPD" data-act="sppd-del">${ic('trash')}</button>` : ''}` : ''}</div></td></tr>`).join('');
     $('#app').innerHTML = shell('sppd', 'Perjalanan Dinas (SPPD)', '', `
       <div class="toolbar tb-sm"><div class="search">${ic('search')}<input class="input" id="sppd-q" placeholder="Cari BKU, SPT, nama, SPPD, tujuan…" value="${esc(S.sppdQ || '')}"></div><div class="grow"></div>
-        <span class="muted small">${list.length} perjalanan · total Rp ${rp(sum(list, (x) => x.nilai))}</span>
+        <select class="input" id="sp-jns" style="width:230px"><option value="">Semua Perjalanan Dinas</option><option value="biasa" ${S.sppdJns === 'biasa' ? 'selected' : ''}>Perjalanan Dinas Biasa</option><option value="kota" ${S.sppdJns === 'kota' ? 'selected' : ''}>Perjalanan Dinas Dalam Kota</option></select>
         ${canWrite() ? `<button class="btn primary btn-xs" data-act="sppd-add">${ic('plus')} Tambah SPPD</button>` : ''}</div>
       <div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>BKU<br><span class="muted">No. · Tanggal</span></th><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama · No. SPPD</span></th><th>SPPD<br><span class="muted">Nama tujuan · Maksud</span></th><th class="num">Nilai Kwitansi (Rp)</th><th></th></tr></thead>
       <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada perjalanan dinas pada periode ini.</td></tr>'}</tbody></table></div>`, filterCtl);
+    $('#sp-jns').addEventListener('change', (e) => { S.sppdJns = e.target.value; render(); });
     $('#sp-bln').addEventListener('change', (e) => { S.sppdBln = e.target.value; render(); });
     $('#sp-thn').addEventListener('change', (e) => { S.sppdThn = e.target.value; S.sppdBln = ''; render(); });
     const qi = $('#sppd-q');
