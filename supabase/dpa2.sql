@@ -69,3 +69,44 @@ create table if not exists ekeuangan.dpa_program (
 );
 alter table ekeuangan.dpa_program enable row level security;
 revoke all on ekeuangan.dpa_program from anon, authenticated;
+-- Tahun anggaran (periode DPA/DPPA): tabel DPA diberi kolom tahun; data yang ada = TA dasar (2026).
+create table if not exists ekeuangan.dpa_tahun (
+  tahun int primary key,
+  jenis text not null default 'DPA',
+  dibuat timestamptz not null default now(),
+  dibuat_oleh bigint references ekeuangan.users(id) on delete set null
+);
+alter table ekeuangan.dpa_tahun enable row level security;
+revoke all on ekeuangan.dpa_tahun from anon, authenticated;
+
+alter table ekeuangan.dpa_sub add column if not exists tahun int not null default 2026;
+alter table ekeuangan.dpa_rek add column if not exists tahun int not null default 2026;
+alter table ekeuangan.dpa_override add column if not exists tahun int not null default 2026;
+alter table ekeuangan.dpa_rincian add column if not exists tahun int not null default 2026;
+alter table ekeuangan.dpa_kelompok add column if not exists tahun int not null default 2026;
+
+do $m$
+declare r record;
+begin
+  if not exists (select 1 from pg_constraint where conrelid = 'ekeuangan.dpa_sub'::regclass and contype = 'p' and array_length(conkey, 1) = 2) then
+    for r in select conrelid::regclass as t, conname from pg_constraint where contype = 'p'
+      and conrelid in ('ekeuangan.dpa_sub'::regclass, 'ekeuangan.dpa_rek'::regclass, 'ekeuangan.dpa_override'::regclass) loop
+      execute format('alter table %s drop constraint %I', r.t, r.conname);
+    end loop;
+    alter table ekeuangan.dpa_sub add primary key (tahun, kode);
+    alter table ekeuangan.dpa_rek add primary key (tahun, sub_kode, kode);
+    alter table ekeuangan.dpa_override add primary key (tahun, sub_kode, rek_kode);
+  end if;
+end $m$;
+
+drop table if exists ekeuangan.dpa_program;
+create table ekeuangan.dpa_program (
+  tahun int not null default 2026,
+  kode text not null,
+  nama text not null,
+  dihapus boolean not null default false,
+  diubah timestamptz not null default now(),
+  primary key (tahun, kode)
+);
+alter table ekeuangan.dpa_program enable row level security;
+revoke all on ekeuangan.dpa_program from anon, authenticated;

@@ -427,3 +427,7 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 #dpa-table th.num { text-align: right; }
 .btn.btn-xs { padding: 4px 10px; font-size: 12px; min-height: 0; height: 28px; gap: 4px; }
 .btn.btn-xs svg { width: 13px; height: 13px; }
+
+.ta-pick { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.ta-pick svg { width: 15px; height: 15px; color: var(--text-2); }
+.ta-pick select.input { border: 0; background: transparent; height: 28px; padding: 0 4px; font-size: 13px; font-weight: 600; width: auto; }

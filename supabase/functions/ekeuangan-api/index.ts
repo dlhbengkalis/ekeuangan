@@ -596,18 +596,18 @@ const requireRole = (u: Any, roles: string[]) => {
 };
 
 // ---------------------------------------------------------------- dokumen
-async function loadManual(): Promise<ManualState> {
+async function loadManual(ta: number, isBase: boolean): Promise<ManualState> {
   const [subs, reks, bkuM, bkuD, bkuE, st, ovr, rinc, klp, prg] = await Promise.all([
-    sql`select * from ekeuangan.dpa_sub order by kode`,
-    sql`select * from ekeuangan.dpa_rek order by sub_kode, urut`,
+    sql`select * from ekeuangan.dpa_sub where tahun = ${ta} order by kode`,
+    sql`select * from ekeuangan.dpa_rek where tahun = ${ta} order by sub_kode, urut`,
     sql`select * from ekeuangan.bku_manual order by urut`,
     sql`select id from ekeuangan.bku_deleted`,
     sql`select * from ekeuangan.bku_edit`,
     sql`select bku_next_no from ekeuangan.settings where id = 1`,
-    sql`select * from ekeuangan.dpa_override`.catch(() => [] as Any[]),
-    sql`select * from ekeuangan.dpa_rincian order by urut`.catch(() => [] as Any[]),
-    sql`select * from ekeuangan.dpa_kelompok order by urut`.catch(() => [] as Any[]),
-    sql`select * from ekeuangan.dpa_program`.catch(() => [] as Any[]),
+    sql`select * from ekeuangan.dpa_override where tahun = ${ta}`.catch(() => [] as Any[]),
+    sql`select * from ekeuangan.dpa_rincian where tahun = ${ta} order by urut`.catch(() => [] as Any[]),
+    sql`select * from ekeuangan.dpa_kelompok where tahun = ${ta} order by urut`.catch(() => [] as Any[]),
+    sql`select * from ekeuangan.dpa_program where tahun = ${ta}`.catch(() => [] as Any[]),
   ]);
   const programs: Record<string, { nama?: string | null; hapus?: boolean }> = {};
   for (const g of prg as Any[]) programs[g.kode] = { nama: g.nama, hapus: g.dihapus };
@@ -628,8 +628,8 @@ async function loadManual(): Promise<ManualState> {
     })),
     reks: reks.filter((r: Any) => !manualSubKodes.has(r.sub_kode))
       .map((r: Any) => ({ subKode: r.sub_kode, kode: r.kode, nama: r.nama, pagu: Number(r.pagu) })),
-    bkuManual: bkuM.map(bkuRow),
-    bkuDeleted: bkuD.map((r: Any) => r.id),
+    bkuManual: isBase ? bkuM.map(bkuRow) : [],
+    bkuDeleted: isBase ? bkuD.map((r: Any) => r.id) : [],
     bkuEdits: Object.fromEntries(bkuE.map((r: Any) => {
       const { id, ...rest } = bkuRow({ ...r, no_bku: undefined });
       delete (rest as Any).noBku;
@@ -646,6 +646,24 @@ async function loadBase(): Promise<Any> {
   const rows = await sql`select doc from ekeuangan.base_doc where id = 1`;
   if (!rows.length) throw new HttpError(503, 'Data anggaran belum dimuat. Jalankan seed-data.sql di SQL Editor Supabase.');
   return rows[0].doc;
+}
+/** Kerangka dokumen kosong untuk tahun anggaran baru (tanpa sub kegiatan, BKU, dan realisasi). */
+function emptyYear(full: Any, ta: number, jenis: string): Any {
+  const d = structuredClone(full);
+  d.meta = { ...d.meta, tahun: ta, bulan: 12, periode: `Tahun Anggaran ${ta}`, jenisDokumen: `${jenis} TA ${ta}`, sumber: '', tanggalLaporan: '' };
+  for (const k of ['subkegiatan', 'programs', 'bku', 'spm', 'lra', 'rekening', 'pajak', 'bidang', 'pptk']) d[k] = [];
+  d.panjar = {}; d.resume = {}; d.bkuSaldoAwal = 0; d.bkuNextNo = 1; d.ibku = undefined;
+  d.ringkasan = Object.fromEntries(Object.keys(d.ringkasan || {}).map((k) => [k, 0]));
+  return d;
+}
+async function baseFor(q?: URLSearchParams): Promise<{ base: Any; ta: number; baseTa: number; isBase: boolean }> {
+  const full = await loadBase();
+  const baseTa = Number(full.meta?.tahun) || 2026;
+  const ta = Number(q?.get('ta')) || baseTa;
+  if (ta === baseTa) return { base: full, ta, baseTa, isBase: true };
+  const row = await sql`select jenis from ekeuangan.dpa_tahun where tahun = ${ta}`.catch(() => [] as Any[]);
+  if (!row.length) throw new HttpError(404, `Periode tahun anggaran ${ta} belum dibuat.`);
+  return { base: emptyYear(full, ta, row[0].jenis), ta, baseTa, isBase: false };
 }
 const iso = (d: unknown) => (d ? new Date(d as string).toISOString().slice(0, 10) : null);
 const lineRow = (r: Any): IbkuLine => ({
@@ -665,11 +683,18 @@ async function loadIbku(): Promise<{ lines: IbkuLine[]; opening: Any | null; ext
 }
 const allBulan = (ib: { lines: IbkuLine[]; extra: string[] }) => [...new Set([...ib.lines.map((l) => String(l.tanggal).slice(0, 7)), ...ib.extra])].sort();
 async function buildDoc(q?: URLSearchParams) {
-  const [base, manual, ib] = await Promise.all([loadBase(), loadManual(), loadIbku().catch(() => ({ lines: [] as IbkuLine[], opening: null, extra: [] as string[] }))]);
+  const { base, ta, baseTa, isBase } = await baseFor(q);
+  const [manual, ib0] = await Promise.all([loadManual(ta, isBase), loadIbku().catch(() => ({ lines: [] as IbkuLine[], opening: null, extra: [] as string[] }))]);
+  const ib = isBase ? ib0 : { lines: ib0.lines.filter((l) => String(l.tanggal).startsWith(String(ta))), opening: null, extra: ib0.extra.filter((e) => e.startsWith(String(ta))) };
   if (ib.lines.length) {
     manual.ibku = { lines: ib.lines, opts: { bulan: q?.get('bulan') || allBulan(ib).pop() || null, buku: q?.get('buku') || 'BP', opening: ib.opening, extraBulan: ib.extra } };
   }
-  return compose(base, manual);
+  const out = compose(base, manual);
+  const extra = await sql`select tahun, jenis from ekeuangan.dpa_tahun order by tahun`.catch(() => [] as Any[]);
+  out.tahunList = [{ tahun: baseTa, jenis: String((await loadBase()).meta?.jenisDokumen || ''), dasar: true }, ...extra.map((r: Any) => ({ tahun: Number(r.tahun), jenis: r.jenis, dasar: false }))]
+    .sort((a, b) => a.tahun - b.tahun);
+  out.taAktif = ta;
+  return out;
 }
 
 // ---------------------------------------------------------------- handler
@@ -824,10 +849,68 @@ async function handle(req: Request): Promise<Response> {
     }
   }
 
+  // ----- penganggaran / tahun anggaran (periode DPA/DPPA): tambah & hapus
+  if (seg[1] === 'penganggaran' && seg[2] === 'tahun') {
+    requireRole(me, WRITE_ROLES);
+    const full = await loadBase();
+    const baseTa = Number(full.meta?.tahun) || 2026;
+    if (!seg[3] && m === 'POST') {
+      const b = await body();
+      const ta = Number(b.tahun), jenis = str(b.jenis, 40) || 'DPA';
+      const salin = b.salinDari ? Number(b.salinDari) : 0;
+      if (!Number.isInteger(ta) || ta < 2000 || ta > 2100) throw new HttpError(400, 'Tahun anggaran tidak valid.');
+      if (!['DPA', 'DPPA', 'DPA Pergeseran'].includes(jenis)) throw new HttpError(400, 'Jenis dokumen tidak dikenal.');
+      if (ta === baseTa || (await sql`select 1 from ekeuangan.dpa_tahun where tahun = ${ta}`).length) throw new HttpError(409, `Periode TA ${ta} sudah ada.`);
+      let copy: Any = null;
+      if (salin) {
+        const src = await baseFor(new URLSearchParams({ ta: String(salin) }));
+        copy = compose(src.base, await loadManual(src.ta, src.isBase));
+      }
+      await sql.begin(async (tx: Any) => {
+        await tx`insert into ekeuangan.dpa_tahun (tahun, jenis, dibuat_oleh) values (${ta}, ${jenis}, ${me.id})`;
+        if (!copy) return;
+        for (const g of copy.programs) await tx`insert into ekeuangan.dpa_program (tahun, kode, nama, dihapus) values (${ta}, ${g.kode}, ${g.nama}, false)`;
+        const kMap = new Map<string, string>(), klp: Any[] = [], rin: Any[] = [];
+        for (const sb of copy.subkegiatan) {
+          const reks = sb.belanja.filter((x: Any) => x.pagu > 0);
+          if (!reks.length) continue;
+          await tx`insert into ekeuangan.dpa_sub (tahun, kode, nama, program_kode, bidang, pptk, dibuat_oleh)
+            values (${ta}, ${sb.kode}, ${sb.nama}, ${sb.programKode}, ${sb.bidang || ''}, ${sb.pptk || ''}, ${me.id})`;
+          for (const r of reks) {
+            await tx`insert into ekeuangan.dpa_rek (tahun, sub_kode, kode, nama, pagu, dibuat_oleh) values (${ta}, ${sb.kode}, ${r.kode}, ${r.nama}, ${r.pagu}, ${me.id})`;
+            for (const k of r.kelompok || []) { const id = crypto.randomUUID(); kMap.set(k.id, id); klp.push({ id, sub_kode: sb.kode, rek_kode: r.kode, nama: k.nama }); }
+            for (const x of r.rincian || []) rin.push({ id: crypto.randomUUID(), sub_kode: sb.kode, rek_kode: r.kode, kelompok_id: x.kelompokId ? kMap.get(x.kelompokId) || null : null, uraian: x.uraian, spesifikasi: x.spesifikasi || '', koefisien: x.koefisien, satuan: x.satuan, harga_satuan: x.hargaSatuan });
+          }
+        }
+        if (klp.length) await tx`insert into ekeuangan.dpa_kelompok (id, tahun, sub_kode, rek_kode, nama, dibuat_oleh)
+          select x.id, ${ta}, x.sub_kode, x.rek_kode, x.nama, ${me.id} from jsonb_to_recordset(${JSON.stringify(klp)}::jsonb) as x(id text, sub_kode text, rek_kode text, nama text)`;
+        if (rin.length) await tx`insert into ekeuangan.dpa_rincian (id, tahun, sub_kode, rek_kode, kelompok_id, uraian, spesifikasi, koefisien, satuan, harga_satuan, dibuat_oleh)
+          select x.id, ${ta}, x.sub_kode, x.rek_kode, x.kelompok_id, x.uraian, x.spesifikasi, x.koefisien, x.satuan, x.harga_satuan, ${me.id}
+          from jsonb_to_recordset(${JSON.stringify(rin)}::jsonb) as x(id text, sub_kode text, rek_kode text, kelompok_id text, uraian text, spesifikasi text, koefisien numeric, satuan text, harga_satuan bigint)`;
+      });
+      return json(req, { ok: true, tahun: ta }, 201);
+    }
+    if (seg[3] && seg.length === 4 && m === 'DELETE') {
+      const ta = Number(seg[3]);
+      if (ta === baseTa) throw new HttpError(400, 'Periode dasar tidak dapat dihapus.');
+      if (!(await sql`select 1 from ekeuangan.dpa_tahun where tahun = ${ta}`).length) throw new HttpError(404, 'Periode tidak ditemukan.');
+      if ((await sql`select 1 from ekeuangan.bku_line where tanggal >= ${`${ta}-01-01`}::date and tanggal < ${`${ta + 1}-01-01`}::date limit 1`).length) {
+        throw new HttpError(409, `TA ${ta} sudah memiliki baris BKU; tidak dapat dihapus.`);
+      }
+      await sql.begin(async (tx: Any) => {
+        for (const t of ['dpa_rincian', 'dpa_kelompok', 'dpa_rek', 'dpa_sub', 'dpa_override', 'dpa_program']) await tx`delete from ekeuangan.${tx(t)} where tahun = ${ta}`;
+        await tx`delete from ekeuangan.dpa_tahun where tahun = ${ta}`;
+      });
+      return json(req, { ok: true });
+    }
+    throw new HttpError(404, 'Tidak ditemukan.');
+  }
+
   // ----- penganggaran / program (tambah, ubah, hapus)
   if (seg[1] === 'penganggaran' && seg[2] === 'program') {
     requireRole(me, WRITE_ROLES);
-    const doc = compose(await loadBase(), await loadManual());
+    const { base: pbase, ta, isBase } = await baseFor(url.searchParams);
+    const doc = compose(pbase, await loadManual(ta, isBase));
     const pk = seg[3];
     if (!pk && m === 'POST') {
       const b = await body();
@@ -835,8 +918,8 @@ async function handle(req: Request): Promise<Response> {
       if (!/^\d+(\.\d+)+$/.test(k)) throw new HttpError(400, 'Format kode program tidak valid.');
       if (!nama) throw new HttpError(400, 'Nama program wajib diisi.');
       if (doc.programs.some((p: Any) => p.kode === k)) throw new HttpError(409, `Program ${k} sudah ada.`);
-      await sql`insert into ekeuangan.dpa_program (kode, nama, dihapus) values (${k}, ${nama}, false)
-        on conflict (kode) do update set nama = excluded.nama, dihapus = false, diubah = now()`;
+      await sql`insert into ekeuangan.dpa_program (tahun, kode, nama, dihapus) values (${ta}, ${k}, ${nama}, false)
+        on conflict (tahun, kode) do update set nama = excluded.nama, dihapus = false, diubah = now()`;
       return json(req, { ok: true, kode: k }, 201);
     }
     if (pk && seg.length === 4 && m === 'PUT') {
@@ -844,16 +927,16 @@ async function handle(req: Request): Promise<Response> {
       const nama = str(b.nama, 300);
       if (!nama) throw new HttpError(400, 'Nama program wajib diisi.');
       if (!doc.programs.some((p: Any) => p.kode === pk)) throw new HttpError(404, 'Program tidak ditemukan.');
-      await sql`insert into ekeuangan.dpa_program (kode, nama, dihapus) values (${pk}, ${nama}, false)
-        on conflict (kode) do update set nama = excluded.nama, dihapus = false, diubah = now()`;
+      await sql`insert into ekeuangan.dpa_program (tahun, kode, nama, dihapus) values (${ta}, ${pk}, ${nama}, false)
+        on conflict (tahun, kode) do update set nama = excluded.nama, dihapus = false, diubah = now()`;
       return json(req, { ok: true });
     }
     if (pk && seg.length === 4 && m === 'DELETE') {
       const pr = doc.programs.find((p: Any) => p.kode === pk);
       if (!pr) throw new HttpError(404, 'Program tidak ditemukan.');
       if (pr.jumlahSub > 0) throw new HttpError(409, 'Program masih memiliki sub kegiatan; hapus sub kegiatannya terlebih dahulu.');
-      await sql`insert into ekeuangan.dpa_program (kode, nama, dihapus) values (${pk}, ${pr.nama}, true)
-        on conflict (kode) do update set dihapus = true, diubah = now()`;
+      await sql`insert into ekeuangan.dpa_program (tahun, kode, nama, dihapus) values (${ta}, ${pk}, ${pr.nama}, true)
+        on conflict (tahun, kode) do update set dihapus = true, diubah = now()`;
       return json(req, { ok: true });
     }
     throw new HttpError(404, 'Tidak ditemukan.');
@@ -862,7 +945,7 @@ async function handle(req: Request): Promise<Response> {
   // ----- penganggaran / DPA
   if (seg[1] === 'penganggaran' && seg[2] === 'dpa') {
     requireRole(me, WRITE_ROLES);
-    const base = await loadBase();
+    const { base, ta } = await baseFor(url.searchParams);
     const baseKodes = new Set(base.subkegiatan.map((s: Any) => s.kode));
     const kode = seg[3];
 
@@ -873,7 +956,7 @@ async function handle(req: Request): Promise<Response> {
       if (!/^\d+(\.\d+)+$/.test(k)) throw new HttpError(400, 'Format kode sub kegiatan tidak valid.');
       if (!nama || !prog || !bidang || !pptk) throw new HttpError(400, 'Nama, program, bidang, dan PPTK wajib diisi.');
       if (!base.programs.some((p: Any) => p.kode === prog)) {
-        const mp = await sql`select 1 from ekeuangan.dpa_program where kode = ${prog} and not dihapus`.catch(() => [] as Any[]);
+        const mp = await sql`select 1 from ekeuangan.dpa_program where tahun = ${ta} and kode = ${prog} and not dihapus`.catch(() => [] as Any[]);
         if (!mp.length) throw new HttpError(400, 'Program tidak dikenal.');
       }
       const reks = Array.isArray(b.rekening) ? b.rekening : [];
@@ -883,15 +966,15 @@ async function handle(req: Request): Promise<Response> {
         if (!/^5(\.\d+)+$/.test(r.kode) || !r.nama || r.pagu <= 0) throw new HttpError(400, `Rekening ${r.kode || '?'} tidak valid.`);
       }
       if (new Set(clean.map((r: Any) => r.kode)).size !== clean.length) throw new HttpError(400, 'Kode rekening ganda.');
-      if (baseKodes.has(k) || (await sql`select 1 from ekeuangan.dpa_sub where kode = ${k}`).length) {
+      if (baseKodes.has(k) || (await sql`select 1 from ekeuangan.dpa_sub where tahun = ${ta} and kode = ${k}`).length) {
         throw new HttpError(409, `Sub kegiatan ${k} sudah ada.`);
       }
       await sql.begin(async (tx: Any) => {
-        await tx`insert into ekeuangan.dpa_sub (kode, nama, program_kode, bidang, pptk, dibuat_oleh)
-          values (${k}, ${nama}, ${prog}, ${bidang}, ${pptk}, ${me.id})`;
+        await tx`insert into ekeuangan.dpa_sub (tahun, kode, nama, program_kode, bidang, pptk, dibuat_oleh)
+          values (${ta}, ${k}, ${nama}, ${prog}, ${bidang}, ${pptk}, ${me.id})`;
         for (const r of clean) {
-          await tx`insert into ekeuangan.dpa_rek (sub_kode, kode, nama, pagu, dibuat_oleh)
-            values (${k}, ${r.kode}, ${r.nama}, ${r.pagu}, ${me.id})`;
+          await tx`insert into ekeuangan.dpa_rek (tahun, sub_kode, kode, nama, pagu, dibuat_oleh)
+            values (${ta}, ${k}, ${r.kode}, ${r.nama}, ${r.pagu}, ${me.id})`;
         }
       });
       return json(req, { ok: true, kode: k }, 201);
@@ -902,30 +985,30 @@ async function handle(req: Request): Promise<Response> {
       const b = await body();
       const nama = str(b.nama, 300);
       if (!nama) throw new HttpError(400, 'Nama sub kegiatan wajib diisi.');
-      const upd = await sql`update ekeuangan.dpa_sub set nama = ${nama} where kode = ${kode} returning kode`;
+      const upd = await sql`update ekeuangan.dpa_sub set nama = ${nama} where tahun = ${ta} and kode = ${kode} returning kode`;
       if (!upd.length) {
         if (!baseKodes.has(kode)) throw new HttpError(404, 'Sub kegiatan tidak ditemukan.');
-        await sql`insert into ekeuangan.dpa_override (sub_kode, rek_kode, nama) values (${kode}, '', ${nama})
-          on conflict (sub_kode, rek_kode) do update set nama = excluded.nama, diubah = now()`;
+        await sql`insert into ekeuangan.dpa_override (tahun, sub_kode, rek_kode, nama) values (${ta}, ${kode}, '', ${nama})
+          on conflict (tahun, sub_kode, rek_kode) do update set nama = excluded.nama, diubah = now()`;
       }
       return json(req, { ok: true });
     }
     if (kode && seg.length === 4 && m === 'DELETE') {
-      if (!baseKodes.has(kode) && !(await sql`select 1 from ekeuangan.dpa_sub where kode = ${kode}`).length) throw new HttpError(404, 'Sub kegiatan tidak ditemukan.');
+      if (!baseKodes.has(kode) && !(await sql`select 1 from ekeuangan.dpa_sub where tahun = ${ta} and kode = ${kode}`).length) throw new HttpError(404, 'Sub kegiatan tidak ditemukan.');
       if (await usedBySub(kode)) throw new HttpError(409, 'Sub kegiatan sudah dipakai pada baris BKU; hapus/ubah baris BKU-nya dahulu.');
       if (baseKodes.has(kode)) {
-        await sql`insert into ekeuangan.dpa_override (sub_kode, rek_kode, dihapus) values (${kode}, '', true)
-          on conflict (sub_kode, rek_kode) do update set dihapus = true, diubah = now()`;
+        await sql`insert into ekeuangan.dpa_override (tahun, sub_kode, rek_kode, dihapus) values (${ta}, ${kode}, '', true)
+          on conflict (tahun, sub_kode, rek_kode) do update set dihapus = true, diubah = now()`;
       } else {
-        await sql`delete from ekeuangan.dpa_sub where kode = ${kode}`;
-        await sql`delete from ekeuangan.dpa_rek where sub_kode = ${kode}`;
+        await sql`delete from ekeuangan.dpa_sub where tahun = ${ta} and kode = ${kode}`;
+        await sql`delete from ekeuangan.dpa_rek where tahun = ${ta} and sub_kode = ${kode}`;
       }
-      await sql`delete from ekeuangan.dpa_rincian where sub_kode = ${kode}`;
-      await sql`delete from ekeuangan.dpa_kelompok where sub_kode = ${kode}`;
+      await sql`delete from ekeuangan.dpa_rincian where tahun = ${ta} and sub_kode = ${kode}`;
+      await sql`delete from ekeuangan.dpa_kelompok where tahun = ${ta} and sub_kode = ${kode}`;
       return json(req, { ok: true });
     }
     if (kode && seg[4] === 'rekening') {
-      const isManualSub = (await sql`select 1 from ekeuangan.dpa_sub where kode = ${kode}`).length > 0;
+      const isManualSub = (await sql`select 1 from ekeuangan.dpa_sub where tahun = ${ta} and kode = ${kode}`).length > 0;
       if (!baseKodes.has(kode) && !isManualSub) throw new HttpError(404, 'Sub kegiatan tidak ditemukan.');
       if (seg.length === 5 && m === 'POST') {
         const b = await body();
@@ -933,38 +1016,38 @@ async function handle(req: Request): Promise<Response> {
         if (!/^5(\.\d+)+$/.test(r.kode) || !r.nama || r.pagu <= 0) throw new HttpError(400, 'Data rekening tidak valid.');
         const sub = base.subkegiatan.find((s: Any) => s.kode === kode);
         if (sub?.belanja.some((x: Any) => x.kode === r.kode)
-          || (await sql`select 1 from ekeuangan.dpa_rek where sub_kode = ${kode} and kode = ${r.kode}`).length) {
+          || (await sql`select 1 from ekeuangan.dpa_rek where tahun = ${ta} and sub_kode = ${kode} and kode = ${r.kode}`).length) {
           throw new HttpError(409, `Rekening ${r.kode} sudah ada pada sub kegiatan ini.`);
         }
-        await sql`insert into ekeuangan.dpa_rek (sub_kode, kode, nama, pagu, dibuat_oleh)
-          values (${kode}, ${r.kode}, ${r.nama}, ${r.pagu}, ${me.id})`;
+        await sql`insert into ekeuangan.dpa_rek (tahun, sub_kode, kode, nama, pagu, dibuat_oleh)
+          values (${ta}, ${kode}, ${r.kode}, ${r.nama}, ${r.pagu}, ${me.id})`;
         return json(req, { ok: true }, 201);
       }
       const rek = seg[5];
       const baseSub = base.subkegiatan.find((x: Any) => x.kode === kode);
       const inBase = !!baseSub?.belanja.some((x: Any) => x.kode === rek);
-      const inManual = (await sql`select 1 from ekeuangan.dpa_rek where sub_kode = ${kode} and kode = ${rek}`).length > 0;
+      const inManual = (await sql`select 1 from ekeuangan.dpa_rek where tahun = ${ta} and sub_kode = ${kode} and kode = ${rek}`).length > 0;
       if (seg.length >= 6 && !inBase && !inManual) throw new HttpError(404, 'Rekening tidak ditemukan.');
       if (seg.length === 6 && m === 'PUT') {
         const b = await body();
         const nama = str(b.nama, 300), pagu = int(b.pagu);
         if (!nama || pagu <= 0) throw new HttpError(400, 'Uraian dan pagu rekening wajib diisi (pagu > 0).');
-        if (inManual) await sql`update ekeuangan.dpa_rek set nama = ${nama}, pagu = ${pagu} where sub_kode = ${kode} and kode = ${rek}`;
-        else await sql`insert into ekeuangan.dpa_override (sub_kode, rek_kode, nama, pagu) values (${kode}, ${rek}, ${nama}, ${pagu})
-          on conflict (sub_kode, rek_kode) do update set nama = excluded.nama, pagu = excluded.pagu, dihapus = false, diubah = now()`;
+        if (inManual) await sql`update ekeuangan.dpa_rek set nama = ${nama}, pagu = ${pagu} where tahun = ${ta} and sub_kode = ${kode} and kode = ${rek}`;
+        else await sql`insert into ekeuangan.dpa_override (tahun, sub_kode, rek_kode, nama, pagu) values (${ta}, ${kode}, ${rek}, ${nama}, ${pagu})
+          on conflict (tahun, sub_kode, rek_kode) do update set nama = excluded.nama, pagu = excluded.pagu, dihapus = false, diubah = now()`;
         return json(req, { ok: true });
       }
       if (seg.length === 6 && m === 'DELETE') {
         if (await usedByRek(kode, rek)) throw new HttpError(409, 'Rekening sudah dipakai pada baris BKU; hapus/ubah baris BKU-nya dahulu.');
         if (isManualSub) {
-          const n = await sql`select count(*)::int as n from ekeuangan.dpa_rek where sub_kode = ${kode}`;
+          const n = await sql`select count(*)::int as n from ekeuangan.dpa_rek where tahun = ${ta} and sub_kode = ${kode}`;
           if (n[0].n <= 1) throw new HttpError(400, 'Sub kegiatan manual minimal memiliki satu rekening. Hapus sub kegiatannya bila perlu.');
         }
-        if (inManual) await sql`delete from ekeuangan.dpa_rek where sub_kode = ${kode} and kode = ${rek}`;
-        else await sql`insert into ekeuangan.dpa_override (sub_kode, rek_kode, dihapus) values (${kode}, ${rek}, true)
-          on conflict (sub_kode, rek_kode) do update set dihapus = true, diubah = now()`;
-        await sql`delete from ekeuangan.dpa_rincian where sub_kode = ${kode} and rek_kode = ${rek}`;
-        await sql`delete from ekeuangan.dpa_kelompok where sub_kode = ${kode} and rek_kode = ${rek}`;
+        if (inManual) await sql`delete from ekeuangan.dpa_rek where tahun = ${ta} and sub_kode = ${kode} and kode = ${rek}`;
+        else await sql`insert into ekeuangan.dpa_override (tahun, sub_kode, rek_kode, dihapus) values (${ta}, ${kode}, ${rek}, true)
+          on conflict (tahun, sub_kode, rek_kode) do update set dihapus = true, diubah = now()`;
+        await sql`delete from ekeuangan.dpa_rincian where tahun = ${ta} and sub_kode = ${kode} and rek_kode = ${rek}`;
+        await sql`delete from ekeuangan.dpa_kelompok where tahun = ${ta} and sub_kode = ${kode} and rek_kode = ${rek}`;
         return json(req, { ok: true });
       }
       // rincian belanja (kelompok) di bawah rekening; rincian objek belanja berada di dalamnya
@@ -972,7 +1055,7 @@ async function handle(req: Request): Promise<Response> {
         const nm = async () => { const nama = str((await body()).nama, 300); if (!nama) throw new HttpError(400, 'Nama rincian belanja wajib diisi.'); return nama; };
         if (seg.length === 7 && m === 'POST') {
           const nama = await nm(), id = crypto.randomUUID();
-          await sql`insert into ekeuangan.dpa_kelompok (id, sub_kode, rek_kode, nama, dibuat_oleh) values (${id}, ${kode}, ${rek}, ${nama}, ${me.id})`;
+          await sql`insert into ekeuangan.dpa_kelompok (id, tahun, sub_kode, rek_kode, nama, dibuat_oleh) values (${id}, ${ta}, ${kode}, ${rek}, ${nama}, ${me.id})`;
           return json(req, { ok: true, id }, 201);
         }
         if (seg.length === 8 && m === 'PUT') {
@@ -1002,8 +1085,8 @@ async function handle(req: Request): Promise<Response> {
         if (seg.length === 7 && m === 'POST') {
           const r = await readR();
           const id = crypto.randomUUID();
-          await sql`insert into ekeuangan.dpa_rincian (id, sub_kode, rek_kode, kelompok_id, uraian, spesifikasi, koefisien, satuan, harga_satuan, dibuat_oleh)
-            values (${id}, ${kode}, ${rek}, ${r.kelompokId}, ${r.uraian}, ${r.spesifikasi}, ${r.koefisien}, ${r.satuan}, ${r.hargaSatuan}, ${me.id})`;
+          await sql`insert into ekeuangan.dpa_rincian (id, tahun, sub_kode, rek_kode, kelompok_id, uraian, spesifikasi, koefisien, satuan, harga_satuan, dibuat_oleh)
+            values (${id}, ${ta}, ${kode}, ${rek}, ${r.kelompokId}, ${r.uraian}, ${r.spesifikasi}, ${r.koefisien}, ${r.satuan}, ${r.hargaSatuan}, ${me.id})`;
           return json(req, { ok: true, id }, 201);
         }
         if (seg.length === 8 && m === 'PUT') {

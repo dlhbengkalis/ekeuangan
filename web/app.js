@@ -79,6 +79,7 @@
   // ------------------------------------------------------------------ sesi & API
   const S = { session: null, app: null, rfk2: null, rfkDrafts: {}, users: null, bulan: null, buku: 'BP', sppd: null, ibku: null };
   try { S.session = JSON.parse(sessionStorage.getItem(SKEY) || 'null'); } catch { S.session = null; }
+  try { S.ta = localStorage.getItem('efinance.ta') || null; } catch { S.ta = null; }
   try { S.collapsed = localStorage.getItem('efinance.nav.collapsed') === '1'; } catch { S.collapsed = false; }
   const saveSession = (s) => { S.session = s; if (s) sessionStorage.setItem(SKEY, JSON.stringify(s)); else sessionStorage.removeItem(SKEY); };
 
@@ -87,6 +88,7 @@
     if (S.session?.token) headers['X-Ekeuangan-Session'] = S.session.token;
     let res;
     try {
+      if (S.ta && path.startsWith('/api/penganggaran')) path += `${path.includes('?') ? '&' : '?'}ta=${encodeURIComponent(S.ta)}`;
       res = await fetch(BASE + path, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined, credentials: 'omit' });
     } catch {
       throw new Error('Tidak dapat terhubung ke server. Periksa koneksi internet.');
@@ -101,8 +103,14 @@
     return data;
   }
   const resetData = () => { S.app = null; S.rfk2 = null; S.rfkDrafts = {}; S.users = null; S.ibku = null; S.sppd = null; S.bulan = null; S.buku = 'BP'; };
+  const taNow = () => (location.hash.startsWith('#/dpa') && S.ta) ? String(S.ta) : '';
+  const setTa = (v) => { S.ta = v ? String(v) : null; try { v ? localStorage.setItem('efinance.ta', String(v)) : localStorage.removeItem('efinance.ta'); } catch { /* abaikan */ } S.app = null; };
   const loadApp = async (force) => {
-    if (!S.app || force) { const q = new URLSearchParams({ buku: S.buku || 'BP' }); if (S.bulan) q.set('bulan', S.bulan); S.app = await api(`/api/app?${q}`); }
+    if (!S.app || force || (S.appTa || '') !== taNow()) {
+      const q = new URLSearchParams({ buku: S.buku || 'BP' }); if (S.bulan) q.set('bulan', S.bulan); if (taNow()) q.set('ta', taNow());
+      S.app = await api(`/api/app?${q}`); S.appTa = taNow();
+      if (taNow() && S.app.taAktif && String(S.app.taAktif) !== taNow()) setTa(null);
+    }
     return S.app;
   };
 
@@ -165,6 +173,11 @@
     ['laporan-rfk', 'Laporan RFK', 'rfkrep'],
     ['pengguna', 'Pengguna', 'users'],
   ];
+  const taPicker = () => {
+    const L = S.app.tahunList, cur = S.app.taAktif, c = L.find((x) => x.tahun === cur);
+    return `<span class="ta-pick">${ic('cal')}<select class="input" id="ta-sel" title="Tahun anggaran / periode DPA">${L.map((x) => `<option value="${x.tahun}" ${x.tahun === cur ? 'selected' : ''}>TA ${x.tahun} — ${x.dasar ? 'Dokumen dasar' : esc(x.jenis)}</option>`).join('')}</select>
+      ${canWrite() ? `<button class="btn btn-xs" data-act="add-ta" title="Tambah periode tahun anggaran">${ic('plus')} Periode</button>${c && !c.dasar ? `<button class="icon-btn" data-act="del-ta" title="Hapus periode ini">${ic('trash')}</button>` : ''}` : ''}</span>`;
+  };
   function shell(active, title, subtitle, body, right = '') {
     const u = S.session?.user || {};
     const periode = S.app?.meta?.periode || '';
@@ -182,7 +195,7 @@
       </aside>
       <main class="main">
         <header class="topbar"><div><h1>${esc(title)}</h1><p>${subtitle}</p></div>
-          <div class="toolbar">${right}${periode ? `<span class="chip">${ic('cal')} ${esc(periode)} · TA ${esc(S.app?.meta?.tahun || '')}</span>` : ''}</div></header>
+          <div class="toolbar">${right}${active === 'dpa' && S.app?.tahunList ? taPicker() : periode ? `<span class="chip">${ic('cal')} ${esc(periode)} · TA ${esc(S.app?.meta?.tahun || '')}</span>` : ''}</div></header>
         <section class="content">${body}</section>
       </main></div>`;
   }
@@ -335,6 +348,7 @@
       <div class="table-wrap"><table class="data" id="dpa-table"><thead><tr><th>Kode</th><th>Program / Sub Kegiatan / Rekening/Rincian Belanja</th><th class="num">Pagu (Rp)</th><th class="num">Realisasi SPJ (Rp)</th><th class="num">Sisa (Rp)</th><th class="num">%</th><th class="act-col"></th></tr></thead>
       <tbody>${rows.join('') || '<tr><td colspan="7" class="empty">Tidak ada data.</td></tr>'}</tbody>
       <tfoot><tr><td colspan="2">Jumlah</td><td class="num">${rp(rk.pagu)}</td><td class="num">${rp(rk.realSd)}</td><td class="num">${rp(rk.pagu - rk.realSd)}</td><td class="num">${pc(rk.persen)}</td><td></td></tr></tfoot></table></div>`);
+    $('#ta-sel')?.addEventListener('change', (e) => { setTa(e.target.value); render(); });
     const qi = $('#dpa-q');
     qi.addEventListener('input', () => { S.dpaQ = qi.value; clearTimeout(S.dpaT); S.dpaT = setTimeout(() => { render(); setTimeout(() => { const n = $('#dpa-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
   }
@@ -1054,6 +1068,24 @@
       if (act === 'toggle-rek') { const k = `${a.dataset.kode}|${a.dataset.rek}`; S.dpaOpenRek.has(k) ? S.dpaOpenRek.delete(k) : S.dpaOpenRek.add(k); render(); return; }
       if (act === 'add-sub') return dpaAddSub(a.dataset.prog || '');
       if (act === 'add-prog') return dpaProgForm(null);
+      if (act === 'add-ta') {
+        const L = S.app.tahunList, next = Math.max(...L.map((x) => x.tahun)) + 1;
+        return modal('Tambah Periode Tahun Anggaran', `
+          <div class="form-grid"><div class="field"><label>Tahun anggaran</label><input class="input num" name="tahun" inputmode="numeric" value="${next}" required></div>
+          <div class="field"><label>Jenis dokumen</label><select class="input" name="jenis"><option>DPA</option><option>DPPA</option><option>DPA Pergeseran</option></select></div></div>
+          <div class="field"><label>Isi awal</label><select class="input" name="salin"><option value="">Kosong (input program, sub kegiatan, dan rekening dari awal)</option>${L.map((x) => `<option value="${x.tahun}" ${x.tahun === S.app.taAktif ? 'selected' : ''}>Salin program, sub kegiatan, rekening, dan rincian dari TA ${x.tahun}</option>`).join('')}</select></div>
+          <div class="muted small">Periode baru hanya memuat dokumen DPA/DPPA. Realisasi dan BKU tidak ikut disalin.</div>`,
+          async (fd) => {
+            const tahun = Number(fd.get('tahun'));
+            await api('/api/penganggaran/tahun', { method: 'POST', body: { tahun, jenis: fd.get('jenis'), salinDari: fd.get('salin') ? Number(fd.get('salin')) : 0 } });
+            setTa(tahun); toast(`Periode TA ${tahun} dibuat.`); render();
+          }, 'Buat periode');
+      }
+      if (act === 'del-ta') {
+        const t = S.app.taAktif;
+        if (!confirm(`Hapus seluruh data DPA TA ${t} (program, sub kegiatan, rekening, rincian)? Tidak dapat dibatalkan.`)) return;
+        await api(`/api/penganggaran/tahun/${t}`, { method: 'DELETE' }); setTa(null); toast(`Periode TA ${t} dihapus.`); render(); return;
+      }
       if (act === 'edit-prog') return dpaProgForm(S.app.programs.find((x) => x.kode === a.dataset.prog));
       if (act === 'del-prog') { if (!confirm(`Hapus program ${a.dataset.prog}? (hanya bisa jika tidak memiliki sub kegiatan)`)) return; await api(`/api/penganggaran/program/${encodeURIComponent(a.dataset.prog)}`, { method: 'DELETE' }); return dpaDone('Program dihapus.'); }
       if (act === 'add-rek') {
