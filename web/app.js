@@ -679,7 +679,7 @@
       ${sec('Hotel')}
       ${fld('Nomor Kamar', 'h_kamar', `value="${h('kamar')}"`, 4)}${fld('Nama Hotel', 'h_nama', `value="${h('nama')}"`, 4)}${fld('Alamat Hotel', 'h_alamat', `value="${h('alamat')}"`, 4)}
       ${fld('Check In', 'h_checkin', `type="date" value="${h('checkin')}"`, 3)}${fld('Check Out', 'h_checkout', `type="date" value="${h('checkout')}"`, 3)}${fld('Biaya Hotel per Malam (Rp)', 'h_perMalam', `value="${rpv(x?.hotel?.perMalam)}"`, 3, true)}
-      <label class="field" style="grid-column:span 3;display:flex;flex-direction:row;gap:8px;align-items:end;padding-bottom:6px"><input type="checkbox" name="bayar30" ${x?.bayar30 ? 'checked' : ''}> Tanpa Menginap (30%)</label>
+      <label class="field sp-chk" style="grid-column:span 3;display:flex;flex-direction:row;gap:8px;align-items:end;padding-bottom:6px"><input type="checkbox" name="bayar30" ${x?.bayar30 ? 'checked' : ''}> Tanpa Menginap (30%)</label>
       ${flight('pergi', 'Tiket Pesawat — Berangkat')}${flight('pulang', 'Tiket Pesawat — Kembali')}</div>`;
     const bg = modal(edit || fromList ? 'Edit Perjalanan Dinas' : 'Tambah Perjalanan Dinas', html, async (fd) => {
       const g = (k) => String(fd.get(k) || '');
