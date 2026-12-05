@@ -313,10 +313,15 @@
             <td>${esc(b.nama)} ${b.manual ? '<span class="tag">manual</span>' : ''}${rin.length ? ` <span class="tag grey">${rin.length} rincian</span>` : ''}</td>
             <td class="num">${rp(b.pagu)}</td><td class="num">${rp(b.realSpj)}</td><td class="num">${rp(b.pagu - b.realSpj)}</td><td class="num">${pc(pct(b.realSpj, b.pagu))}</td></tr>`);
           if (!orek) continue;
-          const tot = rin.reduce((t, x) => t + x.total, 0), sel = b.pagu - tot;
-          rows.push(`<tr class="rinc-row"><td></td><td colspan="5"><table class="rinc"><thead><tr><th>Rincian Objek Belanja</th><th class="num">Koefisien</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Total (Rp)</th><th><div class="row-actions">${canWrite() ? abtn('Tambah rincian', 'add-rinc', 'plus', dr) : ''}</div></th></tr></thead><tbody>
-            ${rin.map((x) => `<tr><td>${esc(x.uraian)}${x.spesifikasi ? `<div class="muted spek">Spesifikasi: ${esc(x.spesifikasi)}</div>` : ''}</td><td class="num">${fmtKoef(x.koefisien)}</td><td>${esc(x.satuan)}</td><td class="num">${rp(x.hargaSatuan)}</td><td class="num">${rp(x.total)}</td>
-              <td><div class="row-actions">${canWrite() ? abtn('Ubah rincian', 'edit-rinc', 'edit', `${dr} data-id="${esc(x.id)}"`) + abtn('Hapus rincian', 'del-rinc', 'trash', `${dr} data-id="${esc(x.id)}"`) : ''}</div></td></tr>`).join('') || '<tr><td colspan="6" class="empty">Belum ada rincian objek belanja.</td></tr>'}
+          const tot = rin.reduce((t, x) => t + x.total, 0), sel = b.pagu - tot, klp = b.kelompok || [];
+          const item = (x) => `<tr><td style="padding-left:18px">${esc(x.uraian)}${x.spesifikasi ? `<div class="muted spek">Spesifikasi: ${esc(x.spesifikasi)}</div>` : ''}</td><td class="num">${fmtKoef(x.koefisien)}</td><td>${esc(x.satuan)}</td><td class="num">${rp(x.hargaSatuan)}</td><td class="num">${rp(x.total)}</td>
+              <td><div class="row-actions">${canWrite() ? abtn('Ubah rincian', 'edit-rinc', 'edit', `${dr} data-id="${esc(x.id)}"`) + abtn('Hapus rincian', 'del-rinc', 'trash', `${dr} data-id="${esc(x.id)}"`) : ''}</div></td></tr>`;
+          const grp = klp.map((k) => `<tr class="klp"><td colspan="4"><b>${esc(k.nama)}</b></td><td class="num"><b>${rp(k.total)}</b></td>
+              <td><div class="row-actions">${canWrite() ? abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', `${dr} data-klp="${esc(k.id)}"`) + abtn('Ubah rincian belanja', 'edit-klp', 'edit', `${dr} data-id="${esc(k.id)}"`) + abtn('Hapus rincian belanja', 'del-klp', 'trash', `${dr} data-id="${esc(k.id)}"`) : ''}</div></td></tr>`
+              + (rin.filter((x) => x.kelompokId === k.id).map(item).join('') || '<tr><td colspan="6" class="empty">Belum ada rincian objek belanja.</td></tr>')).join('');
+          const lepas = rin.filter((x) => !x.kelompokId || !klp.some((k) => k.id === x.kelompokId));
+          rows.push(`<tr class="rinc-row"><td></td><td colspan="5"><table class="rinc"><thead><tr><th>Rincian Belanja / Rincian Objek Belanja</th><th class="num">Koefisien</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Total (Rp)</th><th><div class="row-actions">${canWrite() ? abtn('Tambah rincian belanja', 'add-klp', 'plus', dr) : ''}</div></th></tr></thead><tbody>
+            ${grp}${lepas.length ? `${klp.length ? '<tr class="klp"><td colspan="6"><b>Tanpa rincian belanja</b></td></tr>' : ''}${lepas.map(item).join('')}` : ''}${!klp.length && !lepas.length ? '<tr><td colspan="6" class="empty">Belum ada rincian belanja.</td></tr>' : ''}
             </tbody>${rin.length ? `<tfoot><tr><td colspan="4">Jumlah rincian</td><td class="num">${rp(tot)}</td><td></td></tr>
               <tr><td colspan="4">Selisih terhadap pagu rekening (${rp(b.pagu)})</td><td class="num" style="color:${sel === 0 ? 'inherit' : 'var(--red)'}">${rp(sel)}</td><td></td></tr></tfoot>` : ''}</table></td></tr>`);
         }
@@ -348,8 +353,17 @@
       <div class="field"><label>Pagu (Rp)</label><input class="input num" name="pagu" inputmode="numeric" value="${rp(b.pagu)}" required></div>`,
       async (fd) => { await api(dpaUrl(k, r), { method: 'PUT', body: { nama: fd.get('nama'), pagu: parseNum(fd.get('pagu')) } }); await dpaDone('Rekening diubah.'); });
   }
-  function dpaRincForm(k, r, item) {
+  function dpaKlpForm(k, r, klp) {
+    modal(`${klp ? 'Ubah' : 'Tambah'} Rincian Belanja — ${r}`, `<div class="field"><label>Nama rincian belanja</label><input class="input" name="nama" placeholder="mis. Belanja Alat Tulis Kantor" value="${esc(klp?.nama || '')}" required></div>`,
+      async (fd) => {
+        await api(dpaUrl(k, r, `/kelompok${klp ? `/${encodeURIComponent(klp.id)}` : ''}`), { method: klp ? 'PUT' : 'POST', body: { nama: fd.get('nama') } });
+        S.dpaOpen.add(k); S.dpaOpenRek.add(`${k}|${r}`); await dpaDone(klp ? 'Rincian belanja diubah.' : 'Rincian belanja ditambahkan.');
+      });
+  }
+  function dpaRincForm(k, r, item, klpId) {
+    const klpList = findRek(k, r)?.kelompok || [], curK = item ? item.kelompokId : klpId;
     modal(`${item ? 'Ubah' : 'Tambah'} Rincian Objek Belanja — ${r}`, `
+      <div class="field"><label>Rincian belanja</label><select class="input" name="kelompokId"><option value="">— tanpa rincian belanja —</option>${klpList.map((g) => `<option value="${esc(g.id)}" ${g.id === curK ? 'selected' : ''}>${esc(g.nama)}</option>`).join('')}</select></div>
       <div class="field"><label>Uraian rincian objek belanja</label><input class="input" name="uraian" value="${esc(item?.uraian || '')}" required></div>
       <div class="field"><label>Spesifikasi</label><textarea class="input" name="spesifikasi" rows="2" placeholder="mis. merek, ukuran, mutu, spesifikasi teknis">${esc(item?.spesifikasi || '')}</textarea></div>
       <div class="form-grid"><div class="field"><label>Koefisien</label><input class="input num" name="koefisien" inputmode="decimal" placeholder="mis. 2,5" value="${item ? fmtKoef(item.koefisien) : ''}" required></div>
@@ -357,7 +371,7 @@
       <div class="field"><label>Harga satuan (Rp)</label><input class="input num" name="hargaSatuan" inputmode="numeric" value="${item ? rp(item.hargaSatuan) : ''}" required></div></div>
       <div class="muted small">Total = koefisien × harga satuan (dihitung otomatis). Gunakan koma untuk desimal.</div>`,
       async (fd) => {
-        const body = { uraian: fd.get('uraian'), spesifikasi: fd.get('spesifikasi'), koefisien: parseKoef(fd.get('koefisien')), satuan: fd.get('satuan'), hargaSatuan: parseNum(fd.get('hargaSatuan')) };
+        const body = { kelompokId: fd.get('kelompokId') || null, uraian: fd.get('uraian'), spesifikasi: fd.get('spesifikasi'), koefisien: parseKoef(fd.get('koefisien')), satuan: fd.get('satuan'), hargaSatuan: parseNum(fd.get('hargaSatuan')) };
         await api(dpaUrl(k, r, `/rincian${item ? `/${encodeURIComponent(item.id)}` : ''}`), { method: item ? 'PUT' : 'POST', body });
         S.dpaOpen.add(k); S.dpaOpenRek.add(`${k}|${r}`); await dpaDone(item ? 'Rincian diubah.' : 'Rincian ditambahkan.');
       });
@@ -1036,7 +1050,10 @@
       }
       if (act === 'edit-sub') return dpaEditSub(a.dataset.kode);
       if (act === 'edit-rek') return dpaEditRek(a.dataset.kode, a.dataset.rek);
-      if (act === 'add-rinc') return dpaRincForm(a.dataset.kode, a.dataset.rek, null);
+      if (act === 'add-rinc') return dpaRincForm(a.dataset.kode, a.dataset.rek, null, a.dataset.klp || null);
+      if (act === 'add-klp') return dpaKlpForm(a.dataset.kode, a.dataset.rek, null);
+      if (act === 'edit-klp') return dpaKlpForm(a.dataset.kode, a.dataset.rek, findRek(a.dataset.kode, a.dataset.rek)?.kelompok?.find((x) => x.id === a.dataset.id));
+      if (act === 'del-klp') { if (!confirm('Hapus rincian belanja ini beserta seluruh rincian objek belanja di dalamnya?')) return; await api(dpaUrl(a.dataset.kode, a.dataset.rek, `/kelompok/${encodeURIComponent(a.dataset.id)}`), { method: 'DELETE' }); return dpaDone('Rincian belanja dihapus.'); }
       if (act === 'edit-rinc') return dpaRincForm(a.dataset.kode, a.dataset.rek, findRek(a.dataset.kode, a.dataset.rek)?.rincian?.find((x) => x.id === a.dataset.id));
       if (act === 'del-sub') { if (!confirm(`Hapus sub kegiatan ${a.dataset.kode} beserta seluruh rekening dan rinciannya?`)) return; await api(dpaUrl(a.dataset.kode), { method: 'DELETE' }); return dpaDone('Sub kegiatan dihapus.'); }
       if (act === 'del-rek') { if (!confirm(`Hapus rekening ${a.dataset.rek} beserta rinciannya?`)) return; await api(dpaUrl(a.dataset.kode, a.dataset.rek), { method: 'DELETE' }); return dpaDone('Rekening dihapus.'); }

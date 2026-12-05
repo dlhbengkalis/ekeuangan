@@ -43,3 +43,19 @@ alter table ekeuangan.dpa_rincian enable row level security;
 
 -- Spesifikasi rincian (ditampilkan di bawah uraian).
 alter table ekeuangan.dpa_rincian add column if not exists spesifikasi text not null default '';
+
+-- Rincian belanja (kelompok) di bawah rekening, mis. "Belanja Alat Tulis Kantor"; rincian objek belanja berada di dalamnya.
+create table if not exists ekeuangan.dpa_kelompok (
+  id text primary key,
+  sub_kode text not null,
+  rek_kode text not null,
+  nama text not null,
+  urut bigserial,
+  dibuat timestamptz not null default now(),
+  dibuat_oleh bigint references ekeuangan.users(id) on delete set null
+);
+create index if not exists dpa_kelompok_rek_idx on ekeuangan.dpa_kelompok(sub_kode, rek_kode);
+alter table ekeuangan.dpa_rincian add column if not exists kelompok_id text;
+alter table ekeuangan.dpa_kelompok enable row level security;
+revoke all on ekeuangan.dpa_kelompok from anon, authenticated;
+revoke all on all sequences in schema ekeuangan from anon, authenticated;
