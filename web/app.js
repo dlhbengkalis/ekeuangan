@@ -752,7 +752,7 @@
     const [y2, m2, d2] = m.kembali.split('-').map(Number);
     return `${d1} ${BULAN[m1 - 1]}${y1 !== y2 ? ' ' + y1 : ''} s/d ${d2} ${BULAN[m2 - 1]} ${y2}`;
   };
-  const spKop = () => `<div class="sp-kop"><img src="/logo-bengkalis.png" alt=""><div><div class="k1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="k2">DINAS LINGKUNGAN HIDUP</div><div class="k3">Jalan Pertanian, Desa Senggoro, Bengkalis, Riau 28714,<br>Telepon (0766), 21582 Faksimile (0766) 21582<br>Laman www.dlh.bengkaliskab.go.id, Pos-el dlh_kab_bengkalis@sanapati.net</div></div></div>`;
+  const spKop = () => `<div class="sp-kop"><img src="/logo-kop.png" alt=""><div><div class="k1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="k2">DINAS LINGKUNGAN HIDUP</div><div class="k3">Jalan Pertanian Nomor 16, Senggoro, Bengkalis, Riau 28714<br>Telepon (0766) 21582, Faksimile (0766) 21582</div><div class="k4">Laman https://dlh.bengkaliskab.go.id, Pos-el : dlhkabupatenbengkalis@gmail.com</div></div></div><div class="sp-rule"></div>`;
   const spPeg = (y, withSatker) => {
     const q = (S.spm?.pegawai || []).find((p) => p.nama.toLowerCase() === String(y.nama).toLowerCase()) || {};
     const out = q.unit === 'Outsourcing';
@@ -840,7 +840,7 @@
       <div class="print-bar"><a class="btn" href="#/sppd">${ic('back')} Kembali</a><b>${esc(judul)}</b><div class="grow"></div>
         <label class="small muted">Kertas</label><select class="input" id="pp-paper" style="width:90px;height:36px"><option ${paper === 'A4' ? 'selected' : ''}>A4</option><option ${paper === 'F4' ? 'selected' : ''}>F4</option></select>
         <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button></div>
-      <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} portrait; margin: 10mm 20mm 12mm 22mm; }</style>
+      <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} portrait; margin: 12.4mm 24.3mm 12mm; }</style>
       <div class="paper portrait ${paper} sp-doc">${kind !== 'sppd' ? spDocHtml(kind, it, kp) : it.members.map((y) => `<div class="sp-pb">${spDocHtml('sppd', it, kp, y)}</div>`).join('')}</div></div>`;
     $('#pp-paper').addEventListener('change', (e) => { location.hash = `#/cetak-sppd/${kind}?kertas=${e.target.value}`; });
   }
