@@ -556,11 +556,11 @@
       <div class="field"><label>Kategori transaksi</label><select class="input" name="kategori">${IBKU_KAT.map((k) => `<option ${k === (l?.kategori || 'Transaksi Non Tunai') ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div>
       <div class="field c2"><label>LS atau UP/GU/TU</label><select class="input" name="jenisDana"><option value="">—</option>${IBKU_JENIS.map((j) => `<option ${j === l?.jenisDana ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
       <div class="field c6"><label>Pencatatan dilakukan oleh (otomatis)</label><input class="input" name="pencatat" list="ib-pen" value="${v('pencatat', S.buku && !['BP', 'ALL'].includes(S.buku) ? S.buku : BP_NAME)}"><datalist id="ib-pen">${pencatat.map((p) => `<option value="${esc(p)}">`).join('')}</datalist></div>
-      <div class="field c8"><label>Uraian</label><textarea class="input" name="uraian" rows="1" required>${v('uraian')}</textarea></div>
-      ${fld('Nama rekanan / penyedia / wajib pajak', 'rekanan', `value="${v('rekanan')}"`)}
       <div class="field"><label>Kode DPA (sub kegiatan)</label><select class="input" name="kodeDpa"><option value="">—</option>${subOpts}</select></div>
       <div class="field"><label>Kode belanja</label><select class="input" name="kodeBelanja">${rekOpts(l?.kodeDpa, l?.kodeBelanja)}</select></div>
-      ${fld('Jumlah (Rp)', 'jumlah', `inputmode="numeric" style="text-align:right;background:${mkCol === '#16a34a' ? '#dcfce7' : '#fee2e2'}" value="${l ? rp(l.jumlah) : ''}" required`)}
+      ${fld('Nama rekanan / penyedia / wajib pajak', 'rekanan', `value="${v('rekanan')}"`)}
+      <div class="field c9"><label>Uraian</label><textarea class="input" name="uraian" rows="1" required>${v('uraian')}</textarea></div>
+      ${fld('Jumlah (Rp)', 'jumlah', `inputmode="numeric" style="text-align:right;background:${mkCol === '#16a34a' ? '#dcfce7' : '#fee2e2'}" value="${l ? rp(l.jumlah) + ',00' : ''}" required`, 'c3')}
       ${sec('PAJAK')}
       ${fld('Nilai SPJ dari timbul pajak (Rp)', 'nilaiSpjPajak', `inputmode="numeric" style="text-align:right" value="${l?.nilaiSpjPajak ? rp(l.nilaiSpjPajak) : ''}"`)}
       ${fld('Kode akun', 'kodeAkun', `value="${v('kodeAkun')}"`)}
@@ -590,6 +590,10 @@
     const fullList = (sel) => { for (const o of sel.options) if (o.dataset.full !== undefined) o.textContent = o.dataset.full; };
     const wire = (sel) => { sel.addEventListener('mousedown', () => fullList(sel)); sel.addEventListener('focus', () => fullList(sel)); sel.addEventListener('change', () => kodeOnly(sel)); sel.addEventListener('blur', () => kodeOnly(sel)); kodeOnly(sel); };
     wire(f.kodeDpa); wire(f.kodeBelanja);
+    // kolom Rp: pemisah ribuan otomatis + dua digit desimal (,00)
+    const rpLive = (el) => { const raw = el.value.replace(/[^\d,]/g, ''); const k = raw.indexOf(','); const ip = (k < 0 ? raw : raw.slice(0, k)).replace(/^0+(?=\d)/, ''); const dec = k < 0 ? null : raw.slice(k + 1).replace(/,/g, '').slice(0, 2); el.value = ip.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (dec === null ? '' : ',' + dec); };
+    const rpBlur = (el) => { rpLive(el); if (!el.value) return; const k = el.value.indexOf(','); el.value = k < 0 ? el.value + ',00' : el.value + '0'.repeat(3 - (el.value.length - k)); };
+    for (const n of ['jumlah', 'nilaiSpjPajak', 'nilaiSp2d']) { f[n].addEventListener('input', () => rpLive(f[n])); f[n].addEventListener('blur', () => rpBlur(f[n])); if (f[n].value) rpBlur(f[n]); }
     f.kodeDpa.addEventListener('change', () => { f.kodeBelanja.innerHTML = rekOpts(f.kodeDpa.value, ''); kodeOnly(f.kodeBelanja); });
     if (!edit) f.kategori.addEventListener('change', () => { if (IBKU_MK[f.kategori.value]) f.mk.value = IBKU_MK[f.kategori.value]; else f.mk.value = 'M'; });
   }

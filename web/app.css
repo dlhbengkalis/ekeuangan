@@ -476,3 +476,6 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .ibku-form .field.c2 { grid-column: span 2; }
 .ibku-form .field.c6 { grid-column: span 6; }
 @media (max-width: 760px) { .ibku-form .field.c2, .ibku-form .field.c6 { grid-column: span 1; } }
+
+.ibku-form .field.c9 { grid-column: span 9; }
+@media (max-width: 760px) { .ibku-form .field.c9 { grid-column: 1 / -1; } }
