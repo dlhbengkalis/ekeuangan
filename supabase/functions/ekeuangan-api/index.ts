@@ -393,6 +393,18 @@ async function handle(req: Request): Promise<Response> {
 
   if (path === '/api/app' && m === 'GET') return json(req, await buildDoc());
 
+  // ----- RFK (Laporan Realisasi Fisik dan Keuangan) — hanya baca
+  if (path === '/api/rfk' && m === 'GET') {
+    const rows = await sql`select doc from ekeuangan.rfk_doc where id = 1`;
+    if (!rows.length) throw new HttpError(503, 'Data RFK belum dimuat.');
+    return json(req, rows[0].doc);
+  }
+  if (seg[1] === 'rfk' && seg[2] === 'sheet' && seg[3] && seg.length === 4 && m === 'GET') {
+    const rows = await sql`select name, data from ekeuangan.rfk_sheet where name = ${seg[3]}`;
+    if (!rows.length) throw new HttpError(404, 'Sheet tidak ditemukan.');
+    return json(req, rows[0].data);
+  }
+
   // ----- penganggaran / DPA
   if (seg[1] === 'penganggaran' && seg[2] === 'dpa') {
     requireRole(me, WRITE_ROLES);
