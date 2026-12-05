@@ -405,6 +405,49 @@ async function handle(req: Request): Promise<Response> {
     return json(req, rows[0].data);
   }
 
+  // ----- RFK tabel input (realisasi fisik & keuangan per sub kegiatan, kumulatif s.d. bulan)
+  if (seg[1] === 'rfk' && seg[2] === 'input') {
+    if (!seg[3] && m === 'GET') {
+      const rows = await sql`select bulan, count(*)::int as jumlah, max(diubah) as diubah
+        from ekeuangan.rfk_input group by bulan order by bulan`;
+      return json(req, { bulan: rows.map((r: Any) => ({ bulan: Number(r.bulan), jumlah: r.jumlah, diubah: r.diubah })) });
+    }
+    const bulan = Number(seg[3]);
+    if (!Number.isInteger(bulan) || bulan < 1 || bulan > 12) throw new HttpError(400, 'Bulan harus 1–12.');
+    if (seg.length === 4 && m === 'GET') {
+      const rows = await sql`select i.*, u.nama as oleh from ekeuangan.rfk_input i
+        left join ekeuangan.users u on u.id = i.diubah_oleh where i.bulan = ${bulan} order by i.sub_key`;
+      return json(req, {
+        bulan,
+        rows: rows.map((r: Any) => ({
+          key: r.sub_key, nama: r.nama, target: Number(r.target), fisik: Number(r.fisik),
+          keuangan: Number(r.keuangan), keterangan: r.keterangan, diubah: r.diubah, oleh: r.oleh,
+        })),
+      });
+    }
+    if (seg.length === 4 && m === 'PUT') {
+      requireRole(me, ['admin', 'bendahara', 'pptk']);
+      const b = await body();
+      const list = Array.isArray(b.rows) ? b.rows : [];
+      if (!list.length || list.length > 500) throw new HttpError(400, 'Data RFK kosong atau terlalu banyak.');
+      const pct = (v: unknown) => Math.min(100, Math.max(0, Number(v) || 0));
+      const clean = list.map((r: Any) => ({
+        key: str(r.key, 40), nama: str(r.nama, 300), target: pct(r.target), fisik: pct(r.fisik),
+        keuangan: Math.max(0, Number(r.keuangan) || 0), keterangan: str(r.keterangan, 300),
+      }));
+      for (const r of clean) if (!/^\d+\.\d+\.\d+$/.test(r.key)) throw new HttpError(400, `Kunci baris tidak valid: ${r.key}`);
+      await sql.begin(async (tx: Any) => {
+        for (const r of clean) {
+          await tx`insert into ekeuangan.rfk_input (bulan, sub_key, nama, target, fisik, keuangan, keterangan, diubah_oleh)
+            values (${bulan}, ${r.key}, ${r.nama}, ${r.target}, ${r.fisik}, ${r.keuangan}, ${r.keterangan}, ${me.id})
+            on conflict (bulan, sub_key) do update set nama = excluded.nama, target = excluded.target, fisik = excluded.fisik,
+              keuangan = excluded.keuangan, keterangan = excluded.keterangan, diubah_oleh = excluded.diubah_oleh, diubah = now()`;
+        }
+      });
+      return json(req, { ok: true, bulan, jumlah: clean.length });
+    }
+  }
+
   // ----- penganggaran / DPA
   if (seg[1] === 'penganggaran' && seg[2] === 'dpa') {
     requireRole(me, WRITE_ROLES);
