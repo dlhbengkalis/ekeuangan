@@ -883,9 +883,9 @@ async function handle(req: Request): Promise<Response> {
           }
         }
         if (klp.length) await tx`insert into ekeuangan.dpa_kelompok (id, tahun, sub_kode, rek_kode, nama, dibuat_oleh)
-          select x.id, ${ta}, x.sub_kode, x.rek_kode, x.nama, ${me.id} from jsonb_to_recordset(${JSON.stringify(klp)}::jsonb) as x(id text, sub_kode text, rek_kode text, nama text)`;
+          select x.id, ${ta}::int, x.sub_kode, x.rek_kode, x.nama, ${me.id}::bigint from jsonb_to_recordset(${JSON.stringify(klp)}::jsonb) as x(id text, sub_kode text, rek_kode text, nama text)`;
         if (rin.length) await tx`insert into ekeuangan.dpa_rincian (id, tahun, sub_kode, rek_kode, kelompok_id, uraian, spesifikasi, koefisien, satuan, harga_satuan, dibuat_oleh)
-          select x.id, ${ta}, x.sub_kode, x.rek_kode, x.kelompok_id, x.uraian, x.spesifikasi, x.koefisien, x.satuan, x.harga_satuan, ${me.id}
+          select x.id, ${ta}::int, x.sub_kode, x.rek_kode, x.kelompok_id, x.uraian, x.spesifikasi, x.koefisien, x.satuan, x.harga_satuan, ${me.id}::bigint
           from jsonb_to_recordset(${JSON.stringify(rin)}::jsonb) as x(id text, sub_kode text, rek_kode text, kelompok_id text, uraian text, spesifikasi text, koefisien numeric, satuan text, harga_satuan bigint)`;
       });
       return json(req, { ok: true, tahun: ta }, 201);
