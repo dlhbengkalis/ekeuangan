@@ -112,6 +112,23 @@ create table if not exists ekeuangan.rfk_input (
   primary key (bulan, sub_key)
 );
 
+-- RFK v2 (format Excel RFK APBD): master program/kegiatan/sub kegiatan/rekening (volume, satuan, pagu,
+-- pekerjaan, PA/KPA, PPTK) + realisasi bulanan per rekening (fisik = volume output, keuangan = Rp).
+create table if not exists ekeuangan.rfk_master (
+  id smallint primary key default 1 check (id = 1),
+  doc jsonb not null,
+  dimuat timestamptz not null default now()
+);
+create table if not exists ekeuangan.rfk_real (
+  rek_key text not null,
+  bulan smallint not null check (bulan between 1 and 12),
+  fisik numeric(18,4) not null default 0 check (fisik >= 0),
+  keuangan numeric(18,2) not null default 0 check (keuangan >= 0),
+  diubah timestamptz not null default now(),
+  diubah_oleh bigint references ekeuangan.users(id) on delete set null,
+  primary key (rek_key, bulan)
+);
+
 create table if not exists ekeuangan.settings (
   id smallint primary key default 1 check (id = 1),
   bku_next_no integer
