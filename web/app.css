@@ -498,3 +498,6 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .dash .bar-row { padding: 6px 0; }
 .dash .bidang-list { overflow: auto; max-height: calc(100vh - 400px); min-height: 80px; }
 @media (min-width: 981px) { .shell:has(.dash) { height: 100vh; min-height: 0; } .shell:has(.dash) .main { min-height: 0; overflow: hidden; } .content:has(.dash) { padding: 14px 24px 16px; gap: 14px; overflow: hidden; flex: 1; min-height: 0; } .dash { flex: 1; min-height: 0; } .dash > .card { overflow: auto; } }
+.dash .bar-row { grid-template-columns: minmax(0, 1fr) 90px 52px; gap: 12px; }
+.dash .bar-row .nm { white-space: normal; overflow: visible; text-overflow: clip; font-size: 13px; line-height: 1.25; }
+.dash .bidang-list { max-height: none; overflow: auto; flex: 1; min-height: 0; }
