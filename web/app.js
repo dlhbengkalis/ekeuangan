@@ -70,12 +70,15 @@
     target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     doc: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
     refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+    chevL: '<path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/>',
+    chevR: '<path d="M13 17l5-5-5-5M6 17l5-5-5-5"/>',
   };
   const ic = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[n] || ''}</svg>`;
 
   // ------------------------------------------------------------------ sesi & API
   const S = { session: null, app: null, rfk: null, rfkInput: {}, rfkInputList: null, users: null };
   try { S.session = JSON.parse(sessionStorage.getItem(SKEY) || 'null'); } catch { S.session = null; }
+  try { S.collapsed = localStorage.getItem('efinance.nav.collapsed') === '1'; } catch { S.collapsed = false; }
   const saveSession = (s) => { S.session = s; if (s) sessionStorage.setItem(SKEY, JSON.stringify(s)); else sessionStorage.removeItem(SKEY); };
 
   async function api(path, opts = {}) {
@@ -189,12 +192,12 @@
   function shell(active, title, subtitle, body, right = '') {
     const u = S.session?.user || {};
     const periode = S.app?.meta?.periode || '';
-    return `<div class="shell">
+    return `<div class="shell${S.collapsed ? ' collapsed' : ''}">
       <aside class="sidebar">
         <div class="brand"><img src="/logo-bengkalis.png" alt=""><div><b>e-finance</b><span>DLH Kab. Bengkalis</span></div></div>
-        <div class="menu-label">Menu</div>
+        <div class="menu-label"><span>Menu</span><button class="icon-btn collapse-btn" data-act="toggle-nav" title="${S.collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}">${ic(S.collapsed ? 'chevR' : 'chevL')}</button></div>
         <nav class="nav">${NAV.filter(([id]) => id !== 'pengguna' || isAdmin()).map(([id, label, icon]) =>
-          `<a href="#/${id}" class="${id === active ? 'active' : ''}">${ic(icon)}<span>${label}</span></a>`).join('')}</nav>
+          `<a href="#/${id}" class="${id === active ? 'active' : ''}" title="${label}">${ic(icon)}<span>${label}</span></a>`).join('')}</nav>
         <div class="side-foot">
           <div class="avatar">${esc(initials(u.nama))}</div>
           <div class="who"><b>${esc(u.nama || '')}</b><span>${esc(u.roleLabel || u.role || '')}</span></div>
@@ -707,6 +710,13 @@
     const act = a.dataset.act;
     const tr = a.closest('tr');
     try {
+      if (act === 'toggle-nav') {
+        S.collapsed = !S.collapsed;
+        try { localStorage.setItem('efinance.nav.collapsed', S.collapsed ? '1' : '0'); } catch { /* abaikan */ }
+        $('.shell')?.classList.toggle('collapsed', S.collapsed);
+        a.title = S.collapsed ? 'Lebarkan menu' : 'Ciutkan menu'; a.innerHTML = ic(S.collapsed ? 'chevR' : 'chevL');
+        return;
+      }
       if (act === 'logout') { try { await api('/api/auth/logout', { method: 'POST' }); } catch { /* abaikan */ } saveSession(null); resetData(); location.hash = '#/login'; return; }
       if (act === 'toggle') { const k = a.dataset.kode; S.dpaOpen.has(k) ? S.dpaOpen.delete(k) : S.dpaOpen.add(k); render(); return; }
       if (act === 'add-sub') return dpaAddSub();

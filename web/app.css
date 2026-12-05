@@ -247,3 +247,25 @@ table.rpt .ck { text-align: center; }
 }
 .ttd > div { white-space: pre-line; }
 #bku-table { table-layout: fixed; } #bku-table td { overflow-wrap: anywhere; }
+
+/* ---------- navigasi ciut (ikon saja) */
+.menu-label { display: flex; align-items: center; justify-content: space-between; }
+.collapse-btn { width: 28px; height: 28px; border-radius: 8px; }
+.collapse-btn svg { width: 16px; height: 16px; }
+.shell { transition: grid-template-columns .2s ease; }
+.shell.collapsed { grid-template-columns: 76px 1fr; }
+.shell.collapsed .brand { justify-content: center; padding: 12px 0; }
+.shell.collapsed .brand > div, .shell.collapsed .nav a span, .shell.collapsed .menu-label span, .shell.collapsed .side-foot .who { display: none; }
+.shell.collapsed .menu-label { justify-content: center; margin: 18px 0 6px; }
+.shell.collapsed .nav a { justify-content: center; padding: 11px 0; }
+.shell.collapsed .side-foot { flex-direction: column; padding: 10px 0; }
+
+/* ---------- angka dashboard satu baris */
+.big { white-space: nowrap; font-size: clamp(28px, 3vw, 44px); }
+.tile > div { min-width: 0; }
+.tile b { white-space: nowrap; font-size: clamp(13px, 1.1vw, 17px); }
+.legend { gap: 24px; }
+.legend b { white-space: nowrap; font-size: clamp(14px, 1.15vw, 19px); }
+.card-h { flex-wrap: wrap; }
+.mcard .val, .mcard .small { white-space: nowrap; }
+.tiles { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
