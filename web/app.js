@@ -67,6 +67,10 @@
     key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>',
     wallet: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',
     plane: '<path d="M10.5 13.5 3 11l1.5-2 8 1.5L18 5a2 2 0 0 1 3 3l-5.5 5.5 1.5 8-2 1.5-2.5-7.5L9 19l-1-1z"/>',
+    banknote: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+    bookopen: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    clipcheck: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+    car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
     coins: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
     target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     doc: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
@@ -165,11 +169,11 @@
   // ------------------------------------------------------------------ layout
   const NAV = [
     ['dashboard', 'Dashboard', 'home'],
-    ['dpa', 'DPA', 'dpa'],
-    ['bku', 'BKU', 'bku'],
-    ['sppd', 'Perjalanan Dinas', 'plane'],
+    ['dpa', 'DPA', 'banknote'],
+    ['bku', 'BKU', 'bookopen'],
+    ['sppd', 'Perjalanan Dinas', 'car'],
     ['rfk', 'RFK', 'rfk'],
-    ['laporan', 'Laporan BP/BPP', 'report'],
+    ['laporan', 'Laporan BP/BPP', 'clipcheck'],
     ['laporan-rfk', 'Laporan RFK', 'rfkrep'],
     ['pengguna', 'Pengguna', 'users'],
   ];
