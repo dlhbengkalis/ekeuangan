@@ -423,3 +423,7 @@ table.rinc .row-actions .icon-btn svg { width: 12px; height: 12px; }
 table.rinc .spek { font-size: 10px; margin-top: 2px; white-space: pre-wrap; }
 textarea.input { height: auto; padding: 10px 14px; resize: vertical; font-family: inherit; }
 table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
+
+#dpa-table th.num { text-align: right; }
+.btn.btn-xs { padding: 4px 10px; font-size: 12px; min-height: 0; height: 28px; gap: 4px; }
+.btn.btn-xs svg { width: 13px; height: 13px; }

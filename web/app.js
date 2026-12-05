@@ -331,7 +331,7 @@
     const rk = d.ringkasan;
     $('#app').innerHTML = shell('dpa', 'Dokumen Pelaksanaan Anggaran', `${esc(d.meta.jenisDokumen || '')}`, `
       <div class="toolbar"><div class="search">${ic('search')}<input class="input" id="dpa-q" placeholder="Cari kode atau sub kegiatan…" value="${esc(S.dpaQ || '')}"></div>
-        <div class="grow"></div>${canWrite() ? `<button class="btn primary" data-act="add-prog">${ic('plus')} Program</button>` : ''}</div>
+        <div class="grow"></div>${canWrite() ? `<button class="btn primary btn-xs" data-act="add-prog">${ic('plus')} Program</button>` : ''}</div>
       <div class="table-wrap"><table class="data" id="dpa-table"><thead><tr><th>Kode</th><th>Program / Sub Kegiatan / Rekening/Rincian Belanja</th><th class="num">Pagu (Rp)</th><th class="num">Realisasi SPJ (Rp)</th><th class="num">Sisa (Rp)</th><th class="num">%</th><th class="act-col"></th></tr></thead>
       <tbody>${rows.join('') || '<tr><td colspan="7" class="empty">Tidak ada data.</td></tr>'}</tbody>
       <tfoot><tr><td colspan="2">Jumlah</td><td class="num">${rp(rk.pagu)}</td><td class="num">${rp(rk.realSd)}</td><td class="num">${rp(rk.pagu - rk.realSd)}</td><td class="num">${pc(rk.persen)}</td><td></td></tr></tfoot></table></div>`);
