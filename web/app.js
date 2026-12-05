@@ -653,7 +653,7 @@
     const qi = $('#sppd-q');
     qi.addEventListener('input', () => { S.sppdQ = qi.value; clearTimeout(S.sppdT); S.sppdT = setTimeout(() => { render(); setTimeout(() => { const n = $('#sppd-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
   }
-  function sppdForm(x) {
+  function sppdForm(x, fromList) {
     const edit = !!x?.id; const v = (k, def = '') => esc(x?.[k] ?? def);
     const h = (k) => esc(x?.hotel?.[k] ?? ''); const t = (w, k) => esc(x?.tiket?.[w]?.[k] ?? '');
     const fld = (label, name, extra = '') => `<div class="field"><label>${label}</label><input class="input" name="${name}" ${extra}></div>`;
@@ -675,7 +675,7 @@
       ${fld('Nama yang menginap', 'h_menginap', `value="${h('menginap')}"`)}${fld('Nama hotel', 'h_nama', `value="${h('nama')}"`)}${fld('Alamat hotel', 'h_alamat', `value="${h('alamat')}"`)}${fld('Nomor kamar', 'h_kamar', `value="${h('kamar')}"`)}
       ${fld('Tanggal check in', 'h_checkin', `type="date" value="${h('checkin')}"`)}${fld('Tanggal check out', 'h_checkout', `type="date" value="${h('checkout')}"`)}${fld('Biaya hotel per malam (Rp)', 'h_perMalam', `inputmode="numeric" value="${h('perMalam')}"`)}
       ${flight('pergi', 'Tiket pesawat — Berangkat')}${flight('pulang', 'Tiket pesawat — Kembali')}</div>`;
-    const bg = modal(edit ? 'Edit SPPD' : 'Tambah SPPD', html, async (fd) => {
+    const bg = modal(edit || fromList ? 'Edit SPPD' : 'Tambah SPPD', html, async (fd) => {
       const g = (k) => String(fd.get(k) || '');
       const fl = (w) => Object.fromEntries(['asal', 'tujuan', 'harga', 'tanggal', 'maskapai', 'kode', 'kursi', 'booking', 'noTiket'].map((k) => [k, g(`${w}_${k}`)]));
       const body = { jenis: g('jenis'), noBku: g('noBku'), namaPegawai: g('namaPegawai'), keperluan: g('keperluan'), instansiTujuan: g('instansiTujuan'), kotaTujuan: g('kotaTujuan'),
