@@ -59,3 +59,13 @@ alter table ekeuangan.dpa_rincian add column if not exists kelompok_id text;
 alter table ekeuangan.dpa_kelompok enable row level security;
 revoke all on ekeuangan.dpa_kelompok from anon, authenticated;
 revoke all on all sequences in schema ekeuangan from anon, authenticated;
+
+-- Program yang ditambah/diubah/dihapus lewat menu DPA (dihapus = disembunyikan).
+create table if not exists ekeuangan.dpa_program (
+  kode text primary key,
+  nama text not null,
+  dihapus boolean not null default false,
+  diubah timestamptz not null default now()
+);
+alter table ekeuangan.dpa_program enable row level security;
+revoke all on ekeuangan.dpa_program from anon, authenticated;

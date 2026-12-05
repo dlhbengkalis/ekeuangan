@@ -288,6 +288,7 @@
   const fmtKoef = (v) => (Number(v) || 0).toLocaleString('id-ID', { maximumFractionDigits: 4 });
   const parseKoef = (v) => { const t = String(v || '').trim(); return Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/\./g, '')); };
   const kodeAct = (acts) => canWrite() ? `<span class="kode-act">${acts}</span>` : '';
+  const actCell = (acts) => `<td class="act-col">${canWrite() ? `<div class="kode-act">${acts}</div>` : ''}</td>`;
   const abtn = (title, act, icon, data) => `<button class="icon-btn" title="${title}" data-act="${act}" ${data}>${ic(icon)}</button>`;
   async function pageDpa() {
     const d = await loadApp();
@@ -297,19 +298,21 @@
     const rows = [];
     for (const p of d.programs) {
       const subs = d.subkegiatan.filter((s) => s.programKode === p.kode && (!q || (s.kode + s.nama).toLowerCase().includes(q)));
-      if (!subs.length) continue;
-      rows.push(`<tr class="lv-P"><td>${esc(p.kode)}</td><td>${esc(p.nama)}</td><td class="num">${rp(p.pagu)}</td><td class="num">${rp(p.sd)}</td><td class="num">${rp(p.pagu - p.sd)}</td><td class="num">${pc(p.persen)}</td></tr>`);
+      if (!subs.length && q) continue;
+      const pClosed = (S.dpaClosedProg || (S.dpaClosedProg = new Set())).has(p.kode);
+      rows.push(`<tr class="lv-P"><td><div class="kode-cell"><button class="arr" data-act="toggle-prog" data-prog="${esc(p.kode)}" title="${pClosed ? 'Buka' : 'Tutup'} sub kegiatan">${pClosed ? '▸' : '▾'}</button><span>${esc(p.kode)}</span></div></td><td>${esc(p.nama)}</td><td class="num">${rp(p.pagu)}</td><td class="num">${rp(p.sd)}</td><td class="num">${rp(p.pagu - p.sd)}</td><td class="num">${pc(p.persen)}</td>${actCell(abtn('Tambah sub kegiatan', 'add-sub', 'plus', `data-prog="${esc(p.kode)}"`) + abtn('Ubah program', 'edit-prog', 'edit', `data-prog="${esc(p.kode)}"`) + abtn('Hapus program', 'del-prog', 'trash', `data-prog="${esc(p.kode)}"`))}</tr>`);
+      if (pClosed && !q) continue;
       for (const s of subs) {
         const o = open.has(s.kode), ds = `data-kode="${esc(s.kode)}"`;
         rows.push(`<tr><td><div class="kode-cell"><button class="arr" data-act="toggle" ${ds} title="${o ? 'Tutup' : 'Buka'} rekening">${o ? '▾' : '▸'}</button><span>${esc(s.kode)}</span></div></td>
-          <td><div class="nama-cell"><span>${esc(s.nama)} ${s.manual ? '<span class="tag">manual</span>' : ''}</span>${kodeAct(abtn('Tambah rekening', 'add-rek', 'plus', ds) + abtn('Ubah sub kegiatan', 'edit-sub', 'edit', ds) + abtn('Hapus sub kegiatan', 'del-sub', 'trash', ds))}</div></td>
-          <td class="num">${rp(s.pagu)}</td><td class="num">${rp(s.realSpj)}</td><td class="num">${rp(s.pagu - s.realSpj)}</td><td class="num">${pc(s.persen)}</td></tr>`);
+          <td>${esc(s.nama)} ${s.manual ? '<span class="tag">manual</span>' : ''}</td>
+          <td class="num">${rp(s.pagu)}</td><td class="num">${rp(s.realSpj)}</td><td class="num">${rp(s.pagu - s.realSpj)}</td><td class="num">${pc(s.persen)}</td>${actCell(abtn('Tambah rekening', 'add-rek', 'plus', ds) + abtn('Ubah sub kegiatan', 'edit-sub', 'edit', ds) + abtn('Hapus sub kegiatan', 'del-sub', 'trash', ds))}</tr>`);
         if (!o) continue;
         for (const b of s.belanja) {
           const key = `${s.kode}|${b.kode}`, orek = openRek.has(key), dr = `data-kode="${esc(s.kode)}" data-rek="${esc(b.kode)}"`, rin = b.rincian || [];
           rows.push(`<tr class="rek"><td><div class="kode-cell" style="padding-left:22px"><button class="arr" data-act="toggle-rek" ${dr} title="${orek ? 'Tutup' : 'Buka'} rincian objek belanja">${orek ? '▾' : '▸'}</button><span class="muted">${esc(b.kode)}</span></div></td>
-            <td><div class="nama-cell"><span>${esc(b.nama)} ${b.manual ? '<span class="tag">manual</span>' : ''}${rin.length ? ` <span class="tag grey">${rin.length} rincian</span>` : ''}</span>${kodeAct(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', dr) + abtn('Ubah rekening', 'edit-rek', 'edit', dr) + abtn('Hapus rekening', 'del-rek', 'trash', dr))}</div></td>
-            <td class="num">${rp(b.pagu)}</td><td class="num">${rp(b.realSpj)}</td><td class="num">${rp(b.pagu - b.realSpj)}</td><td class="num">${pc(pct(b.realSpj, b.pagu))}</td></tr>`);
+            <td>${esc(b.nama)} ${b.manual ? '<span class="tag">manual</span>' : ''}${rin.length ? ` <span class="tag grey">${rin.length} rincian</span>` : ''}</td>
+            <td class="num">${rp(b.pagu)}</td><td class="num">${rp(b.realSpj)}</td><td class="num">${rp(b.pagu - b.realSpj)}</td><td class="num">${pc(pct(b.realSpj, b.pagu))}</td>${actCell(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', dr) + abtn('Ubah rekening', 'edit-rek', 'edit', dr) + abtn('Hapus rekening', 'del-rek', 'trash', dr))}</tr>`);
           if (!orek) continue;
           const tot = rin.reduce((t, x) => t + x.total, 0), sel = b.pagu - tot, klp = b.kelompok || [];
           const item = (x) => `<tr><td style="padding-left:18px">${esc(x.uraian)}${x.spesifikasi ? `<div class="muted spek">Spesifikasi: ${esc(x.spesifikasi)}</div>` : ''}</td><td class="num">${fmtKoef(x.koefisien)}</td><td>${esc(x.satuan)}</td><td class="num">${rp(x.hargaSatuan)}</td><td class="num">${rp(x.total)}</td>
@@ -318,7 +321,7 @@
               <td><div class="row-actions">${canWrite() ? abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', `${dr} data-klp="${esc(k.id)}"`) + abtn('Ubah rincian belanja', 'edit-klp', 'edit', `${dr} data-id="${esc(k.id)}"`) + abtn('Hapus rincian belanja', 'del-klp', 'trash', `${dr} data-id="${esc(k.id)}"`) : ''}</div></td></tr>`
               + (rin.filter((x) => x.kelompokId === k.id).map(item).join('') || '<tr><td colspan="6" class="empty">Belum ada rincian objek belanja.</td></tr>')).join('');
           const lepas = rin.filter((x) => !x.kelompokId || !klp.some((k) => k.id === x.kelompokId));
-          rows.push(`<tr class="rinc-row"><td></td><td colspan="5"><table class="rinc"><thead><tr><th>Rincian Belanja / Rincian Objek Belanja</th><th class="num">Koefisien</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Total (Rp)</th><th><div class="row-actions">${canWrite() ? abtn('Tambah rincian belanja', 'add-klp', 'plus', dr) : ''}</div></th></tr></thead><tbody>
+          rows.push(`<tr class="rinc-row"><td></td><td colspan="6"><table class="rinc"><thead><tr><th>Rincian Belanja / Rincian Objek Belanja</th><th class="num">Koefisien</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Total (Rp)</th><th><div class="row-actions">${canWrite() ? abtn('Tambah rincian belanja', 'add-klp', 'plus', dr) : ''}</div></th></tr></thead><tbody>
             ${grp}${lepas.length ? `${klp.length ? '<tr class="klp"><td colspan="6"><b>Tanpa rincian belanja</b></td></tr>' : ''}${lepas.map(item).join('')}` : ''}${!klp.length && !lepas.length ? '<tr><td colspan="6" class="empty">Belum ada rincian belanja.</td></tr>' : ''}
             </tbody>${rin.length ? `<tfoot><tr><td colspan="4">Jumlah rincian</td><td class="num">${rp(tot)}</td><td></td></tr>
               <tr><td colspan="4">Selisih terhadap pagu rekening (${rp(b.pagu)})</td><td class="num" style="color:${sel === 0 ? 'inherit' : 'var(--red)'}">${rp(sel)}</td><td></td></tr></tfoot>` : ''}</table></td></tr>`);
@@ -328,10 +331,10 @@
     const rk = d.ringkasan;
     $('#app').innerHTML = shell('dpa', 'Dokumen Pelaksanaan Anggaran', `${esc(d.meta.jenisDokumen || '')}`, `
       <div class="toolbar"><div class="search">${ic('search')}<input class="input" id="dpa-q" placeholder="Cari kode atau sub kegiatan…" value="${esc(S.dpaQ || '')}"></div>
-        <div class="grow"></div>${canWrite() ? `<button class="btn primary" data-act="add-sub">${ic('plus')} Sub Kegiatan</button>` : ''}</div>
-      <div class="table-wrap"><table class="data" id="dpa-table"><thead><tr><th>Kode</th><th>Program / Sub Kegiatan / Rekening/Rincian Belanja</th><th class="num">Pagu (Rp)</th><th class="num">Realisasi SPJ (Rp)</th><th class="num">Sisa (Rp)</th><th class="num">%</th></tr></thead>
-      <tbody>${rows.join('') || '<tr><td colspan="6" class="empty">Tidak ada data.</td></tr>'}</tbody>
-      <tfoot><tr><td colspan="2">Jumlah</td><td class="num">${rp(rk.pagu)}</td><td class="num">${rp(rk.realSd)}</td><td class="num">${rp(rk.pagu - rk.realSd)}</td><td class="num">${pc(rk.persen)}</td></tr></tfoot></table></div>`);
+        <div class="grow"></div>${canWrite() ? `<button class="btn primary" data-act="add-prog">${ic('plus')} Program</button>` : ''}</div>
+      <div class="table-wrap"><table class="data" id="dpa-table"><thead><tr><th>Kode</th><th>Program / Sub Kegiatan / Rekening/Rincian Belanja</th><th class="num">Pagu (Rp)</th><th class="num">Realisasi SPJ (Rp)</th><th class="num">Sisa (Rp)</th><th class="num">%</th><th class="act-col"></th></tr></thead>
+      <tbody>${rows.join('') || '<tr><td colspan="7" class="empty">Tidak ada data.</td></tr>'}</tbody>
+      <tfoot><tr><td colspan="2">Jumlah</td><td class="num">${rp(rk.pagu)}</td><td class="num">${rp(rk.realSd)}</td><td class="num">${rp(rk.pagu - rk.realSd)}</td><td class="num">${pc(rk.persen)}</td><td></td></tr></tfoot></table></div>`);
     const qi = $('#dpa-q');
     qi.addEventListener('input', () => { S.dpaQ = qi.value; clearTimeout(S.dpaT); S.dpaT = setTimeout(() => { render(); setTimeout(() => { const n = $('#dpa-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
   }
@@ -378,10 +381,20 @@
       <div class="field"><label>Kode rekening</label><input class="input" name="${prefix}kode" placeholder="5.1.02.01.001.00024" required></div>
       <div class="field"><label>Pagu (Rp)</label><input class="input num" name="${prefix}pagu" inputmode="numeric" required></div>
       <div class="field full"><label>Uraian rekening</label><input class="input" name="${prefix}nama" required></div></div>`;
-  function dpaAddSub() {
+  function dpaProgForm(p) {
+    modal(`${p ? 'Ubah' : 'Tambah'} Program`, `
+      <div class="field"><label>Kode program</label><input class="input" name="kode" placeholder="2.11.12" value="${esc(p?.kode || '')}" ${p ? 'disabled' : 'required'}></div>
+      <div class="field"><label>Nama program</label><input class="input" name="nama" value="${esc(p?.nama || '')}" required></div>`,
+      async (fd) => {
+        if (p) await api(`/api/penganggaran/program/${encodeURIComponent(p.kode)}`, { method: 'PUT', body: { nama: fd.get('nama') } });
+        else await api('/api/penganggaran/program', { method: 'POST', body: { kode: fd.get('kode'), nama: fd.get('nama') } });
+        await dpaDone(p ? 'Program diubah.' : 'Program ditambahkan.');
+      });
+  }
+  function dpaAddSub(progKode = '') {
     const d = S.app;
     modal('Tambah Sub Kegiatan', `
-      <div class="field"><label>Program</label><select class="input" name="programKode">${d.programs.map((p) => `<option value="${esc(p.kode)}">${esc(p.kode)} — ${esc(p.nama)}</option>`).join('')}</select></div>
+      <div class="field"><label>Program</label><select class="input" name="programKode">${d.programs.map((p) => `<option value="${esc(p.kode)}" ${p.kode === progKode ? 'selected' : ''}>${esc(p.kode)} — ${esc(p.nama)}</option>`).join('')}</select></div>
       <div class="field"><label>Kode sub kegiatan</label><input class="input" name="kode" placeholder="2.11.03.2.01.0005" required></div>
       <div class="field"><label>Nama sub kegiatan</label><input class="input" name="nama" required></div>
       <div class="form-grid"><div class="field"><label>Bidang</label><input class="input" name="bidang" list="dl-bidang" required></div>
@@ -1037,8 +1050,12 @@
       }
       if (act === 'logout') { try { await api('/api/auth/logout', { method: 'POST' }); } catch { /* abaikan */ } saveSession(null); resetData(); location.hash = '#/login'; return; }
       if (act === 'toggle') { const k = a.dataset.kode; S.dpaOpen.has(k) ? S.dpaOpen.delete(k) : S.dpaOpen.add(k); render(); return; }
+      if (act === 'toggle-prog') { const k = a.dataset.prog; S.dpaClosedProg.has(k) ? S.dpaClosedProg.delete(k) : S.dpaClosedProg.add(k); render(); return; }
       if (act === 'toggle-rek') { const k = `${a.dataset.kode}|${a.dataset.rek}`; S.dpaOpenRek.has(k) ? S.dpaOpenRek.delete(k) : S.dpaOpenRek.add(k); render(); return; }
-      if (act === 'add-sub') return dpaAddSub();
+      if (act === 'add-sub') return dpaAddSub(a.dataset.prog || '');
+      if (act === 'add-prog') return dpaProgForm(null);
+      if (act === 'edit-prog') return dpaProgForm(S.app.programs.find((x) => x.kode === a.dataset.prog));
+      if (act === 'del-prog') { if (!confirm(`Hapus program ${a.dataset.prog}? (hanya bisa jika tidak memiliki sub kegiatan)`)) return; await api(`/api/penganggaran/program/${encodeURIComponent(a.dataset.prog)}`, { method: 'DELETE' }); return dpaDone('Program dihapus.'); }
       if (act === 'add-rek') {
         const kode = a.dataset.kode;
         return modal(`Tambah Rekening — ${kode}`, rekFields(), async (fd) => {

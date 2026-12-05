@@ -40,6 +40,8 @@ export interface ManualState {
   ibku?: { lines: IbkuLine[]; opts?: IbkuOpts } | null;
   /** Perubahan DPA (nama/pagu/hapus) atas sub kegiatan & rekening dokumen dasar. rek: kunci "sub|rek". */
   overrides?: { sub: Record<string, { nama?: string | null; hapus?: boolean }>; rek: Record<string, { nama?: string | null; pagu?: number | null; hapus?: boolean }> };
+  /** Program yang ditambah/diubah/dihapus lewat menu DPA (kode -> nama/hapus). */
+  programs?: Record<string, { nama?: string | null; hapus?: boolean }>;
   /** Rincian objek belanja per rekening: koefisien × harga satuan = total. */
   kelompok?: { id: string; subKode: string; rekKode: string; nama: string }[];
   rincian?: { id: string; kelompokId?: string | null; subKode: string; rekKode: string; uraian: string; spesifikasi?: string; koefisien: number; satuan: string; hargaSatuan: number }[];
@@ -217,6 +219,15 @@ export function compose(base: Any, manual: ManualState): Any {
   const progNames = new Map<string, string>((base.programs || []).map((p: Any) => [p.kode, p.nama]));
   doc.programs = [...group((s) => s.programKode)].map(([kode, subs]) => ({ kode, nama: progNames.get(kode) || kode, ...totals(subs) }))
     .sort((a, b) => a.kode.localeCompare(b.kode, 'en', { numeric: true }));
+
+  // program hasil ubah/tambah/hapus di menu DPA (program tanpa sub kegiatan tetap tampil)
+  for (const [kode, o] of Object.entries(manual.programs || {})) {
+    const idx = doc.programs.findIndex((p: Any) => p.kode === kode);
+    if (o.hapus) { if (idx >= 0 && !doc.programs[idx].jumlahSub) doc.programs.splice(idx, 1); continue; }
+    if (idx >= 0) { if (o.nama) doc.programs[idx].nama = o.nama; }
+    else doc.programs.push({ kode, nama: o.nama || kode, ...totals([]) });
+  }
+  doc.programs.sort((a: Any, b: Any) => a.kode.localeCompare(b.kode, 'en', { numeric: true }));
 
   doc.bidang = [...group((s) => s.bidang)].map(([nama, subs]) => ({ nama, ...totals(subs) }))
     .sort((a, b) => b.pagu - a.pagu);
@@ -586,7 +597,7 @@ const requireRole = (u: Any, roles: string[]) => {
 
 // ---------------------------------------------------------------- dokumen
 async function loadManual(): Promise<ManualState> {
-  const [subs, reks, bkuM, bkuD, bkuE, st, ovr, rinc, klp] = await Promise.all([
+  const [subs, reks, bkuM, bkuD, bkuE, st, ovr, rinc, klp, prg] = await Promise.all([
     sql`select * from ekeuangan.dpa_sub order by kode`,
     sql`select * from ekeuangan.dpa_rek order by sub_kode, urut`,
     sql`select * from ekeuangan.bku_manual order by urut`,
@@ -596,7 +607,10 @@ async function loadManual(): Promise<ManualState> {
     sql`select * from ekeuangan.dpa_override`.catch(() => [] as Any[]),
     sql`select * from ekeuangan.dpa_rincian order by urut`.catch(() => [] as Any[]),
     sql`select * from ekeuangan.dpa_kelompok order by urut`.catch(() => [] as Any[]),
+    sql`select * from ekeuangan.dpa_program`.catch(() => [] as Any[]),
   ]);
+  const programs: Record<string, { nama?: string | null; hapus?: boolean }> = {};
+  for (const g of prg as Any[]) programs[g.kode] = { nama: g.nama, hapus: g.dihapus };
   const overrides: NonNullable<ManualState['overrides']> = { sub: {}, rek: {} };
   for (const o of ovr as Any[]) {
     if (o.rek_kode === '') overrides.sub[o.sub_kode] = { nama: o.nama, hapus: o.dihapus };
@@ -623,6 +637,7 @@ async function loadManual(): Promise<ManualState> {
     })),
     bkuNextNo: st[0]?.bku_next_no ?? null,
     overrides,
+    programs,
     kelompok: (klp as Any[]).map((k) => ({ id: k.id, subKode: k.sub_kode, rekKode: k.rek_kode, nama: k.nama })),
     rincian: (rinc as Any[]).map((r) => ({ id: r.id, kelompokId: r.kelompok_id || null, subKode: r.sub_kode, rekKode: r.rek_kode, uraian: r.uraian, spesifikasi: r.spesifikasi || '', koefisien: Number(r.koefisien), satuan: r.satuan, hargaSatuan: Number(r.harga_satuan) })),
   };
@@ -809,6 +824,41 @@ async function handle(req: Request): Promise<Response> {
     }
   }
 
+  // ----- penganggaran / program (tambah, ubah, hapus)
+  if (seg[1] === 'penganggaran' && seg[2] === 'program') {
+    requireRole(me, WRITE_ROLES);
+    const doc = compose(await loadBase(), await loadManual());
+    const pk = seg[3];
+    if (!pk && m === 'POST') {
+      const b = await body();
+      const k = str(b.kode, 20), nama = str(b.nama, 300);
+      if (!/^\d+(\.\d+)+$/.test(k)) throw new HttpError(400, 'Format kode program tidak valid.');
+      if (!nama) throw new HttpError(400, 'Nama program wajib diisi.');
+      if (doc.programs.some((p: Any) => p.kode === k)) throw new HttpError(409, `Program ${k} sudah ada.`);
+      await sql`insert into ekeuangan.dpa_program (kode, nama, dihapus) values (${k}, ${nama}, false)
+        on conflict (kode) do update set nama = excluded.nama, dihapus = false, diubah = now()`;
+      return json(req, { ok: true, kode: k }, 201);
+    }
+    if (pk && seg.length === 4 && m === 'PUT') {
+      const b = await body();
+      const nama = str(b.nama, 300);
+      if (!nama) throw new HttpError(400, 'Nama program wajib diisi.');
+      if (!doc.programs.some((p: Any) => p.kode === pk)) throw new HttpError(404, 'Program tidak ditemukan.');
+      await sql`insert into ekeuangan.dpa_program (kode, nama, dihapus) values (${pk}, ${nama}, false)
+        on conflict (kode) do update set nama = excluded.nama, dihapus = false, diubah = now()`;
+      return json(req, { ok: true });
+    }
+    if (pk && seg.length === 4 && m === 'DELETE') {
+      const pr = doc.programs.find((p: Any) => p.kode === pk);
+      if (!pr) throw new HttpError(404, 'Program tidak ditemukan.');
+      if (pr.jumlahSub > 0) throw new HttpError(409, 'Program masih memiliki sub kegiatan; hapus sub kegiatannya terlebih dahulu.');
+      await sql`insert into ekeuangan.dpa_program (kode, nama, dihapus) values (${pk}, ${pr.nama}, true)
+        on conflict (kode) do update set dihapus = true, diubah = now()`;
+      return json(req, { ok: true });
+    }
+    throw new HttpError(404, 'Tidak ditemukan.');
+  }
+
   // ----- penganggaran / DPA
   if (seg[1] === 'penganggaran' && seg[2] === 'dpa') {
     requireRole(me, WRITE_ROLES);
@@ -822,7 +872,10 @@ async function handle(req: Request): Promise<Response> {
       const bidang = str(b.bidang, 200), pptk = str(b.pptk, 200);
       if (!/^\d+(\.\d+)+$/.test(k)) throw new HttpError(400, 'Format kode sub kegiatan tidak valid.');
       if (!nama || !prog || !bidang || !pptk) throw new HttpError(400, 'Nama, program, bidang, dan PPTK wajib diisi.');
-      if (!base.programs.some((p: Any) => p.kode === prog)) throw new HttpError(400, 'Program tidak dikenal.');
+      if (!base.programs.some((p: Any) => p.kode === prog)) {
+        const mp = await sql`select 1 from ekeuangan.dpa_program where kode = ${prog} and not dihapus`.catch(() => [] as Any[]);
+        if (!mp.length) throw new HttpError(400, 'Program tidak dikenal.');
+      }
       const reks = Array.isArray(b.rekening) ? b.rekening : [];
       if (!reks.length) throw new HttpError(400, 'Minimal satu rekening belanja.');
       const clean = reks.map((r: Any) => ({ kode: str(r.kode, 40), nama: str(r.nama, 300), pagu: int(r.pagu) }));
