@@ -664,15 +664,16 @@
       ${fld('Tanggal', `${w}_tanggal`, `type="date" value="${t(w, 'tanggal')}"`, 3)}${fld('Asal Keberangkatan', `${w}_asal`, `value="${t(w, 'asal')}"`, 3)}${fld('Tujuan Keberangkatan', `${w}_tujuan`, `value="${t(w, 'tujuan')}"`, 3)}${fld('Harga Tiket (Rp)', `${w}_harga`, `value="${rpv(x?.tiket?.[w]?.harga)}"`, 3, true)}
       ${fld('No. Tiket', `${w}_noTiket`, `value="${t(w, 'noTiket')}"`, 3)}${fld('Kode Booking', `${w}_booking`, `value="${t(w, 'booking')}"`, 2)}${fld('Nomor Kursi', `${w}_kursi`, `value="${t(w, 'kursi')}"`, 2)}${fld('Maskapai', `${w}_maskapai`, `value="${t(w, 'maskapai')}"`, 2)}${fld('Kode Penerbangan', `${w}_kode`, `value="${t(w, 'kode')}"`, 3)}`;
     const html = `<div class="grid2 sppd-form">
-      <input type="hidden" name="jenis" value="${esc(x?.jenis || 'dalam')}"><input type="hidden" name="uangHarian" value="${esc(x?.uangHarian || 0)}"><input type="hidden" name="h_menginap" value="${h('menginap')}">
-      ${fld('No. BKU', 'noBku', `value="${v('noBku')}"`)}${fld('Tgl. BKU', 'tglBku', `value="${esc(x?.tglBku ? fmtTgl(x.tglBku) : '')}" readonly`)}${fld('No. SPT', 'sptNo', `value="${v('sptNo')}"`)}${fld('Tgl. SPT', 'sptTgl', `type="date" value="${v('sptTgl')}"`)}
+      <input type="hidden" name="h_menginap" value="${h('menginap')}">
+      ${fld('No. BKU', 'noBku', `value="${v('noBku')}"`, 3)}${fld('Tgl. BKU', 'tglBku', `value="${esc(x?.tglBku ? fmtTgl(x.tglBku) : '')}" readonly`, 2)}${fld('No. SPT', 'sptNo', `value="${v('sptNo')}"`, 3)}${fld('Tgl. SPT', 'sptTgl', `type="date" value="${v('sptTgl')}"`, 2)}
+      <div class="field" style="grid-column:span 2"><label>Jenis</label><select class="input" name="jenis"><option value="dalam" ${x?.jenis !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${x?.jenis === 'luar' ? 'selected' : ''}>Luar daerah</option></select></div>
       ${sec('SPPD')}
       ${fld('No. SPPD', 'sppdNo', `value="${v('sppdNo')}"`, 3)}${fld('Nama Pegawai', 'namaPegawai', `value="${v('namaPegawai')}" required`, 3)}${fld('Tujuan', 'kotaTujuan', `value="${v('kotaTujuan')}"`, 2)}${fld('Tgl. Berangkat', 'berangkat', `type="date" value="${v('berangkat')}"`, 2)}${fld('Tgl. Kembali', 'kembali', `type="date" value="${v('kembali')}"`, 2)}
       ${fld('Maksud / Keperluan', 'keperluan', `value="${v('keperluan')}"`, 7)}${fld('Lembaga / Instansi (Visum)', 'instansiTujuan', `value="${v('instansiTujuan')}"`, 5)}
       <div class="field" style="grid-column:10 / span 3"><label>Nilai Kwitansi (Rp) — total seluruh biaya</label><input class="input" id="sp-total" readonly style="text-align:right;font-weight:700"></div>
       ${sec('Transportasi')}
       ${money('Darat (Rp)', 'transportDarat', x?.transportDarat)}${money('Laut (Rp)', 'transportLaut', x?.transportLaut)}${money('Taksi (Rp)', 'transportTaksi', x?.transportTaksi)}
-      ${money('Representasi (Rp)', 'representasi', x?.representasi)}${money('Kontribusi (Rp)', 'kontribusi', x?.kontribusi)}
+      ${money('Uang Harian (Rp)', 'uangHarian', x?.uangHarian)}${money('Representasi (Rp)', 'representasi', x?.representasi)}${money('Kontribusi (Rp)', 'kontribusi', x?.kontribusi)}
       ${sec('Hotel')}
       ${fld('Nomor Kamar', 'h_kamar', `value="${h('kamar')}"`, 4)}${fld('Nama Hotel', 'h_nama', `value="${h('nama')}"`, 4)}${fld('Alamat Hotel', 'h_alamat', `value="${h('alamat')}"`, 4)}
       ${fld('Check In', 'h_checkin', `type="date" value="${h('checkin')}"`, 3)}${fld('Check Out', 'h_checkout', `type="date" value="${h('checkout')}"`, 3)}${fld('Biaya Hotel per Malam (Rp)', 'h_perMalam', `value="${rpv(x?.hotel?.perMalam)}"`, 3, true)}
