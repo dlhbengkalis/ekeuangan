@@ -676,7 +676,7 @@
         ${stk(esc(x.tujuan), esc(x.m?.instansiTujuan || ''))}
         <td class="stk"><span class="clip" style="max-width:380px">${esc(x.maksud) || '<i class="muted">—</i>'}</span></td>
         ${stk(waktu(x.m), lama(x.m))}
-        <td><div class="row-actions"><button class="icon-btn" title="Cetak SPT" data-act="sp-print-spt">${ic('print')}<b class="sp-lbl">SPT</b></button><button class="icon-btn" title="Cetak SPPD" data-act="sp-print-sppd">${ic('print')}<b class="sp-lbl">SPPD</b></button>${W ? `<button class="icon-btn" title="Ubah / lengkapi data" data-act="sppd-edit">${ic('edit')}</button>` : ''}</div></td></tr>`).join('');
+        <td><div class="row-actions"><button class="icon-btn" title="Pratinjau SPT" data-act="sp-print-spt">${ic('eye')}<b class="sp-lbl">SPT</b></button><button class="icon-btn" title="Pratinjau SPPD" data-act="sp-print-sppd">${ic('eye')}<b class="sp-lbl">SPPD</b></button>${W ? `<button class="icon-btn" title="Ubah / lengkapi data" data-act="sppd-edit">${ic('edit')}</button>` : ''}</div></td></tr>`).join('');
       content = `<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama · Jabatan</span></th><th>Tujuan<br><span class="muted">Kota · Instansi</span></th><th>Maksud / Keperluan</th><th>Waktu Pelaksanaan<br><span class="muted">Tanggal · Lama</span></th><th></th></tr></thead>
         <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada data pada periode ini.</td></tr>'}</tbody></table></div>`;
     } else if (tab === 'sppd') {
@@ -725,25 +725,18 @@
     qi.addEventListener('input', () => { S.sppdQ = qi.value; clearTimeout(S.sppdT); S.sppdT = setTimeout(() => { spKeep(); render(); setTimeout(() => { const n = $('#sppd-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
   }
   const spDone = (msg) => { toast(msg); spDirty(); render(); };
-  // ---- cetak SPT & SPPD (jendela baru, siap cetak A4)
+  // ---- pratinjau SPT & SPPD (halaman pratinjau seperti Laporan BP/BPP)
   const TGL_PJG = (d) => { if (!d) return '……………'; const [y, m, dd] = String(d).slice(0, 10).split('-'); return `${Number(dd)} ${BULAN[Number(m) - 1]} ${y}`; };
-  async function spPrint(kind, it) {
-    const w = window.open('', '_blank');
-    if (!w) return toast('Pop-up diblokir browser. Izinkan pop-up untuk mencetak.', true);
-    w.document.write('<p style="font-family:sans-serif">Menyiapkan dokumen…</p>');
-    let kp = {};
-    try { kp = (await loadRfk2()).master.kepala || {}; } catch { /* abaikan */ }
+  function spDocHtml(kind, it, kp) {
     const m = it.m || {};
     const pg = (S.spm?.pegawai || []).find((p) => p.nama.toLowerCase() === String(it.nama).toLowerCase()) || {};
     const hari = m.berangkat && m.kembali ? dayDiff(m.berangkat, m.kembali) + 1 : 0;
-    const tglCetak = TGL_PJG(m.sptTgl || it.sptTgl || new Date().toISOString().slice(0, 10));
-    const kop = `<div class="kop"><b>PEMERINTAH KABUPATEN BENGKALIS</b><br><b class="b2">DINAS LINGKUNGAN HIDUP</b></div>`;
-    const ttd = `<div class="ttd">Bengkalis, ${esc(TGL_PJG(m.sptTgl || it.sptTgl))}<br>${esc(kp.jabatan1 || 'KEPALA DINAS LINGKUNGAN HIDUP')}<br>${esc(kp.jabatan2 || 'KABUPATEN BENGKALIS')}<div class="sp"></div><b><u>${esc(kp.nama || '………………………')}</u></b><br>${esc(kp.pangkat || '')}<br>NIP. ${esc(kp.nip || '………………')}</div>`;
+    const kop = `<div class="kop"><img src="/logo-bengkalis.png" alt=""><div><div class="l1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="l2">DINAS LINGKUNGAN HIDUP</div></div><div style="width:58px"></div></div>`;
+    const ttd = `<div class="sp-ttd">Bengkalis, ${esc(TGL_PJG(m.sptTgl || it.sptTgl))}<br>${esc(kp.jabatan1 || 'KEPALA DINAS LINGKUNGAN HIDUP')}<br>${esc(kp.jabatan2 || 'KABUPATEN BENGKALIS')}<div class="sp"></div><b><u>${esc(kp.nama || '………………………')}</u></b><br>${esc(kp.pangkat || '')}<br>NIP. ${esc(kp.nip || '………………')}</div>`;
     const keperluan = esc(m.keperluan || it.maksud || '');
     const tujuan = esc([m.kotaTujuan || it.tujuan, m.instansiTujuan].filter(Boolean).join(' — '));
-    let body = '';
     if (kind === 'spt') {
-      body = `${kop}<h2>SURAT PERINTAH TUGAS</h2><p class="c">Nomor : ${esc(it.sptNo || '……………………')}</p>
+      return `${kop}<h2>SURAT PERINTAH TUGAS</h2><p class="c">Nomor : ${esc(it.sptNo || '……………………')}</p>
         <table class="t0"><tr><td style="width:90px">Dasar</td><td style="width:14px">:</td><td>Perjalanan dinas sebagaimana tercatat pada BKU Nomor ${esc(it.noBku || '……')}${it.tglBku ? ' tanggal ' + esc(TGL_PJG(it.tglBku)) : ''}.</td></tr></table>
         <p class="c"><b>MEMERINTAHKAN :</b></p>
         <table class="t0"><tr><td style="width:90px">Kepada</td><td style="width:14px">:</td><td><b>${esc(it.nama)}</b></td></tr>
@@ -751,39 +744,46 @@
         <tr><td>Untuk</td><td>:</td><td>${keperluan || '……………………'}${tujuan ? `<br>Tujuan: ${tujuan}` : ''}</td></tr>
         <tr><td>Waktu</td><td>:</td><td>${m.berangkat ? `${esc(TGL_PJG(m.berangkat))}${m.kembali ? ' s.d. ' + esc(TGL_PJG(m.kembali)) : ''} (${hari} hari)` : '……………………'}</td></tr></table>
         <p class="j">Demikian Surat Perintah Tugas ini dibuat untuk dilaksanakan dengan penuh tanggung jawab dan melaporkan hasilnya kepada pemberi tugas.</p>${ttd}`;
-    } else {
-      const row = (n, a, b) => `<tr><td class="n">${n}</td><td>${a}</td><td>${b}</td></tr>`;
-      body = `${kop}<h2 style="margin-bottom:2px">SURAT PERJALANAN DINAS (SPPD)</h2><p class="c">Nomor : ${esc(it.sppdNo || '……………………')}</p>
-        <table class="tb">
-        ${row(1, 'Pengguna Anggaran / Kuasa Pengguna Anggaran', esc(kp.jabatan1 || 'Kepala Dinas Lingkungan Hidup Kabupaten Bengkalis'))}
-        ${row(2, 'Nama / NIP Pegawai yang melaksanakan perjalanan dinas', `<b>${esc(it.nama)}</b>${pg.nip ? '<br>NIP. ' + esc(pg.nip) : ''}`)}
-        ${row(3, 'a. Pangkat dan golongan<br>b. Jabatan / instansi', `${esc([pg.pangkat, pg.golongan].filter(Boolean).join(' / ')) || '……'}<br>${esc(pg.jabatan || '……')}`)}
-        ${row(4, 'Maksud perjalanan dinas', keperluan || '……')}
-        ${row(5, 'Alat angkut yang dipergunakan', m.tiket?.pergi?.maskapai ? 'Pesawat udara' : (m.transportLaut ? 'Kapal laut' : 'Kendaraan darat / dinas'))}
-        ${row(6, 'a. Tempat berangkat<br>b. Tempat tujuan', `Bengkalis<br>${esc(m.kotaTujuan || it.tujuan || '……')}`)}
-        ${row(7, 'a. Lamanya perjalanan dinas<br>b. Tanggal berangkat<br>c. Tanggal harus kembali', `${hari ? hari + ' (' + hari + ') hari' : '……'}<br>${esc(TGL_PJG(m.berangkat))}<br>${esc(TGL_PJG(m.kembali))}`)}
-        ${row(8, 'Pengikut', '—')}
-        ${row(9, 'Pembebanan anggaran<br>a. Instansi<br>b. Akun', `<br>Dinas Lingkungan Hidup Kabupaten Bengkalis<br>${esc(it.bku?.kodeBelanja || '……')}`)}
-        ${row(10, 'Keterangan lain-lain', `Nomor SPT: ${esc(it.sptNo || '……')}${it.noBku ? '<br>BKU: ' + esc(it.noBku) : ''}`)}
-        </table>${ttd}`;
     }
-    w.document.open();
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${kind === 'spt' ? 'SPT' : 'SPPD'} — ${esc(it.nama)}</title><style>
-      @page{size:A4;margin:20mm 20mm 18mm}body{font:12pt/1.45 "Times New Roman",serif;color:#000}
-      .kop{text-align:center;border-bottom:3px double #000;padding-bottom:6px;margin-bottom:14px;font-size:14pt}.kop .b2{font-size:16pt}
-      h2{text-align:center;font-size:13pt;text-decoration:underline;margin:10px 0 2px}.c{text-align:center;margin:2px 0 12px}.j{text-align:justify;margin:14px 0}
-      table{width:100%;border-collapse:collapse}.t0 td{vertical-align:top;padding:3px 2px}.tb td{border:1px solid #000;padding:5px 8px;vertical-align:top}.tb td.n{width:28px;text-align:center}
-      .ttd{margin:26px 0 0 52%;text-align:left;line-height:1.4}.ttd .sp{height:62px}
-      </style></head><body>${body}<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
-    w.document.close();
+    const row = (n, a, b) => `<tr><td class="n">${n}</td><td>${a}</td><td>${b}</td></tr>`;
+    return `${kop}<h2 style="margin-bottom:2px">SURAT PERJALANAN DINAS (SPPD)</h2><p class="c">Nomor : ${esc(it.sppdNo || '……………………')}</p>
+      <table class="tb">
+      ${row(1, 'Pengguna Anggaran / Kuasa Pengguna Anggaran', esc(kp.jabatan1 || 'Kepala Dinas Lingkungan Hidup Kabupaten Bengkalis'))}
+      ${row(2, 'Nama / NIP Pegawai yang melaksanakan perjalanan dinas', `<b>${esc(it.nama)}</b>${pg.nip ? '<br>NIP. ' + esc(pg.nip) : ''}`)}
+      ${row(3, 'a. Pangkat dan golongan<br>b. Jabatan / instansi', `${esc([pg.pangkat, pg.golongan].filter(Boolean).join(' / ')) || '……'}<br>${esc(pg.jabatan || '……')}`)}
+      ${row(4, 'Maksud perjalanan dinas', keperluan || '……')}
+      ${row(5, 'Alat angkut yang dipergunakan', m.tiket?.pergi?.maskapai ? 'Pesawat udara' : (m.transportLaut ? 'Kapal laut' : 'Kendaraan darat / dinas'))}
+      ${row(6, 'a. Tempat berangkat<br>b. Tempat tujuan', `Bengkalis<br>${esc(m.kotaTujuan || it.tujuan || '……')}`)}
+      ${row(7, 'a. Lamanya perjalanan dinas<br>b. Tanggal berangkat<br>c. Tanggal harus kembali', `${hari ? hari + ' (' + hari + ') hari' : '……'}<br>${esc(TGL_PJG(m.berangkat))}<br>${esc(TGL_PJG(m.kembali))}`)}
+      ${row(8, 'Pengikut', '—')}
+      ${row(9, 'Pembebanan anggaran<br>a. Instansi<br>b. Akun', `<br>Dinas Lingkungan Hidup Kabupaten Bengkalis<br>${esc(it.bku?.kodeBelanja || '……')}`)}
+      ${row(10, 'Keterangan lain-lain', `Nomor SPT: ${esc(it.sptNo || '……')}${it.noBku ? '<br>BKU: ' + esc(it.noBku) : ''}`)}
+      </table>${ttd}`;
+  }
+  async function pageCetakSppd(kind, params) {
+    const it = S.sppdPrint;
+    if (!it || !['spt', 'sppd'].includes(kind)) { location.hash = '#/sppd'; return; }
+    await loadSpm();
+    let kp = {};
+    try { kp = (await loadRfk2()).master.kepala || {}; } catch { /* abaikan */ }
+    const paper = params.get('kertas') || 'A4';
+    const judul = `${kind === 'spt' ? 'Surat Perintah Tugas (SPT)' : 'Surat Perjalanan Dinas (SPPD)'} — ${it.nama}`;
+    document.title = `${judul} · e-keuangan`;
+    $('#app').innerHTML = `<div class="print-page">
+      <div class="print-bar"><a class="btn" href="#/sppd">${ic('back')} Kembali</a><b>${esc(judul)}</b><div class="grow"></div>
+        <label class="small muted">Kertas</label><select class="input" id="pp-paper" style="width:90px;height:36px"><option ${paper === 'A4' ? 'selected' : ''}>A4</option><option ${paper === 'F4' ? 'selected' : ''}>F4</option></select>
+        <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button></div>
+      <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} portrait; margin: 15mm 20mm; }</style>
+      <div class="paper portrait ${paper} sp-doc">${spDocHtml(kind, it, kp)}</div></div>`;
+    $('#pp-paper').addEventListener('change', (e) => { location.hash = `#/cetak-sppd/${kind}?kertas=${e.target.value}`; });
   }
   async function sppdAct(act, a, tr) {
     const it = tr?.dataset.idx !== undefined ? S.sppdItems?.[Number(tr.dataset.idx)] : null;
     const base = '/api/penatausahaan';
     if (act === 'sp-tab') { S.sppdTab = a.dataset.tab; S.sppdQ = ''; spKeep(); return render(); }
     if (act === 'sp-kind') { S.spmKind = a.dataset.kind; S.sppdQ = ''; spKeep(); return render(); }
-    if (act === 'sp-print-spt' && it) return spPrint('spt', it);
-    if (act === 'sp-print-sppd' && it) return spPrint('sppd', it);
+    if (act === 'sp-print-spt' && it) { S.sppdPrint = it; location.hash = '#/cetak-sppd/spt'; return; }
+    if (act === 'sp-print-sppd' && it) { S.sppdPrint = it; location.hash = '#/cetak-sppd/sppd'; return; }
     if (act === 'sp-m-add' || act === 'sp-m-edit') return spMasterForm(S.spmKind || 'pegawai', act === 'sp-m-edit' ? (S.spm[S.spmKind || 'pegawai'] || []).find((r) => String(r.id) === tr.dataset.mid) : null);
     if (act === 'sp-m-del') { if (!confirm('Hapus data master ini?')) return; await api(`${base}/sppd-master/${S.spmKind || 'pegawai'}/${encodeURIComponent(tr.dataset.mid)}`, { method: 'DELETE' }); return spDone('Data dihapus.'); }
   }
@@ -1428,7 +1428,7 @@
     const [page, arg] = path.split('/');
     if (!S.session?.token) { if (page !== 'login') { location.hash = '#/login'; return; } return pageLogin(); }
     if (page === 'login') { location.hash = '#/dashboard'; return; }
-    if (page !== 'cetak') document.title = 'e-keuangan';
+    if (!page.startsWith('cetak')) document.title = 'e-keuangan';
     if (!S.app) $('#app').innerHTML = '<div class="loading">Memuat data…</div>';
     try {
       if (page === 'dashboard') await pageDashboard();
@@ -1440,6 +1440,7 @@
       else if (page === 'laporan-rfk') await pageCatalog(true);
       else if (page === 'pengguna') await pageUsers();
       else if (page === 'cetak') await pageCetak(arg, new URLSearchParams(qs || ''));
+      else if (page === 'cetak-sppd') await pageCetakSppd(arg, new URLSearchParams(qs || ''));
       else location.hash = '#/dashboard';
     } catch (err) {
       if (!S.session) return;

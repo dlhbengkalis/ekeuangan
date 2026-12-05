@@ -556,3 +556,9 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .sp-badge { display: inline-block; min-width: 16px; padding: 0 5px; margin-left: 4px; border-radius: 99px; background: #dc2626; color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
 .row-actions .icon-btn:has(.sp-lbl) { width: auto; padding: 0 8px; gap: 4px; display: inline-flex; align-items: center; }
 .sp-lbl { font-size: 11px; }
+.sp-doc { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.45; }
+.sp-doc h2 { text-align: center; font-size: 13pt; text-decoration: underline; margin: 12px 0 2px; }
+.sp-doc .c { text-align: center; margin: 2px 0 12px; } .sp-doc .j { text-align: justify; margin: 14px 0; }
+.sp-doc table { width: 100%; border-collapse: collapse; } .sp-doc .t0 td { vertical-align: top; padding: 3px 2px; }
+.sp-doc .tb td { border: 1px solid #000; padding: 5px 8px; vertical-align: top; } .sp-doc .tb td.n { width: 28px; text-align: center; }
+.sp-doc .sp-ttd { margin: 26px 0 0 52%; line-height: 1.4; } .sp-doc .sp-ttd .sp { height: 62px; }
