@@ -405,6 +405,60 @@ async function handle(req: Request): Promise<Response> {
     return json(req, rows[0].data);
   }
 
+  // ----- RFK v2: master rekening + realisasi bulanan per rekening (input per sub kegiatan per triwulan)
+  if (seg[1] === 'rfk' && seg[2] === 'v2') {
+    const loadMaster = async () => {
+      const rows = await sql`select doc from ekeuangan.rfk_master where id = 1`;
+      if (!rows.length) throw new HttpError(503, 'Master RFK belum dimuat.');
+      return rows[0].doc;
+    };
+    if (seg.length === 3 && m === 'GET') {
+      const master = await loadMaster();
+      const rows = await sql`select r.rek_key, r.bulan, r.fisik, r.keuangan, r.diubah, u.nama as oleh
+        from ekeuangan.rfk_real r left join ekeuangan.users u on u.id = r.diubah_oleh order by r.rek_key, r.bulan`;
+      let last: Any = null;
+      for (const r of rows) if (!last || r.diubah > last.diubah) last = r;
+      return json(req, {
+        master,
+        real: rows.map((r: Any) => [r.rek_key, Number(r.bulan), Number(r.fisik), Number(r.keuangan)]),
+        terakhir: last ? { diubah: last.diubah, oleh: last.oleh } : null,
+      });
+    }
+    if (seg[3] === 'real' && seg.length === 4 && m === 'PUT') {
+      requireRole(me, ['admin', 'bendahara', 'pptk']);
+      const b = await body();
+      const master = await loadMaster();
+      const sub = str(b.sub, 40), tw = Number(b.triwulan);
+      if (!Number.isInteger(tw) || tw < 1 || tw > 4) throw new HttpError(400, 'Triwulan harus 1–4.');
+      const reks = new Map<string, Any>((master.items || []).filter((x: Any) => x.lv === 'R' && x.sub === sub).map((x: Any) => [x.key, x]));
+      if (!reks.size) throw new HttpError(400, 'Sub kegiatan tidak dikenal.');
+      const list = Array.isArray(b.rows) ? b.rows : [];
+      if (!list.length || list.length > 200) throw new HttpError(400, 'Data realisasi kosong atau terlalu banyak.');
+      const val = (v: unknown, max: number) => {
+        const n = Number(v);
+        if (!Number.isFinite(n) || n < 0 || n > max) throw new HttpError(400, 'Nilai realisasi tidak valid (harus angka ≥ 0).');
+        return n;
+      };
+      const cells: { key: string; bulan: number; f: number; k: number }[] = [];
+      for (const r of list) {
+        const key = str(r.key, 80);
+        if (!reks.has(key)) throw new HttpError(400, `Rekening tidak termasuk sub kegiatan ini: ${key}`);
+        const f = Array.isArray(r.f) ? r.f : [], k = Array.isArray(r.k) ? r.k : [];
+        for (let i = 0; i < 3; i++) cells.push({ key, bulan: (tw - 1) * 3 + i + 1, f: val(f[i] ?? 0, 1e12), k: val(k[i] ?? 0, 1e14) });
+      }
+      await sql.begin(async (tx: Any) => {
+        for (const c of cells) {
+          if (!c.f && !c.k) await tx`delete from ekeuangan.rfk_real where rek_key = ${c.key} and bulan = ${c.bulan}`;
+          else await tx`insert into ekeuangan.rfk_real (rek_key, bulan, fisik, keuangan, diubah_oleh)
+            values (${c.key}, ${c.bulan}, ${c.f}, ${c.k}, ${me.id})
+            on conflict (rek_key, bulan) do update set fisik = excluded.fisik, keuangan = excluded.keuangan,
+              diubah_oleh = excluded.diubah_oleh, diubah = now()`;
+        }
+      });
+      return json(req, { ok: true, sub, triwulan: tw, jumlah: cells.length });
+    }
+  }
+
   // ----- RFK tabel input (realisasi fisik & keuangan per sub kegiatan, kumulatif s.d. bulan)
   if (seg[1] === 'rfk' && seg[2] === 'input') {
     if (!seg[3] && m === 'GET') {
