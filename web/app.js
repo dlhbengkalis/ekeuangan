@@ -656,24 +656,24 @@
     const h = (k) => esc(x?.hotel?.[k] ?? ''); const t = (w, k) => esc(x?.tiket?.[w]?.[k] ?? '');
     const fld = (label, name, extra = '') => `<div class="field"><label>${label}</label><input class="input" name="${name}" ${extra}></div>`;
     const money = (label, name, val) => fld(label, name, `inputmode="numeric" value="${val ? rp(val) : ''}"`);
-    const flight = (w, ttl) => `<h3 style="grid-column:1/-1;margin:8px 0 0">${ttl}</h3>${[['asal', 'Asal keberangkatan'], ['tujuan', 'Tujuan'], ['harga', 'Harga tiket (Rp)'], ['tanggal', 'Tanggal'], ['maskapai', 'Maskapai'], ['kode', 'Nomor kode penerbangan'], ['kursi', 'Nomor kursi'], ['booking', 'Kode booking'], ['noTiket', 'No. tiket']]
+    const flight = (w, ttl) => `<h3 class="sp-h">${ttl}</h3>${[['asal', 'Asal keberangkatan'], ['tujuan', 'Tujuan'], ['harga', 'Harga tiket (Rp)'], ['tanggal', 'Tanggal'], ['maskapai', 'Maskapai'], ['kode', 'Nomor kode penerbangan'], ['kursi', 'Nomor kursi'], ['booking', 'Kode booking'], ['noTiket', 'No. tiket']]
       .map(([k, l]) => fld(l, `${w}_${k}`, `${k === 'tanggal' ? 'type="date" ' : ''}value="${t(w, k)}"`)).join('')}`;
-    const html = `<div class="grid2">
+    const html = `<div class="grid2 sppd-form">
       <div class="field"><label>Jenis perjalanan</label><select class="input" name="jenis"><option value="dalam" ${x?.jenis !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${x?.jenis === 'luar' ? 'selected' : ''}>Luar daerah / provinsi</option></select></div>
       ${fld('No. BKU pembayaran (opsional)', 'noBku', `value="${v('noBku')}"`)}
       ${fld('Nama pegawai', 'namaPegawai', `value="${v('namaPegawai')}" required`)}${fld('Keperluan (maksud dalam SPT)', 'keperluan', `value="${v('keperluan')}"`)}
       ${fld('Lembaga/instansi/organisasi tujuan (visum SPPD)', 'instansiTujuan', `value="${v('instansiTujuan')}"`)}${fld('Tujuan kota / kecamatan', 'kotaTujuan', `value="${v('kotaTujuan')}"`)}
       ${fld('Nomor SPT', 'sptNo', `value="${v('sptNo')}"`)}${fld('Tanggal SPT', 'sptTgl', `type="date" value="${v('sptTgl')}"`)}
-      ${fld('Nomor SPPD', 'sppdNo', `value="${v('sppdNo')}"`)}<div class="field"></div>
+      ${fld('Nomor SPPD', 'sppdNo', `value="${v('sppdNo')}"`)}
       ${fld('Tanggal berangkat', 'berangkat', `type="date" value="${v('berangkat')}"`)}${fld('Tanggal kembali', 'kembali', `type="date" value="${v('kembali')}"`)}
       ${money('Uang harian (nilai per hari)', 'uangHarian', x?.uangHarian)}<label class="field" style="display:flex;gap:8px;align-items:end"><input type="checkbox" name="bayar30" ${x?.bayar30 ? 'checked' : ''}> Hanya dibayar 30% (tanpa menginap)</label>
       ${money('Total transportasi darat PP', 'transportDarat', x?.transportDarat)}${money('Total transportasi laut PP', 'transportLaut', x?.transportLaut)}
-      ${money('Total transportasi taksi', 'transportTaksi', x?.transportTaksi)}${money('Kontribusi', 'kontribusi', x?.kontribusi)}${money('Representasi', 'representasi', x?.representasi)}<div class="field"></div>
-      <h3 style="grid-column:1/-1;margin:8px 0 0">Hotel</h3>
+      ${money('Total transportasi taksi', 'transportTaksi', x?.transportTaksi)}${money('Kontribusi', 'kontribusi', x?.kontribusi)}${money('Representasi', 'representasi', x?.representasi)}
+      <h3 class="sp-h">Hotel</h3>
       ${fld('Nama yang menginap', 'h_menginap', `value="${h('menginap')}"`)}${fld('Nama hotel', 'h_nama', `value="${h('nama')}"`)}${fld('Alamat hotel', 'h_alamat', `value="${h('alamat')}"`)}${fld('Nomor kamar', 'h_kamar', `value="${h('kamar')}"`)}
-      ${fld('Tanggal check in', 'h_checkin', `type="date" value="${h('checkin')}"`)}${fld('Tanggal check out', 'h_checkout', `type="date" value="${h('checkout')}"`)}${fld('Biaya hotel per malam (Rp)', 'h_perMalam', `inputmode="numeric" value="${h('perMalam')}"`)}<div class="field"></div>
+      ${fld('Tanggal check in', 'h_checkin', `type="date" value="${h('checkin')}"`)}${fld('Tanggal check out', 'h_checkout', `type="date" value="${h('checkout')}"`)}${fld('Biaya hotel per malam (Rp)', 'h_perMalam', `inputmode="numeric" value="${h('perMalam')}"`)}
       ${flight('pergi', 'Tiket pesawat — Berangkat')}${flight('pulang', 'Tiket pesawat — Kembali')}</div>`;
-    const bg = modal(edit ? 'Ubah SPPD' : 'Tambah SPPD', html, async (fd) => {
+    const bg = modal(edit ? 'Edit SPPD' : 'Tambah SPPD', html, async (fd) => {
       const g = (k) => String(fd.get(k) || '');
       const fl = (w) => Object.fromEntries(['asal', 'tujuan', 'harga', 'tanggal', 'maskapai', 'kode', 'kursi', 'booking', 'noTiket'].map((k) => [k, g(`${w}_${k}`)]));
       const body = { jenis: g('jenis'), noBku: g('noBku'), namaPegawai: g('namaPegawai'), keperluan: g('keperluan'), instansiTujuan: g('instansiTujuan'), kotaTujuan: g('kotaTujuan'),
