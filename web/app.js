@@ -481,7 +481,7 @@
     return n;
   };
   const ymLabel = (ym) => { const [y, m] = String(ym).split('-'); return `${BULAN[Number(m) - 1] || ''} ${y}`; };
-  const bukuLabel = (b) => (b === 'BP' ? 'Bendahara Pengeluaran (BP)' : b === 'ALL' ? 'Gabungan (semua pencatat)' : b);
+  const bukuLabel = (b) => (b === 'BP' ? 'Sekretariat' : b === 'ALL' ? 'Bendahara Pengeluaran (BP)' : b);
   const loadIbku = async () => {
     const q = new URLSearchParams({ pencatat: S.buku || 'BP' }); if (S.bulan) q.set('bulan', S.bulan);
     S.ibku = await api(`/api/penatausahaan/ibku?${q}`); return S.ibku;
@@ -492,7 +492,9 @@
     const info = d.ibku;
     const q = (S.bkuQ || '').toLowerCase();
     const rows = ib.lines.filter((l) => !q || [l.noBku, l.uraian, l.kategori, l.kodeDpa, l.kodeBelanja, l.rekanan, l.pencatat].join(' ').toLowerCase().includes(q));
-    const bukuOpts = ['BP', 'ALL', ...ib.pencatat.filter((p) => p !== BP_NAME)];
+    const PEN_ORD = ['tata lingkungan', 'sampah', 'penaatan', 'pengendalian pencemaran'];
+    const penRank = (n) => { const i = PEN_ORD.findIndex((k) => String(n).toLowerCase().includes(k)); return i < 0 ? 99 : i; };
+    const bukuOpts = ['ALL', 'BP', ...ib.pencatat.filter((p) => p !== BP_NAME).sort((a, b) => penRank(a) - penRank(b) || String(a).localeCompare(String(b)))];
     const warn = [...(info.peringatan || [])];
     const unm = (info.tidakTerpetakan || []).slice(0, 5).map((u) => `${esc(u.kode)} (${esc((u.noBku || []).join(', '))})`);
     const body = rows.map((l) => `<tr data-key="${esc(l.id)}">
