@@ -563,11 +563,11 @@
       ${fld('Jumlah (Rp)', 'jumlah', `inputmode="numeric" style="text-align:right" value="${l ? rp(l.jumlah) : ''}" required`)}
       ${sec('PAJAK')}
       ${fld('Nilai SPJ dari timbul pajak (Rp)', 'nilaiSpjPajak', `inputmode="numeric" style="text-align:right" value="${l?.nilaiSpjPajak ? rp(l.nilaiSpjPajak) : ''}"`)}
-      ${fld('Kode NTPN (16 digit)', 'ntpn', `value="${v('ntpn')}"`)}
-      ${fld('Kode billing / ID billing', 'billing', `value="${v('billing')}"`)}
-      ${fld('NPWP', 'npwp', `value="${v('npwp')}"`)}
       ${fld('Kode akun', 'kodeAkun', `value="${v('kodeAkun')}"`)}
       ${fld('Kode Jenis Pajak', 'kodeJenisPajak', `value="${v('kodeJenisPajak')}"`)}
+      ${fld('NPWP', 'npwp', `value="${v('npwp')}"`)}
+      ${fld('Kode NTPN (16 digit)', 'ntpn', `value="${v('ntpn')}"`)}
+      ${fld('Kode billing / ID billing', 'billing', `value="${v('billing')}"`)}
       ${sec('SPM DAN SP2D')}
       ${fld('No. SPM', 'spmNo', `value="${v('spmNo')}"`, 'c5')}
       ${fld('Tanggal SPM', 'spmTgl', `type="date" value="${v('spmTgl')}"`, 'c3')}
