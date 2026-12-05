@@ -414,8 +414,8 @@
       <td class="stk" style="white-space:nowrap"><b>${esc(l.noBku)}</b><span class="muted">${esc(fmtTgl(l.tanggal))}</span></td>
       <td class="stk"><span>${esc(l.kodeDpa) || '<i class="muted">—</i>'}</span><span class="muted">${esc(l.kodeBelanja) || '—'}</span></td>
       <td class="stk"><span>${esc(l.uraian)}</span>${l.rekanan ? `<span class="muted">${esc(l.rekanan)}</span>` : ''}</td>
-      <td class="stk" style="white-space:nowrap"><span><span class="tag ${l.mk === 'M' ? '' : 'grey'}">${l.mk === 'M' ? 'Penerimaan (M)' : 'Pengeluaran (K)'}</span></span><span><span class="tag grey">${esc(l.kategori)}</span></span></td>
       <td class="stk num" style="white-space:nowrap"><b>${rp(l.jumlah)}</b><span class="muted">${esc(l.jenisDana) || '—'}</span></td>
+      <td class="stk" style="white-space:nowrap"><span><span class="tag ${l.mk === 'M' ? '' : 'grey'}">${l.mk === 'M' ? 'Penerimaan' : 'Pengeluaran'}</span></span><span><span class="tag grey">${esc(l.kategori)}</span></span></td>
       <td class="stk"><span>${esc(pencatatSingkat(l.pencatat))}</span>${canWrite() ? `<span class="row-actions"><button class="icon-btn" title="Ubah" data-act="ibku-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus" data-act="ibku-del">${ic('trash')}</button></span>` : ''}</td></tr>`).join('');
     $('#app').innerHTML = shell('bku', 'Buku Kas Umum — Input IBKU', 'Satu baris = satu baris BKU (M penerimaan / K pengeluaran). Seluruh laporan dihitung dari baris ini.', `
       ${warn.length || unm.length ? `<div class="note warn">${warn.map(esc).join('<br>')}${unm.length ? `<br>Tidak ada di DPA: ${unm.join('; ')}` : ''}</div>` : ''}
@@ -425,8 +425,8 @@
         <div class="grow"></div><span class="muted small">${rows.length} baris · M ${rp(sum(rows.filter((l) => l.mk === 'M'), (l) => l.jumlah))} · K ${rp(sum(rows.filter((l) => l.mk === 'K'), (l) => l.jumlah))}</span>
         ${canWrite() ? `<button class="btn primary" data-act="ibku-add">${ic('plus')} Tambah baris</button>` : ''}
         <a class="btn" href="#/cetak/bku">${ic('print')} Cetak BKU</a></div>
-      <div class="table-wrap"><table class="data" id="bku-table"><thead><tr><th>No. BKU<br><span class="muted">Tanggal</span></th><th>Kode DPA<br><span class="muted">Kode Belanja</span></th><th>Uraian<br><span class="muted">Rekanan</span></th><th>Penerimaan/Pengeluaran<br><span class="muted">Kategori</span></th><th class="num">Jumlah (Rp)<br><span class="muted">LS/UP/GU/TU</span></th><th>Pencatat</th></tr></thead>
-      <tbody>${body || '<tr><td colspan="5" class="empty">Tidak ada baris pada periode/buku ini.</td></tr>'}</tbody></table></div>`);
+      <div class="table-wrap"><table class="data" id="bku-table"><thead><tr><th>No. BKU<br><span class="muted">Tanggal</span></th><th>Kode DPA<br><span class="muted">Kode Belanja</span></th><th>Uraian<br><span class="muted">Rekanan</span></th><th class="num">Jumlah (Rp)<br><span class="muted">LS/UP/GU/TU</span></th><th>Penerimaan/Pengeluaran<br><span class="muted">Kategori</span></th><th>Pencatat</th></tr></thead>
+      <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada baris pada periode/buku ini.</td></tr>'}</tbody></table></div>`);
     $('#ib-bulan').addEventListener('change', async (e) => { S.bulan = e.target.value; S.app = null; render(); });
     $('#ib-buku').addEventListener('change', async (e) => { S.buku = e.target.value; S.app = null; render(); });
     const qi = $('#bku-q');
