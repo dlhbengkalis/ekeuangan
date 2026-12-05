@@ -183,7 +183,7 @@
     const periode = S.app?.meta?.periode || '';
     return `<div class="shell${S.collapsed ? ' collapsed' : ''}">
       <aside class="sidebar">
-        <div class="brand"><img src="/logo-bengkalis.png" alt=""><div><b>e-finance</b><span>DLH Kab. Bengkalis</span></div></div>
+        <div class="brand"><img src="/logo-bengkalis.png" alt=""><div><b>e-keuangan</b><span>DLH Kab. Bengkalis</span></div></div>
         <div class="menu-label"><span>Menu</span><button class="icon-btn collapse-btn" data-act="toggle-nav" title="${S.collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}">${ic(S.collapsed ? 'chevR' : 'chevL')}</button></div>
         <nav class="nav">${NAV.filter(([id]) => id !== 'pengguna' || isAdmin()).map(([id, label, icon]) =>
           `<a href="#/${id}" class="${id === active ? 'active' : ''}" title="${label}">${ic(icon)}<span>${label}</span></a>`).join('')}</nav>
