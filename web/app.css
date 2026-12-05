@@ -365,3 +365,11 @@ table.xl-resume td.note { font-size: 8.5pt; font-style: italic; }
 .note.warn { background: #fff7e6; border: 1px solid #f5c26b; color: #7a4b00; padding: 10px 14px; border-radius: 12px; margin-bottom: 12px; font-size: 13px; }
 table.data td.c, table.data th.c { text-align: center; }
 table.data td.small { font-size: 12.5px; }
+
+/* Tabel IBKU: sel bertumpuk (5 kolom) */
+table.data td.stk { vertical-align: top; }
+table.data td.stk > span, table.data td.stk > b { display: block; line-height: 1.45; }
+table.data td.stk > span + span, table.data td.stk > b + span, table.data td.stk > span + b { margin-top: 3px; }
+table.data td.stk.num { text-align: right; }
+table.data td.stk .row-actions { display: flex; gap: 4px; margin-top: 6px; }
+table.data th .muted { font-weight: 400; font-size: 11.5px; }
