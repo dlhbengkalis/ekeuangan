@@ -669,7 +669,7 @@
       <div class="field" style="grid-column:span 2"><label>Jenis</label><select class="input" name="jenis"><option value="dalam" ${x?.jenis !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${x?.jenis === 'luar' ? 'selected' : ''}>Luar daerah</option></select></div>
       ${sec('SPPD')}
       ${fld('No. SPPD', 'sppdNo', `value="${v('sppdNo')}"`, 3)}${fld('Nama Pegawai', 'namaPegawai', `value="${v('namaPegawai')}" required`, 3)}${fld('Tujuan', 'kotaTujuan', `value="${v('kotaTujuan')}"`, 2)}${fld('Tgl. Berangkat', 'berangkat', `type="date" value="${v('berangkat')}"`, 2)}${fld('Tgl. Kembali', 'kembali', `type="date" value="${v('kembali')}"`, 2)}
-      ${fld('Maksud / Keperluan', 'keperluan', `value="${v('keperluan')}"`, 7)}${fld('Lembaga / Instansi (Visum)', 'instansiTujuan', `value="${v('instansiTujuan')}"`, 5)}
+      ${fld('Maksud / Keperluan', 'keperluan', `value="${v('keperluan')}"`, 8)}${fld('Lembaga / Instansi (Visum)', 'instansiTujuan', `value="${v('instansiTujuan')}"`, 4)}
       <div class="field" style="grid-column:span 4"><label>Nilai Kwitansi (Rp)</label><input class="input" id="sp-kw" readonly value="${rp(x?.nilaiKw || 0)},00" style="text-align:right;font-weight:700"></div>
       <div class="field" style="grid-column:span 4"><label>Total Biaya SPPD (Rp)</label><input class="input" id="sp-total" readonly style="text-align:right;font-weight:700"></div>
       <div class="field" style="grid-column:span 4"><label>Selisih (Rp)</label><input class="input" id="sp-sel" readonly style="text-align:right;font-weight:700"></div>
