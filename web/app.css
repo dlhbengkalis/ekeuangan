@@ -583,3 +583,4 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .sp-doc table.spt-n { width: 100%; border-collapse: collapse; } .sp-doc .spt-n td { vertical-align: top; padding: 0 0 3px; text-align: justify; } .sp-doc .spt-n .nn { width: 26px; }
 .sp-doc .spt-tp { margin: 16px 0 0 52%; line-height: 1.4; }
 @media print { .sp-doc .sp-ttd { break-inside: avoid; } }
+.sp-peg-tbl th, .sp-peg-tbl td, .sp-peg-tbl td b { font-size: 12px; }
