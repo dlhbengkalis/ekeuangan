@@ -98,6 +98,20 @@ create table if not exists ekeuangan.rfk_sheet (
   dimuat timestamptz not null default now()
 );
 
+-- RFK tabel input: realisasi kumulatif s.d. bulan per sub kegiatan (kunci = urutan program.kegiatan.sub di RFK)
+create table if not exists ekeuangan.rfk_input (
+  bulan smallint not null check (bulan between 1 and 12),
+  sub_key text not null,
+  nama text not null default '',
+  target numeric(7,4) not null default 0,
+  fisik numeric(7,4) not null default 0,
+  keuangan numeric(18,2) not null default 0,
+  keterangan text not null default '',
+  diubah timestamptz not null default now(),
+  diubah_oleh bigint references ekeuangan.users(id) on delete set null,
+  primary key (bulan, sub_key)
+);
+
 create table if not exists ekeuangan.settings (
   id smallint primary key default 1 check (id = 1),
   bku_next_no integer
