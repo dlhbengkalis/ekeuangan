@@ -464,3 +464,11 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 
 .ibku-sec { grid-column: 1 / -1; font-size: 12.5px; font-weight: 700; color: #000; margin-top: 4px; padding-bottom: 2px; border-bottom: 1px solid var(--border, #e5e7eb); }
 .ibku-form select.input, .ibku-form select.input option { font-size: 12.5px; }
+
+.ibku-form { grid-template-columns: repeat(12, 1fr); }
+.ibku-form .field { grid-column: span 4; min-width: 0; }
+.ibku-form .field.c3 { grid-column: span 3; }
+.ibku-form .field.c5 { grid-column: span 5; }
+.ibku-form .field.c8 { grid-column: span 8; }
+.ibku-form .ibku-sec { grid-column: 1 / -1; }
+@media (max-width: 760px) { .ibku-form { grid-template-columns: 1fr 1fr; } .ibku-form .field, .ibku-form .field.c3, .ibku-form .field.c4, .ibku-form .field.c5 { grid-column: span 1; } .ibku-form .field.c8 { grid-column: 1 / -1; } }
