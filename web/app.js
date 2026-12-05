@@ -685,7 +685,7 @@
         ${stk(esc(f.tujuan), esc(mm?.instansiTujuan || ''))}
         <td class="stk"><span class="clip" style="max-width:380px">${esc(f.maksud) || '<i class="muted">—</i>'}</span></td>
         ${stk(waktu(mm), lama(mm))}
-        <td><div class="row-actions"><button class="icon-btn" title="Pratinjau SPT" data-act="sp-print-spt">${ic('eye')}<b class="sp-lbl">SPT</b></button><button class="icon-btn" title="Pratinjau SPPD" data-act="sp-print-sppd">${ic('eye')}<b class="sp-lbl">SPPD</b></button>${W ? `<button class="icon-btn" title="Ubah SPT" data-act="spt-edit">${ic('edit')}</button>` : ''}</div></td></tr>`; }).join('');
+        <td><div class="row-actions"><button class="icon-btn" title="Pratinjau SPT" data-act="sp-print-spt">${ic('eye')}<b class="sp-lbl">SPT</b></button>${W ? `<button class="icon-btn" title="Ubah SPT" data-act="spt-edit">${ic('edit')}</button>` : ''}</div></td></tr>`; }).join('');
       content = `<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama</span></th><th>Tujuan<br><span class="muted">Kota · Instansi</span></th><th>Maksud / Keperluan</th><th>Waktu Pelaksanaan<br><span class="muted">Tanggal · Lama</span></th><th></th></tr></thead>
         <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada data pada periode ini.</td></tr>'}</tbody></table></div>`;
     } else if (tab === 'sppd') {
@@ -1419,7 +1419,7 @@
       if (act === 'ibku-add') { await loadApp(); return ibkuForm(null); }
       if (act === 'ibku-edit') { await loadApp(); return ibkuForm(S.ibku.lines.find((l) => l.id === tr.dataset.key)); }
       if (act === 'ibku-del') { const l = S.ibku.lines.find((x) => x.id === tr.dataset.key); if (!confirm(`Hapus baris ${l?.noBku}? Laporan akan dihitung ulang.`)) return; await api(`/api/penatausahaan/ibku/${encodeURIComponent(tr.dataset.key)}`, { method: 'DELETE' }); toast('Baris dihapus.'); S.app = null; render(); return; }
-      if (act.startsWith('sp-')) return sppdAct(act, a, tr);
+      if (/^spt?-/.test(act)) return sppdAct(act, a, tr);
       if (act === 'sppd-add') return sppdForm(null);
       if (act === 'sppd-edit') { const it = S.sppdItems?.[Number(tr.dataset.idx)]; if (it?.m) return sppdForm({ ...it.m, tglBku: it.tglBku, nilaiKw: it.bku ? it.nilai : 0 }, true); if (!it) return; return sppdForm({ noBku: it.noBku, tglBku: it.tglBku, nilaiKw: it.nilai, namaPegawai: it.nama, keperluan: it.maksud, kotaTujuan: it.tujuan, sppdNo: it.sppdNo, jenis: 'dalam' }, true); }
       if (act === 'sppd-del') { const x = S.sppd.find((y) => y.id === tr.dataset.key); if (!confirm(`Hapus SPPD ${x?.namaPegawai}?`)) return; await api(`/api/penatausahaan/sppd/${encodeURIComponent(tr.dataset.key)}`, { method: 'DELETE' }); toast('SPPD dihapus.'); render(); return; }
