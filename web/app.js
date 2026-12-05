@@ -557,7 +557,7 @@
       <div class="field"><label>LS atau UP/GU/TU</label><select class="input" name="jenisDana"><option value="">—</option>${IBKU_JENIS.map((j) => `<option ${j === l?.jenisDana ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
       <div class="field"><label>Pencatatan dilakukan oleh (otomatis)</label><input class="input" name="pencatat" list="ib-pen" value="${v('pencatat', S.buku && !['BP', 'ALL'].includes(S.buku) ? S.buku : BP_NAME)}"><datalist id="ib-pen">${pencatat.map((p) => `<option value="${esc(p)}">`).join('')}</datalist></div>
       <div class="field" style="grid-column:span 2"><label>Uraian</label><textarea class="input" name="uraian" rows="1" required>${v('uraian')}</textarea></div>
-      ${fld('Rekanan', 'rekanan', `value="${v('rekanan')}"`)}
+      ${fld('Nama rekanan / penyedia / wajib pajak', 'rekanan', `value="${v('rekanan')}"`)}
       <div class="field"><label>Kode DPA (sub kegiatan)</label><select class="input" name="kodeDpa"><option value="">—</option>${subOpts}</select></div>
       <div class="field"><label>Kode belanja</label><select class="input" name="kodeBelanja">${rekOpts(l?.kodeDpa, l?.kodeBelanja)}</select></div>
       ${fld('Jumlah (Rp)', 'jumlah', `inputmode="numeric" value="${l ? rp(l.jumlah) : ''}" required`)}
