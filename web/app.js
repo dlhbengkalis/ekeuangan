@@ -204,7 +204,7 @@
   function pageLogin() {
     document.title = 'Masuk · e-keuangan';
     $('#app').innerHTML = `<div class="login"><div class="login-card">
-      <div class="brand"><img src="/logo-bengkalis.png" alt=""><div><b>e-finance</b><span>Dinas Lingkungan Hidup Kab. Bengkalis</span></div></div>
+      <div class="brand"><img src="/logo-bengkalis.png" alt=""><div><b>e-keuangan</b><span>Dinas Lingkungan Hidup Kab. Bengkalis</span></div></div>
       <h1>Masuk</h1><p>Gunakan username atau NIP yang terdaftar.</p>
       <form id="f-login">
         <div class="field"><label>Username / NIP</label><input class="input" name="identitas" autocomplete="username" required></div>
