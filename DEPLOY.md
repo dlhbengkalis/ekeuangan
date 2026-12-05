@@ -1,4 +1,4 @@
-# Deploy e-finance ke ekeuangan.dlhbengkalis.id
+# Deploy e-keuangan ke ekeuangan.dlhbengkalis.id
 
 Pola sama dengan SIKPSN dan e-outsourcing: **frontend statis di GitHub Pages** + **backend Supabase (Edge Function + Postgres)**,
 domain dari Hostinger.
@@ -97,4 +97,4 @@ Catatan/keterbatasan — **perlu direviu bendahara dan regulasi terbaru**:
 - Kata sandi disimpan sebagai hash bcrypt (pgcrypto); token sesi disimpan sebagai hash SHA-256 dan kedaluwarsa 8 jam.
 - Hak tulis DPA/BKU: peran **Administrator** dan **Bendahara Pengeluaran**. PPTK dan Pimpinan hanya membaca.
 - Situs memakai `noindex` dan `robots.txt` agar tidak diindeks mesin pencari.
-- Aplikasi ini bukan SIPD. Jangan gunakan kata sandi SIPD untuk akun e-finance.
+- Aplikasi ini bukan SIPD. Jangan gunakan kata sandi SIPD untuk akun e-keuangan.

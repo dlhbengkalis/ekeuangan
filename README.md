@@ -1,4 +1,4 @@
-# e-finance — DLH Kabupaten Bengkalis
+# e-keuangan — DLH Kabupaten Bengkalis
 
 Aplikasi internal pemantauan **DPA, SPJ, BKU, SPM/SP2D, dan LRA** Dinas Lingkungan Hidup Kabupaten Bengkalis.
 Ini **bukan** aplikasi SIPD Kemendagri dan tidak terhubung ke server SIPD.

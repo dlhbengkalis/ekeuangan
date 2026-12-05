@@ -1,4 +1,4 @@
--- e-finance DLH Kabupaten Bengkalis — IBKU (input BKU per baris, sama dengan sheet IBKU Excel) + SPPD.
+-- e-keuangan DLH Kabupaten Bengkalis — IBKU (input BKU per baris, sama dengan sheet IBKU Excel) + SPPD.
 -- Jalankan sekali di SQL Editor Supabase SETELAH setup.sql. Aman dijalankan ulang (idempoten).
 -- File ini TIDAK berisi data. Data IBKU dimuat dari Excel dengan tools/ibku_seed.py (hasilnya tidak disimpan di GitHub).
 

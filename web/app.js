@@ -1,4 +1,4 @@
-/* e-finance DLH Kabupaten Bengkalis — aplikasi web (tanpa build step).
+/* e-keuangan DLH Kabupaten Bengkalis — aplikasi web (tanpa build step).
  * Backend: Supabase Edge Function "ekeuangan-api" (window.EKEUANGAN_API_BASE).
  * Menu: Dashboard, DPA, BKU (tabel input), RFK (input per rekening per triwulan), Laporan BP/BPP, Laporan RFK, Pengguna.
  */
@@ -840,7 +840,7 @@
     await loadApp();
     const r = await api('/api/admin/users');
     S.users = r.users;
-    $('#app').innerHTML = shell('pengguna', 'Manajemen Pengguna', 'Akun operator e-finance, peran, dan status', `
+    $('#app').innerHTML = shell('pengguna', 'Manajemen Pengguna', 'Akun operator e-keuangan, peran, dan status', `
       <div class="toolbar"><div class="grow"></div><button class="btn primary" data-act="user-add">${ic('plus')} Pengguna</button></div>
       <div class="table-wrap"><table class="data"><thead><tr><th>Nama</th><th>Username</th><th>NIP</th><th>Jabatan</th><th>Peran</th><th>Status</th><th>Terakhir masuk</th><th></th></tr></thead>
       <tbody>${r.users.map((u) => `<tr data-id="${u.id}"><td><b>${esc(u.nama)}</b></td><td>${esc(u.username)}</td><td class="small">${esc(u.nip)}</td><td class="small">${esc(u.jabatan)}</td>
@@ -1115,7 +1115,7 @@
         <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button></div>
       <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} ${orient}; margin: ${rep.noKop ? '10mm 8mm' : '12mm 10mm'}; }</style>
       <div class="paper ${orient} ${paper}${rep.noKop ? ' xl-paper' : ''}">${rep.noKop ? '' : KOP()}${title}${rep.body(d, ctx)}${rep.ttd ? rep.ttd(ctx) : ''}
-        ${rep.noKop ? '' : `<div class="page-note">Dicetak dari e-finance DLH Kabupaten Bengkalis · ${new Date().toLocaleString('id-ID')}</div>`}</div></div>`;
+        ${rep.noKop ? '' : `<div class="page-note">Dicetak dari e-keuangan DLH Kabupaten Bengkalis · ${new Date().toLocaleString('id-ID')}</div>`}</div></div>`;
     const upd = () => {
       const q = new URLSearchParams(params); q.set('kertas', $('#pp-paper').value); q.set('o', $('#pp-o').value); q.delete('auto');
       if (rep.rfk) {

@@ -1,4 +1,4 @@
-/* Inti perhitungan RFK (Realisasi Fisik & Keuangan) — e-finance DLH Kabupaten Bengkalis.
+/* Inti perhitungan RFK (Realisasi Fisik & Keuangan) — e-keuangan DLH Kabupaten Bengkalis.
  * Rumus mengikuti lembar "RFK" pada file Excel RFK APBD:
  *   Rekening : Output = Σ realisasi fisik (volume) s.d. bulan;  Fisik % = Output / Volume × 100
  *              Keuangan Rp = Σ realisasi keuangan s.d. bulan;   Keu % = Rp / Anggaran × 100

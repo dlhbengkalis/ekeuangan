@@ -1,4 +1,4 @@
--- e-finance DLH Kabupaten Bengkalis — skema database (Supabase / Postgres)
+-- e-keuangan DLH Kabupaten Bengkalis — skema database (Supabase / Postgres)
 -- Jalankan sekali di SQL Editor proyek Supabase. Aman dijalankan ulang (idempoten).
 -- File ini TIDAK berisi data anggaran. Data dimuat terpisah lewat seed-data.sql (tidak disimpan di GitHub).
 

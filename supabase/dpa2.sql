@@ -1,4 +1,4 @@
--- e-finance DLH Kabupaten Bengkalis — tambahan: periode BKU, perubahan DPA, rincian objek belanja.
+-- e-keuangan DLH Kabupaten Bengkalis — tambahan: periode BKU, perubahan DPA, rincian objek belanja.
 -- Jalankan sekali di SQL Editor Supabase SETELAH setup.sql dan ibku.sql. Aman dijalankan ulang (idempoten).
 -- Tidak berisi data anggaran.
 

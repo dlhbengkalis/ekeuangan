@@ -1,5 +1,5 @@
 // Satu file utuh: tempel seluruh isi file ini di editor Edge Function Supabase (nama fungsi: ekeuangan-api).
-// e-finance DLH Kabupaten Bengkalis — API (Supabase Edge Function "ekeuangan-api")
+// e-keuangan DLH Kabupaten Bengkalis — API (Supabase Edge Function "ekeuangan-api")
 // Menggantikan server lokal 127.0.0.1:4120 untuk hosting statis (GitHub Pages).
 // Deploy dengan "Verify JWT" NONAKTIF: fungsi ini memakai sesi sendiri lewat header X-Ekeuangan-Session.
 //
@@ -14,7 +14,7 @@ import crypto from 'node:crypto';
 type Any = any;
 
 // ===== compose.ts (disisipkan otomatis) =====
-// e-finance DLH Bengkalis — penyusun dokumen /api/app.
+// e-keuangan DLH Bengkalis — penyusun dokumen /api/app.
 // Dokumen dasar (hasil olah DPA/SPJ, disimpan di tabel ekeuangan.base_doc) digabung dengan
 // input manual (DPA manual, rekening manual, transaksi BKU manual/ubah/hapus), lalu semua
 // agregat (ringkasan, program, bidang, PPTK, LRA, rekening, saldo BKU) dihitung ulang.
@@ -707,7 +707,7 @@ async function handle(req: Request): Promise<Response> {
   const m = req.method;
   const body = async () => { try { return await req.json(); } catch { return {}; } };
 
-  if (path === '/api/health') return json(req, { ok: true, app: 'e-finance DLH Bengkalis', time: new Date().toISOString() });
+  if (path === '/api/health') return json(req, { ok: true, app: 'e-keuangan DLH Bengkalis', time: new Date().toISOString() });
 
   // ----- auth
   if (path === '/api/auth/login' && m === 'POST') {
