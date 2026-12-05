@@ -924,8 +924,9 @@
     const st0 = ST.includes(r?.unit) ? r.unit : 'ASN';
     const out0 = st0 === 'Outsourcing';
     const sp = (n, lbl, c, extra = '') => `<div class="field" style="grid-column:span ${c}"><label${n === 'nip' ? ' id="lbl-nip"' : ''}>${lbl}</label><input class="input" name="${n}" value="${esc(r?.[n] ?? '')}" ${extra}></div>`;
-    const html = { pegawai: `<div class="grid2 sppd-form peg-form">${sp('nama', 'Nama', 8)}<div class="field" style="grid-column:span 4"><label>Status</label><select class="input" name="status">${ST.map((o) => `<option ${o === st0 ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
-      ${sp('nip', out0 ? 'NIR' : 'NIP', 5)}${sp('pangkat', 'Pangkat', 4, out0 ? 'disabled' : '')}${sp('golongan', 'Golongan', 3, out0 ? 'disabled' : '')}
+    const html = { pegawai: `<div class="grid2 sppd-form peg-form">${sp('nama', 'Nama', 12)}
+      <div class="field" style="grid-column:span 5"><label>Status</label><select class="input" name="status">${ST.map((o) => `<option ${o === st0 ? 'selected' : ''}>${o}</option>`).join('')}</select></div>${sp('nip', out0 ? 'NIR' : 'NIP', 7)}
+      ${sp('pangkat', 'Pangkat', 7, out0 ? 'disabled' : '')}${sp('golongan', 'Golongan', 5, out0 ? 'disabled' : '')}
       ${sp('jabatan', 'Jabatan', 12)}</div>`,
       tujuan: `<div class="form-grid" style="grid-template-columns:1fr 1fr">${t('nama', 'Nama tujuan', 2)}${jn}${t('provinsi', 'Provinsi')}</div>`,
       standar: `<div class="form-grid" style="grid-template-columns:1fr 1fr">${t('kota', 'Tujuan / Kota', 2)}${jn}${m('uangHarian', 'Uang Harian (Rp)')}${m('penginapan', 'Penginapan per malam (Rp)')}${m('transport', 'Transport pergi-pulang (Rp)')}</div>` }[kind];
