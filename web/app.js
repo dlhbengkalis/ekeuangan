@@ -734,7 +734,7 @@
     const tujuan = esc([m.kotaTujuan || it.tujuan, m.instansiTujuan].filter(Boolean).join(' — '));
     if (kind === 'spt') {
       return `${kop}<h2>SURAT PERINTAH TUGAS</h2><p class="c">Nomor : ${esc(it.sptNo || '……………………')}</p>
-        <table class="t0"><tr><td style="width:90px">Dasar</td><td style="width:14px">:</td><td>Perjalanan dinas sebagaimana tercatat pada BKU Nomor ${esc(it.noBku || '……')}${it.tglBku ? ' tanggal ' + esc(TGL_PJG(it.tglBku)) : ''}.</td></tr></table>
+        <table class="t0"><tr><td style="width:90px">Dasar</td><td style="width:14px">:</td><td>${(m.laporan?.dasar || []).length ? (m.laporan.dasar).map((d, i, a) => `<div style="margin-bottom:4px">${a.length > 1 ? i + 1 + '. ' : ''}${esc(d)}</div>`).join('') : '……………………'}</td></tr></table>
         <p class="c"><b>MEMERINTAHKAN :</b></p>
         <table class="t0"><tr><td style="width:90px">Kepada</td><td style="width:14px">:</td><td>${g.members.map((y, i) => { const q = (S.spm?.pegawai || []).find((p) => p.nama.toLowerCase() === String(y.nama).toLowerCase()) || {}; return `<div style="margin-bottom:6px">${g.members.length > 1 ? i + 1 + '. ' : ''}<b>${esc(y.nama)}</b>${[q.nip ? 'NIP. ' + esc(q.nip) : '', esc([q.pangkat, q.golongan].filter(Boolean).join(' / ')), esc(q.jabatan || '')].filter(Boolean).map((t) => '<br>' + t).join('')}</div>`; }).join('')}</td></tr>
         <tr><td>Untuk</td><td>:</td><td>${keperluan || '……………………'}${tujuan ? `<br>Tujuan: ${tujuan}` : ''}</td></tr>
@@ -792,13 +792,20 @@
     const spm = S.spm || { pegawai: [], tujuan: [], standar: [] };
     const tuj = [...new Set([...spm.standar.map((r) => r.kota), ...spm.tujuan.map((r) => r.nama)])];
     const names = g ? g.members.map((y) => y.nama) : [''];
-    const pegRow = (v) => `<div class="peg-row"><input class="input" name="peg" list="dl-peg2" placeholder="Nama pegawai" value="${esc(v)}"><button type="button" class="icon-btn" data-peg-del title="Hapus pegawai">${ic('x')}</button></div>`;
-    const html = `<div class="grid2 sppd-form"><datalist id="dl-peg2">${spm.pegawai.map((r) => `<option value="${esc(r.nama)}">${esc(r.jabatan || r.nip)}</option>`).join('')}</datalist><datalist id="dl-tuj2">${tuj.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
+    const pegOpts = (v) => { const L = spm.pegawai.map((r) => r.nama); if (v && !L.includes(v)) L.unshift(v); return `<option value="">— pilih pegawai —</option>${L.map((n) => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}`; };
+    const pegRow = (v) => `<div class="peg-row"><select class="input" name="peg">${pegOpts(v)}</select><button type="button" class="icon-btn" data-peg-del title="Hapus pegawai">${ic('x')}</button></div>`;
+    const dasarRow = (v) => `<div class="peg-row"><input class="input" name="dasar" placeholder="Dasar SPT (peraturan / surat / nota dinas)" value="${esc(v)}"><button type="button" class="icon-btn" data-peg-del title="Hapus dasar">${ic('x')}</button></div>`;
+    const dasar0 = (m.laporan?.dasar || []);
+    const tujL = [...tuj]; const tuj0 = m.kotaTujuan || f.tujuan || ''; if (tuj0 && !tujL.includes(tuj0)) tujL.unshift(tuj0);
+    const html = `<div class="grid2 sppd-form">
       <div class="field" style="grid-column:span 5"><label>No. SPT</label><input class="input" name="sptNo" value="${esc(g?.sptNo || '')}"></div>
       <div class="field" style="grid-column:span 3"><label>Tgl. SPT</label><input class="input" type="date" name="sptTgl" value="${esc(g?.sptTgl || '')}"></div>
       <div class="field" style="grid-column:span 4"><label>Jenis</label><select class="input" name="jenis"><option value="dalam" ${jns !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${jns === 'luar' ? 'selected' : ''}>Luar daerah</option></select></div>
-      <div class="field" style="grid-column:1/-1"><label>Maksud / Keperluan</label><textarea class="input" name="keperluan" rows="2">${esc(m.keperluan || f.maksud || '')}</textarea></div>
-      <div class="field" style="grid-column:span 4"><label>Tujuan</label><input class="input" name="kotaTujuan" list="dl-tuj2" value="${esc(m.kotaTujuan || f.tujuan || '')}"></div>
+      <h3 class="sp-h">Dasar SPT</h3>
+      <div id="dasar-list" style="grid-column:1/-1">${(dasar0.length ? dasar0 : ['']).map(dasarRow).join('')}</div>
+      <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="dasar-add">${ic('plus')} Tambah dasar</button></div>
+      <div class="field" style="grid-column:1/-1"><label>Maksud / Keperluan</label><textarea class="input" name="keperluan" rows="2" style="text-align:center">${esc(m.keperluan || f.maksud || '')}</textarea></div>
+      <div class="field" style="grid-column:span 4"><label>Tujuan</label><select class="input" name="kotaTujuan"><option value="">— pilih tujuan —</option>${tujL.map((n) => `<option ${n === tuj0 ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
       <div class="field" style="grid-column:span 4"><label>Lembaga / Instansi (Visum)</label><input class="input" name="instansiTujuan" value="${esc(m.instansiTujuan || '')}"></div>
       <div class="field" style="grid-column:span 2"><label>Tgl. Berangkat</label><input class="input" type="date" name="berangkat" value="${esc(m.berangkat || '')}"></div>
       <div class="field" style="grid-column:span 2"><label>Tgl. Kembali</label><input class="input" type="date" name="kembali" value="${esc(m.kembali || '')}"></div>
@@ -814,18 +821,24 @@
         uangHarian: mm.uangHarian, bayar30: mm.bayar30, transportDarat: mm.transportDarat, transportLaut: mm.transportLaut, transportTaksi: mm.transportTaksi, kontribusi: mm.kontribusi, representasi: mm.representasi, hotel: mm.hotel || {}, tiket: mm.tiket || { pergi: {}, pulang: {} } });
       const empty = { uangHarian: 0, bayar30: false, transportDarat: 0, transportLaut: 0, transportTaksi: 0, kontribusi: 0, representasi: 0, hotel: {}, tiket: { pergi: {}, pulang: {} } };
       const exist = g ? g.members : [];
+      const dasar = fd.getAll('dasar').map((v) => String(v).trim()).filter(Boolean);
       for (const n of names2) {
         const mem = exist.find((y) => y.nama === n);
-        if (mem?.m) await api(`/api/penatausahaan/sppd/${encodeURIComponent(mem.m.id)}`, { method: 'PUT', body: { ...full(mem.m), ...common } });
-        else await api('/api/penatausahaan/sppd', { method: 'POST', body: { ...empty, jenis: mem ? (mem.jns === 'biasa' ? 'luar' : 'dalam') : sv('jenis'), noBku: mem?.noBku || '', sppdNo: mem?.sppdNo || '', namaPegawai: n, ...common } });
+        let id = mem?.m?.id;
+        if (id) await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...full(mem.m), ...common } });
+        else id = (await api('/api/penatausahaan/sppd', { method: 'POST', body: { ...empty, jenis: mem ? (mem.jns === 'biasa' ? 'luar' : 'dalam') : sv('jenis'), noBku: mem?.noBku || '', sppdNo: mem?.sppdNo || '', namaPegawai: n, ...common } })).id;
+        await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}/laporan`, { method: 'PUT', body: { ...(mem?.m?.laporan || {}), dasar } });
       }
       for (const mem of exist) if (!names2.includes(mem.nama) && mem.m) await api(`/api/penatausahaan/sppd/${encodeURIComponent(mem.m.id)}`, { method: 'PUT', body: { ...full(mem.m), sptNo: '', sptTgl: '' } });
       spDone(edit ? 'SPT diperbarui.' : 'SPT ditambahkan.');
     });
     const f2 = $('form', bg); f2.classList.add('wide');
     const lst = $('#peg-list', bg);
-    $('#peg-add', bg).addEventListener('click', () => { lst.insertAdjacentHTML('beforeend', pegRow('')); lst.lastElementChild.querySelector('input').focus(); });
-    lst.addEventListener('click', (e) => { const d = e.target.closest('[data-peg-del]'); if (d) { if (lst.children.length > 1) d.closest('.peg-row').remove(); else d.closest('.peg-row').querySelector('input').value = ''; } });
+    $('#peg-add', bg).addEventListener('click', () => { lst.insertAdjacentHTML('beforeend', pegRow('')); lst.lastElementChild.querySelector('select').focus(); });
+    const delRow = (e) => { const d = e.target.closest('[data-peg-del]'); if (d) { const l = d.closest('.peg-row').parentNode; if (l.children.length > 1) d.closest('.peg-row').remove(); else d.closest('.peg-row').querySelector('input,select').value = ''; } };
+    lst.addEventListener('click', delRow);
+    const dl = $('#dasar-list', bg); dl.addEventListener('click', delRow);
+    $('#dasar-add', bg).addEventListener('click', () => { dl.insertAdjacentHTML('beforeend', dasarRow('')); dl.lastElementChild.querySelector('input').focus(); });
   }
   function spMasterForm(kind, r) {
     const edit = !!r;
