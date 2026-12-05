@@ -247,13 +247,15 @@
         <div class="card">
           <div class="card-h"><h2>Pagu Anggaran ${esc(d.meta.opd)}</h2></div>
           <div class="big">Rp ${rp(rk.pagu)}</div>
-          <div class="real-row"><span>Terealisasi (SPJ)</span><b>Rp ${rp(rk.realSd)}</b><span class="pill up">${pc(rk.persen)}%</span></div>
-          <div class="real-row"><span>Realisasi keuangan (RFK)</span><b id="rfk-rp">…</b></div>
+          <div class="real-grid">
+            <span>Terealisasi (SPJ)</span><b>Rp ${rp(rk.realSd)}</b><span class="pill up">${pc(rk.persen)}%</span>
+            <span>Realisasi keuangan (RFK)</span><b id="rfk-rp">…</b><span></span>
+          </div>
           <div class="actions-2">
             <a class="btn-soft" href="#/bku">${ic('up')} Input BKU</a>
             <a class="btn-soft" href="#/rfk">${ic('down')} Input RFK</a>
           </div>
-          <div class="card-h"><h2>Posisi Anggaran & Kas</h2><a class="link-btn" href="#/laporan">${ic('report')} Laporan BP/BPP</a></div>
+          <div class="card-h"><h2>Posisi Anggaran & Kas</h2></div>
           <div class="tiles">
             ${tile('coins', '#22A06B', 'Realisasi s.d. bulan ini', rk.realSd)}
             ${tile('wallet', '#006EFF', 'Sisa Anggaran', rk.sisa)}

@@ -501,3 +501,6 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .dash .bar-row { grid-template-columns: minmax(0, 1fr) 90px 52px; gap: 12px; }
 .dash .bar-row .nm { white-space: normal; overflow: visible; text-overflow: clip; font-size: 13px; line-height: 1.25; }
 .dash .bidang-list { max-height: none; overflow: auto; flex: 1; min-height: 0; }
+
+.real-grid { display: grid; grid-template-columns: auto auto auto; justify-content: start; align-items: center; column-gap: 14px; row-gap: 6px; margin-top: 8px; font-size: 14px; color: var(--text-2); }
+.real-grid b { color: var(--text); font-variant-numeric: tabular-nums; font-size: 16px; text-align: right; justify-self: end; }
