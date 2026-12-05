@@ -249,7 +249,7 @@
           <div class="big">Rp ${rp(rk.pagu)}</div>
           <div class="real-grid">
             <span>Terealisasi (SPJ)</span><b>Rp ${rp(rk.realSd)}</b><span class="pill up">${pc(rk.persen)}%</span>
-            <span>Realisasi keuangan (RFK)</span><b id="rfk-rp">…</b><span></span>
+            <span>Sisa Anggaran</span><b>Rp ${rp(rk.sisa)}</b><span></span>
           </div>
           <div class="actions-2">
             <a class="btn-soft" href="#/bku">${ic('up')} Input BKU</a>
@@ -265,7 +265,7 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
           <div class="card">
-            <div class="card-h"><h2>Realisasi RFK</h2><a class="link-btn" href="#/laporan-rfk">${ic('rfkrep')} Laporan RFK</a></div>
+            <div class="card-h"><h2>Realisasi RFK</h2><a class="link-btn" href="#/cetak/rfk-lengkap">${ic('rfkrep')} Laporan RFK</a></div>
             <div class="money-cards" id="rfk-cards">
               <div class="mcard green"><div class="top">Keuangan<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d.</div><div class="val">…</div></div></div>
               <div class="mcard primary"><div class="top">Fisik<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d.</div><div class="val">…</div></div></div>
@@ -287,7 +287,6 @@
       const b = lastBulan(r);
       const t = RC.compute(r.master, r.idx, b);
       const el = $('#rfk-cards'); if (!el) return;
-      const rr = $('#rfk-rp'); if (rr) rr.textContent = `Rp ${rp(t.rp)}`;
       el.innerHTML = `
         <div class="mcard green"><div class="top">Keuangan<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d. ${BULAN[b - 1]}</div><div class="val">${pc(t.keu)}%</div></div></div>
         <div class="mcard primary"><div class="top">Fisik<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d. ${BULAN[b - 1]}</div><div class="val">${pc(t.fisik)}%</div></div></div>`;
