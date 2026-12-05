@@ -14,14 +14,16 @@ Panduan pemasangan: [DEPLOY.md](DEPLOY.md).
 
 | Path | Isi |
 | --- | --- |
-| `web/` | Hasil build aplikasi (React) + `ek-adapter.js` (mengalihkan `/api/...` ke Supabase) + `config.js` |
+| `web/` | Aplikasi web tanpa build step: `index.html`, `app.js`, `app.css`, `config.js` (URL API diisi GitHub Actions) |
 | `supabase/setup.sql` | Skema database, kunci akses, fungsi `ekeuangan.set_admin` |
 | `supabase/functions/ekeuangan-api/index.ts` | Edge Function (satu file, siap ditempel di editor Supabase) |
 
 ## Catatan
 
-- Kode sumber React asli tidak tersedia; `web/assets/` adalah bundle hasil build yang identitasnya sudah
-  disesuaikan. Perubahan tampilan besar sebaiknya dibuat dari kode sumber lalu di-build ulang.
+- Menu: Dashboard, DPA, BKU (tabel input), RFK (tabel input realisasi fisik & keuangan per sub kegiatan),
+  Katalog Laporan, Laporan RFK, Pengguna. Setiap laporan dicetak lewat pratinjau A4/F4 (simpan sebagai PDF dari browser).
+- Tabel input RFK menyimpan nilai kumulatif s.d. akhir bulan per sub kegiatan (`ekeuangan.rfk_input`); kunci baris
+  mengikuti urutan program.kegiatan.sub kegiatan pada dokumen RFK yang dimuat.
 - Endpoint API meniru server lokal `127.0.0.1:4120`: `/api/auth/*`, `/api/app`, `/api/penganggaran/dpa/...`,
   `/api/penatausahaan/bku/...`, `/api/admin/users/...`.
 - Input manual (DPA, rekening, BKU) disimpan terpisah dari dokumen dasar; agregat ringkasan, program, bidang,
