@@ -74,7 +74,7 @@ hPanel → Domain `dlhbengkalis.id` → **DNS / Nameservers** → Add record (sa
 
 Urutan pemasangan (setelah langkah 1–3):
 
-1. Supabase → SQL Editor: jalankan `supabase/setup.sql`, lalu `supabase/ibku.sql` (tabel `bku_line`, `sppd`, kolom `settings.ibku_opening`).
+1. Supabase → SQL Editor: jalankan `supabase/setup.sql`, lalu `supabase/ibku.sql` (tabel `bku_line`, `sppd`, kolom `settings.ibku_opening`). Lalu jalankan `supabase/dpa2.sql` (tabel `ibku_periode`, `dpa_override`, `dpa_rincian`: Tambah Periode BKU, edit/hapus DPA, rincian objek belanja).
 2. Deploy ulang Edge Function `ekeuangan-api` (`supabase/functions/ekeuangan-api/index.ts`).
 3. Impor baris IBKU dari Excel (data keuangan, **jangan di-commit**; file `*ibku-seed*` sudah di-ignore):
    `python3 tools/ibku_seed.py "<file>.xlsm" /tmp/ekeuangan-ibku-seed` → jalankan `.sql` hasilnya di SQL Editor.
