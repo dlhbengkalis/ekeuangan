@@ -44,4 +44,10 @@ core.applyIbku(doc, { bkuSaldoAwal: 110978330, resume: {}, panjar: {} }, lines, 
 eq('applyIbku: realisasi bulan ini', doc.subkegiatan.reduce((s, x) => s + x.realIni, 0), 1043233901);
 eq('applyIbku: realisasi s.d. = bulan ini (tanpa saldo awal)', doc.subkegiatan.reduce((s, x) => s + x.realSpj, 0), 1043233901);
 eq('applyIbku: saldo akhir BKU BP', doc.bku.at(-1).saldo, 110978330 + 624140095 - 643664045);
+// 5. Panjar UP/GU: dokumen dasar = saldo SEBELUM bulan IBKU (Excel RESUME: awal 3.934.990, bulan ini -1.362.140, akhir 2.572.850)
+const sub0 = doc.subkegiatan[0].kode;
+const basePj = { bkuSaldoAwal: 110978330, resume: {}, panjar: { [sub0]: { gu: { panjar: 3934990, spj: 0, kembali: 0, kasda: 0 }, tu: {} } } };
+const panjarTotal = (opening) => { const d2 = structuredClone(doc); for (const x of d2.subkegiatan) { x.realIni = 0; x.realSpj = 0; } core.applyIbku(d2, basePj, lines, { buku: 'BP', opening }); return d2.subkegiatan.reduce((t, x) => t + (x.panjarGu || 0), 0); };
+eq('Panjar UP/GU akhir (tanpa kunci)', panjarTotal(null), 2572850);
+eq('Panjar UP/GU akhir (setelah kunci saldo awal)', panjarTotal(core.computeIbkuOpening(basePj, lines, core.ibkuPeriode(lines))), 2572850);
 console.log('periode:', doc.meta.periode, '| baris BKU BP:', doc.bku.length, '| SPM:', doc.spm.length, '| peringatan:', doc.ibku.peringatan.length ? doc.ibku.peringatan : 'tidak ada');
