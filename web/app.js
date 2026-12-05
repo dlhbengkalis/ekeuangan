@@ -640,7 +640,7 @@
       <td class="stk"><span>${esc(x.tujuan) || '<i class="muted">—</i>'}</span><span class="muted">${esc(x.maksud)}</span></td>
       <td class="num" style="white-space:nowrap"><b>${rp(x.nilai)}</b></td>
       <td><div class="row-actions">${canWrite() ? `<button class="icon-btn" title="Ubah / lengkapi SPT & SPPD" data-act="sppd-edit">${ic('edit')}</button>${x.key ? `<button class="icon-btn" title="Hapus data SPPD" data-act="sppd-del">${ic('trash')}</button>` : ''}` : ''}</div></td></tr>`).join('');
-    $('#app').innerHTML = shell('sppd', 'Perjalanan Dinas (SPPD)', 'Otomatis dari BKU: pengeluaran dengan kode belanja 5.1.02.04.001. Nama, maksud, dan kecamatan diekstrak dari Uraian.', `
+    $('#app').innerHTML = shell('sppd', 'Perjalanan Dinas (SPPD)', '', `
       <div class="toolbar tb-sm"><div class="search">${ic('search')}<input class="input" id="sppd-q" placeholder="Cari BKU, SPT, nama, SPPD, tujuan…" value="${esc(S.sppdQ || '')}"></div><div class="grow"></div>
         <span class="muted small">${list.length} perjalanan · total Rp ${rp(sum(list, (x) => x.nilai))}</span>
         ${canWrite() ? `<button class="btn primary btn-xs" data-act="sppd-add">${ic('plus')} Tambah SPPD</button>` : ''}</div>
