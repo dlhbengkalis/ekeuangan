@@ -594,22 +594,51 @@
     const tiket = parseNum(x.tiket?.pergi?.harga) + parseNum(x.tiket?.pulang?.harga);
     return { hari, lumsum, hotel, tiket, total: lumsum + hotel + tiket + x.transportDarat + x.transportLaut + x.transportTaksi + x.kontribusi + x.representasi };
   };
+  // Baris SPPD otomatis dari BKU: pengeluaran (K) dengan kode belanja 5.1.02.04.001*; uraian diekstrak
+  const SPPD_KB = '5.1.02.04.001';
+  const parseSppdUraian = (u) => {
+    const t = String(u || '').replace(/\s+/g, ' ').trim();
+    const nama = (t.match(/\bAn\.?\s*(.+?)\s+dalam rangka\b/i) || [])[1] || '';
+    let maksud = (t.match(/dalam rangka\s+(.+?)(?:\s+dasar\s+SPD\b|\s*$)/i) || [])[1] || '';
+    const kec = (t.match(/Kecamatan\s+(.+?)(?=\s+(?:Kabupaten|Kab\.|dasar)\b|$)/i) || [])[1] || '';
+    maksud = maksud.replace(/\s*(?:di\s+)?Kecamatan\s+.*$/i, '').trim();
+    if (!maksud && !nama) maksud = t.replace(/^(?:Di\s*bayarkan|Pembayaran)\s+(?:biaya\s+)?(?:belanja\s+)?/i, '');
+    const sppdNo = (t.match(/SPD\s*Nomor\s*:?\s*(\S+)/i) || [])[1] || '';
+    return { nama: nama.trim(), maksud, kec: kec.trim(), sppdNo };
+  };
   async function pageSppd() {
-    const r = await api('/api/penatausahaan/sppd'); S.sppd = r.rows;
+    const [r, ibm] = await Promise.all([api('/api/penatausahaan/sppd'), api('/api/penatausahaan/ibku?pencatat=ALL')]);
+    S.sppd = r.rows;
+    const bulan = ibm.bulan || [];
+    const parts = await Promise.all(bulan.map((b) => (b === ibm.periode ? Promise.resolve(ibm) : api(`/api/penatausahaan/ibku?pencatat=ALL&bulan=${b}`))));
+    const lines = parts.flatMap((p) => p.lines || []).filter((l) => l.mk === 'K' && String(l.kodeBelanja || '').startsWith(SPPD_KB));
+    const uniq = new Map(lines.map((l) => [l.id || l.noBku, l]));
+    const master = new Map(S.sppd.filter((x) => x.noBku).map((x) => [x.noBku, x]));
+    const items = [...uniq.values()].map((l) => {
+      const p = parseSppdUraian(l.uraian), m = master.get(l.noBku);
+      return { key: m ? m.id : '', bku: l, m, noBku: l.noBku, tglBku: l.tanggal, sptNo: m?.sptNo || '', sptTgl: m?.sptTgl || '',
+        nama: m?.namaPegawai || p.nama, sppdNo: m?.sppdNo || p.sppdNo, tujuan: m?.kotaTujuan || p.kec, maksud: m?.keperluan || p.maksud, nilai: Number(l.jumlah) || 0, p };
+    });
+    // SPPD manual yang belum terkait baris BKU
+    const bkuNos = new Set(items.map((x) => x.noBku));
+    for (const m of S.sppd) if (!m.noBku || !bkuNos.has(m.noBku)) items.push({ key: m.id, m, noBku: m.noBku || '', tglBku: '', sptNo: m.sptNo, sptTgl: m.sptTgl, nama: m.namaPegawai, sppdNo: m.sppdNo, tujuan: m.kotaTujuan, maksud: m.keperluan, nilai: sppdTotal(m).total, manual: true });
+    items.sort((a, b) => String(a.tglBku || '9').localeCompare(String(b.tglBku || '9')) || String(a.noBku).localeCompare(String(b.noBku), 'en', { numeric: true }));
+    S.sppdItems = items;
     const q = (S.sppdQ || '').toLowerCase();
-    const list = S.sppd.filter((x) => !q || [x.namaPegawai, x.sptNo, x.sppdNo, x.kotaTujuan, x.keperluan].join(' ').toLowerCase().includes(q));
-    const body = list.map((x) => { const t = sppdTotal(x); return `<tr data-key="${esc(x.id)}"><td><b>${esc(x.namaPegawai)}</b><br><span class="small muted">${esc(x.keperluan)}</span></td>
-      <td class="small">${esc(x.sptNo)}<br>${esc(fmtTgl(x.sptTgl))}</td><td class="small">${esc(x.sppdNo)}</td><td class="small">${esc(x.kotaTujuan)}<br><span class="muted">${esc(x.instansiTujuan)}</span></td>
-      <td class="small" style="white-space:nowrap">${esc(fmtTgl(x.berangkat))}<br>s.d. ${esc(fmtTgl(x.kembali))}</td><td class="c">${t.hari || ''}</td><td class="num">${rp(t.total)}</td>
-      <td><span class="tag ${x.jenis === 'luar' ? '' : 'grey'}">${x.jenis === 'luar' ? 'Luar daerah' : 'Dalam daerah'}</span></td>
-      <td><div class="row-actions">${canWrite() ? `<button class="icon-btn" title="Ubah" data-act="sppd-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus" data-act="sppd-del">${ic('trash')}</button>` : ''}</div></td></tr>`; }).join('');
-    $('#app').innerHTML = shell('sppd', 'Perjalanan Dinas (SPPD)', 'Master input SPPD — dipisah dari input BKU. Rekap dalam/luar daerah dapat dicetak dari Laporan BP/BPP.', `
-      <div class="toolbar"><div class="search">${ic('search')}<input class="input" id="sppd-q" placeholder="Cari nama, SPT, SPPD, tujuan…" value="${esc(S.sppdQ || '')}"></div><div class="grow"></div>
-        <span class="muted small">${list.length} perjalanan · estimasi total ${rp(sum(list, (x) => sppdTotal(x).total))}</span>
-        ${canWrite() ? `<button class="btn primary" data-act="sppd-add">${ic('plus')} Tambah SPPD</button>` : ''}</div>
-      <div class="table-wrap"><table class="data"><thead><tr><th>Pegawai / Maksud</th><th>SPT</th><th>SPPD</th><th>Tujuan</th><th>Berangkat – Kembali</th><th class="c">Hari</th><th class="num">Estimasi biaya (Rp)</th><th>Jenis</th><th></th></tr></thead>
-      <tbody>${body || '<tr><td colspan="9" class="empty">Belum ada data SPPD.</td></tr>'}</tbody></table></div>
-      <p class="muted small" style="margin-top:8px">Estimasi biaya = uang harian × hari (× 30% bila tanpa menginap) + hotel (biaya per malam × malam) + transportasi + kontribusi + representasi + tiket. Nilai resmi mengikuti SPJ.</p>`);
+    const list = items.filter((x) => !q || [x.noBku, x.sptNo, x.nama, x.sppdNo, x.tujuan, x.maksud].join(' ').toLowerCase().includes(q));
+    const body = list.map((x, i) => `<tr data-idx="${items.indexOf(x)}"${x.key ? ` data-key="${esc(x.key)}"` : ''}>
+      <td class="stk"><span>${esc(x.noBku) || '<i class="muted">—</i>'}</span><span class="muted">${esc(x.tglBku ? fmtTgl(x.tglBku) : '')}</span></td>
+      <td class="stk"><span>${esc(x.sptNo) || '<i class="muted">—</i>'}</span><span class="muted">${esc(x.sptTgl ? fmtTgl(x.sptTgl) : '')}</span></td>
+      <td class="stk"><span><b>${esc(x.nama) || '<i class="muted">—</i>'}</b></span><span class="muted">${esc(x.sppdNo)}</span></td>
+      <td class="stk"><span>${esc(x.tujuan) || '<i class="muted">—</i>'}</span><span class="muted">${esc(x.maksud)}</span></td>
+      <td class="num" style="white-space:nowrap"><b>${rp(x.nilai)}</b></td>
+      <td><div class="row-actions">${canWrite() ? `<button class="icon-btn" title="Ubah / lengkapi SPT & SPPD" data-act="sppd-edit">${ic('edit')}</button>${x.key ? `<button class="icon-btn" title="Hapus data SPPD" data-act="sppd-del">${ic('trash')}</button>` : ''}` : ''}</div></td></tr>`).join('');
+    $('#app').innerHTML = shell('sppd', 'Perjalanan Dinas (SPPD)', 'Otomatis dari BKU: pengeluaran dengan kode belanja 5.1.02.04.001. Nama, maksud, dan kecamatan diekstrak dari Uraian.', `
+      <div class="toolbar tb-sm"><div class="search">${ic('search')}<input class="input" id="sppd-q" placeholder="Cari BKU, SPT, nama, SPPD, tujuan…" value="${esc(S.sppdQ || '')}"></div><div class="grow"></div>
+        <span class="muted small">${list.length} perjalanan · total Rp ${rp(sum(list, (x) => x.nilai))}</span>
+        ${canWrite() ? `<button class="btn primary btn-xs" data-act="sppd-add">${ic('plus')} Tambah SPPD</button>` : ''}</div>
+      <div class="table-wrap"><table class="data"><thead><tr><th>BKU<br><span class="muted">No. · Tanggal</span></th><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama · No. SPPD</span></th><th>SPPD<br><span class="muted">Nama tujuan · Maksud</span></th><th class="num">Nilai Kwitansi (Rp)</th><th></th></tr></thead>
+      <tbody>${body || '<tr><td colspan="6" class="empty">Belum ada pengeluaran BKU dengan kode belanja 5.1.02.04.001.</td></tr>'}</tbody></table></div>`);
     const qi = $('#sppd-q');
     qi.addEventListener('input', () => { S.sppdQ = qi.value; clearTimeout(S.sppdT); S.sppdT = setTimeout(() => { render(); setTimeout(() => { const n = $('#sppd-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
   }
@@ -1147,7 +1176,7 @@
       if (act === 'ibku-edit') { await loadApp(); return ibkuForm(S.ibku.lines.find((l) => l.id === tr.dataset.key)); }
       if (act === 'ibku-del') { const l = S.ibku.lines.find((x) => x.id === tr.dataset.key); if (!confirm(`Hapus baris ${l?.noBku}? Laporan akan dihitung ulang.`)) return; await api(`/api/penatausahaan/ibku/${encodeURIComponent(tr.dataset.key)}`, { method: 'DELETE' }); toast('Baris dihapus.'); S.app = null; render(); return; }
       if (act === 'sppd-add') return sppdForm(null);
-      if (act === 'sppd-edit') return sppdForm(S.sppd.find((x) => x.id === tr.dataset.key));
+      if (act === 'sppd-edit') { const it = S.sppdItems?.[Number(tr.dataset.idx)]; if (it?.m) return sppdForm(it.m); if (!it) return; return sppdForm({ noBku: it.noBku, namaPegawai: it.nama, keperluan: it.maksud, kotaTujuan: it.tujuan, sppdNo: it.sppdNo, jenis: 'dalam' }, true); }
       if (act === 'sppd-del') { const x = S.sppd.find((y) => y.id === tr.dataset.key); if (!confirm(`Hapus SPPD ${x?.namaPegawai}?`)) return; await api(`/api/penatausahaan/sppd/${encodeURIComponent(tr.dataset.key)}`, { method: 'DELETE' }); toast('SPPD dihapus.'); render(); return; }
       if (act === 'bku-add') { a.disabled = true; await api('/api/penatausahaan/bku', { method: 'POST', body: bkuRowData(tr) }); toast('Transaksi ditambahkan.'); await loadApp(true); render(); return; }
       if (act === 'bku-edit') { S.bkuEdit = tr.dataset.key; render(); return; }
