@@ -33,7 +33,7 @@ jobs:
           printf "window.EKEUANGAN_API_BASE = '%s';\n" "$EKEUANGAN_API_BASE" > _site/config.js
           cp _site/index.html _site/404.html
           echo "ekeuangan.dlhbengkalis.id" > _site/CNAME
-          test -f _site/assets/*.js || { echo "::error::Bundle aplikasi (web/assets) belum diunggah."; exit 1; }
+          test -f _site/app.js || { echo "::error::web/app.js tidak ditemukan."; exit 1; }
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
