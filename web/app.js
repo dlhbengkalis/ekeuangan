@@ -672,7 +672,8 @@
     if (tab === 'spt') {
       const gmap = new Map(), groups = [];
       for (const x of list) {
-        const k = x.sptNo ? `n:${x.sptNo}` : `i:${ix(x)}`;
+        const mk = `${String(x.maksud || '').trim().toLowerCase()}|${String(x.tujuan || '').trim().toLowerCase()}|${x.m?.berangkat || ''}`;
+        const k = x.sptNo ? `n:${x.sptNo}` : (String(x.maksud || '').trim() ? `m:${mk}` : `i:${ix(x)}`);
         if (!gmap.has(k)) { const o = { sptNo: x.sptNo, sptTgl: x.sptTgl, members: [] }; gmap.set(k, o); groups.push(o); }
         gmap.get(k).members.push(x);
       }
