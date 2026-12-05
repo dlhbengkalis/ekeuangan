@@ -1367,7 +1367,7 @@ async function handle(req: Request): Promise<Response> {
         const br = await sql`select * from ekeuangan.sppd_biaya where kind = ${kind} order by tujuan, tingkat`;
         return json(req, { rows: br.map((r: Any) => ({ id: Number(r.id), tujuan: r.tujuan, jenis: r.jenis, tingkat: r.tingkat, nilai: Number(r.nilai ?? 0) })) });
       }
-      const rows = kind === 'pegawai' ? await sql`select * from ekeuangan.sppd_pegawai order by urut, id`
+      const rows = kind === 'pegawai' ? await sql`select * from ekeuangan.sppd_pegawai order by (urut = 0), urut, id`
         : kind === 'tujuan' ? await sql`select * from ekeuangan.sppd_tujuan order by nama`
         : await sql`select * from ekeuangan.sppd_standar order by kota`;
       return json(req, { rows: rows.map((r: Any) => ({
