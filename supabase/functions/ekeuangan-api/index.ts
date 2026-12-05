@@ -41,7 +41,7 @@ export interface ManualState {
   /** Perubahan DPA (nama/pagu/hapus) atas sub kegiatan & rekening dokumen dasar. rek: kunci "sub|rek". */
   overrides?: { sub: Record<string, { nama?: string | null; hapus?: boolean }>; rek: Record<string, { nama?: string | null; pagu?: number | null; hapus?: boolean }> };
   /** Rincian objek belanja per rekening: koefisien × harga satuan = total. */
-  rincian?: { id: string; subKode: string; rekKode: string; uraian: string; koefisien: number; satuan: string; hargaSatuan: number }[];
+  rincian?: { id: string; subKode: string; rekKode: string; uraian: string; spesifikasi?: string; koefisien: number; satuan: string; hargaSatuan: number }[];
 }
 
 const BULAN: Record<string, number> = {
@@ -152,7 +152,7 @@ export function compose(base: Any, manual: ManualState): Any {
     const sub = doc.subkegiatan.find((x: Any) => x.kode === r.subKode);
     const bel = sub?.belanja.find((b: Any) => b.kode === r.rekKode);
     if (!bel) continue;
-    (bel.rincian = bel.rincian || []).push({ id: r.id, uraian: r.uraian, koefisien: r.koefisien, satuan: r.satuan, hargaSatuan: r.hargaSatuan, total: Math.round(r.koefisien * r.hargaSatuan) });
+    (bel.rincian = bel.rincian || []).push({ id: r.id, uraian: r.uraian, spesifikasi: r.spesifikasi || '', koefisien: r.koefisien, satuan: r.satuan, hargaSatuan: r.hargaSatuan, total: Math.round(r.koefisien * r.hargaSatuan) });
   }
   for (const s of doc.subkegiatan) for (const b of s.belanja) if (b.rincian) b.rincianTotal = sumBy(b.rincian, (x: Any) => x.total);
   for (const s of doc.subkegiatan) if (touched.has(s.kode)) refreshSub(s);
@@ -606,7 +606,7 @@ async function loadManual(): Promise<ManualState> {
     })),
     bkuNextNo: st[0]?.bku_next_no ?? null,
     overrides,
-    rincian: (rinc as Any[]).map((r) => ({ id: r.id, subKode: r.sub_kode, rekKode: r.rek_kode, uraian: r.uraian, koefisien: Number(r.koefisien), satuan: r.satuan, hargaSatuan: Number(r.harga_satuan) })),
+    rincian: (rinc as Any[]).map((r) => ({ id: r.id, subKode: r.sub_kode, rekKode: r.rek_kode, uraian: r.uraian, spesifikasi: r.spesifikasi || '', koefisien: Number(r.koefisien), satuan: r.satuan, hargaSatuan: Number(r.harga_satuan) })),
   };
 }
 async function loadBase(): Promise<Any> {
@@ -898,7 +898,7 @@ async function handle(req: Request): Promise<Response> {
       if (seg[6] === 'rincian') {
         const readR = async () => {
           const b = await body();
-          const r = { uraian: str(b.uraian, 300), koefisien: Number(b.koefisien), satuan: str(b.satuan, 40), hargaSatuan: int(b.hargaSatuan) };
+          const r = { uraian: str(b.uraian, 300), spesifikasi: str(b.spesifikasi, 1000), koefisien: Number(b.koefisien), satuan: str(b.satuan, 40), hargaSatuan: int(b.hargaSatuan) };
           if (!r.uraian || !r.satuan) throw new HttpError(400, 'Uraian dan satuan wajib diisi.');
           if (!Number.isFinite(r.koefisien) || r.koefisien <= 0) throw new HttpError(400, 'Koefisien harus lebih dari 0.');
           if (r.hargaSatuan < 0) throw new HttpError(400, 'Harga satuan tidak boleh negatif.');
@@ -907,13 +907,13 @@ async function handle(req: Request): Promise<Response> {
         if (seg.length === 7 && m === 'POST') {
           const r = await readR();
           const id = crypto.randomUUID();
-          await sql`insert into ekeuangan.dpa_rincian (id, sub_kode, rek_kode, uraian, koefisien, satuan, harga_satuan, dibuat_oleh)
-            values (${id}, ${kode}, ${rek}, ${r.uraian}, ${r.koefisien}, ${r.satuan}, ${r.hargaSatuan}, ${me.id})`;
+          await sql`insert into ekeuangan.dpa_rincian (id, sub_kode, rek_kode, uraian, spesifikasi, koefisien, satuan, harga_satuan, dibuat_oleh)
+            values (${id}, ${kode}, ${rek}, ${r.uraian}, ${r.spesifikasi}, ${r.koefisien}, ${r.satuan}, ${r.hargaSatuan}, ${me.id})`;
           return json(req, { ok: true, id }, 201);
         }
         if (seg.length === 8 && m === 'PUT') {
           const r = await readR();
-          const upd = await sql`update ekeuangan.dpa_rincian set uraian = ${r.uraian}, koefisien = ${r.koefisien}, satuan = ${r.satuan}, harga_satuan = ${r.hargaSatuan}
+          const upd = await sql`update ekeuangan.dpa_rincian set uraian = ${r.uraian}, spesifikasi = ${r.spesifikasi}, koefisien = ${r.koefisien}, satuan = ${r.satuan}, harga_satuan = ${r.hargaSatuan}
             where id = ${seg[7]} and sub_kode = ${kode} and rek_kode = ${rek} returning id`;
           if (!upd.length) throw new HttpError(404, 'Rincian tidak ditemukan.');
           return json(req, { ok: true });

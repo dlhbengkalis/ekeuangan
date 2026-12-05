@@ -314,8 +314,8 @@
             <td class="num">${rp(b.pagu)}</td><td class="num">${rp(b.realSpj)}</td><td class="num">${rp(b.pagu - b.realSpj)}</td><td class="num">${pc(pct(b.realSpj, b.pagu))}</td></tr>`);
           if (!orek) continue;
           const tot = rin.reduce((t, x) => t + x.total, 0), sel = b.pagu - tot;
-          rows.push(`<tr class="rinc-row"><td></td><td colspan="5"><table class="rinc"><thead><tr><th>Rincian Objek Belanja</th><th class="num">Koefisien</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Total (Rp)</th><th></th></tr></thead><tbody>
-            ${rin.map((x) => `<tr><td>${esc(x.uraian)}</td><td class="num">${fmtKoef(x.koefisien)}</td><td>${esc(x.satuan)}</td><td class="num">${rp(x.hargaSatuan)}</td><td class="num">${rp(x.total)}</td>
+          rows.push(`<tr class="rinc-row"><td></td><td colspan="5"><table class="rinc"><thead><tr><th>Rincian Objek Belanja</th><th class="num">Koefisien</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Total (Rp)</th><th><div class="row-actions">${canWrite() ? abtn('Tambah rincian', 'add-rinc', 'plus', dr) : ''}</div></th></tr></thead><tbody>
+            ${rin.map((x) => `<tr><td>${esc(x.uraian)}${x.spesifikasi ? `<div class="muted spek">Spesifikasi: ${esc(x.spesifikasi)}</div>` : ''}</td><td class="num">${fmtKoef(x.koefisien)}</td><td>${esc(x.satuan)}</td><td class="num">${rp(x.hargaSatuan)}</td><td class="num">${rp(x.total)}</td>
               <td><div class="row-actions">${canWrite() ? abtn('Ubah rincian', 'edit-rinc', 'edit', `${dr} data-id="${esc(x.id)}"`) + abtn('Hapus rincian', 'del-rinc', 'trash', `${dr} data-id="${esc(x.id)}"`) : ''}</div></td></tr>`).join('') || '<tr><td colspan="6" class="empty">Belum ada rincian objek belanja.</td></tr>'}
             </tbody>${rin.length ? `<tfoot><tr><td colspan="4">Jumlah rincian</td><td class="num">${rp(tot)}</td><td></td></tr>
               <tr><td colspan="4">Selisih terhadap pagu rekening (${rp(b.pagu)})</td><td class="num" style="color:${sel === 0 ? 'inherit' : 'var(--red)'}">${rp(sel)}</td><td></td></tr></tfoot>` : ''}</table></td></tr>`);
@@ -351,12 +351,13 @@
   function dpaRincForm(k, r, item) {
     modal(`${item ? 'Ubah' : 'Tambah'} Rincian Objek Belanja — ${r}`, `
       <div class="field"><label>Uraian rincian objek belanja</label><input class="input" name="uraian" value="${esc(item?.uraian || '')}" required></div>
+      <div class="field"><label>Spesifikasi</label><textarea class="input" name="spesifikasi" rows="2" placeholder="mis. merek, ukuran, mutu, spesifikasi teknis">${esc(item?.spesifikasi || '')}</textarea></div>
       <div class="form-grid"><div class="field"><label>Koefisien</label><input class="input num" name="koefisien" inputmode="decimal" placeholder="mis. 2,5" value="${item ? fmtKoef(item.koefisien) : ''}" required></div>
       <div class="field"><label>Satuan</label><input class="input" name="satuan" placeholder="paket, rim, OH, …" value="${esc(item?.satuan || '')}" required></div>
       <div class="field"><label>Harga satuan (Rp)</label><input class="input num" name="hargaSatuan" inputmode="numeric" value="${item ? rp(item.hargaSatuan) : ''}" required></div></div>
       <div class="muted small">Total = koefisien × harga satuan (dihitung otomatis). Gunakan koma untuk desimal.</div>`,
       async (fd) => {
-        const body = { uraian: fd.get('uraian'), koefisien: parseKoef(fd.get('koefisien')), satuan: fd.get('satuan'), hargaSatuan: parseNum(fd.get('hargaSatuan')) };
+        const body = { uraian: fd.get('uraian'), spesifikasi: fd.get('spesifikasi'), koefisien: parseKoef(fd.get('koefisien')), satuan: fd.get('satuan'), hargaSatuan: parseNum(fd.get('hargaSatuan')) };
         await api(dpaUrl(k, r, `/rincian${item ? `/${encodeURIComponent(item.id)}` : ''}`), { method: item ? 'PUT' : 'POST', body });
         S.dpaOpen.add(k); S.dpaOpenRek.add(`${k}|${r}`); await dpaDone(item ? 'Rincian diubah.' : 'Rincian ditambahkan.');
       });

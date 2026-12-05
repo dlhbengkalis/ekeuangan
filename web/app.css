@@ -419,3 +419,5 @@ table.rinc th.num, table.rinc td.num { text-align: right; }
 table.rinc tfoot td { font-weight: 600; }
 table.rinc .row-actions .icon-btn { width: 22px; height: 22px; border-radius: 6px; }
 table.rinc .row-actions .icon-btn svg { width: 12px; height: 12px; }
+table.rinc .spek { font-size: 10px; margin-top: 2px; white-space: pre-wrap; }
+textarea.input { height: auto; padding: 10px 14px; resize: vertical; font-family: inherit; }

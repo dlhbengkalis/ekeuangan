@@ -40,3 +40,6 @@ revoke all on all sequences in schema ekeuangan from anon, authenticated;
 alter table ekeuangan.ibku_periode enable row level security;
 alter table ekeuangan.dpa_override enable row level security;
 alter table ekeuangan.dpa_rincian enable row level security;
+
+-- Spesifikasi rincian (ditampilkan di bawah uraian).
+alter table ekeuangan.dpa_rincian add column if not exists spesifikasi text not null default '';
