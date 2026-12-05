@@ -840,7 +840,7 @@
       <div class="print-bar"><a class="btn" href="#/sppd">${ic('back')} Kembali</a><b>${esc(judul)}</b><div class="grow"></div>
         <label class="small muted">Kertas</label><select class="input" id="pp-paper" style="width:90px;height:36px"><option ${paper === 'A4' ? 'selected' : ''}>A4</option><option ${paper === 'F4' ? 'selected' : ''}>F4</option></select>
         <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button></div>
-      <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} portrait; margin: 15mm 20mm; }</style>
+      <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} portrait; margin: 10mm 20mm 12mm 22mm; }</style>
       <div class="paper portrait ${paper} sp-doc">${kind !== 'sppd' ? spDocHtml(kind, it, kp) : it.members.map((y) => `<div class="sp-pb">${spDocHtml('sppd', it, kp, y)}</div>`).join('')}</div></div>`;
     $('#pp-paper').addEventListener('change', (e) => { location.hash = `#/cetak-sppd/${kind}?kertas=${e.target.value}`; });
   }
