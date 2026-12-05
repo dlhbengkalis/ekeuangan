@@ -706,7 +706,7 @@
       const sum_ = n('uangHarian') * hari * (tanpa ? 0.3 : 1) + n('transportDarat') + n('transportLaut') + n('transportTaksi') + n('representasi') + n('kontribusi')
         + (tanpa ? 0 : n('h_perMalam') * malam) + n('pergi_harga') + n('pulang_harga');
       $('#sp-total').value = `${rp(sum_)},00`;
-      const sel = Math.round((Number(x?.nilaiKw) || 0) - sum_), el = $('#sp-sel');
+      const sel = Math.round(sum_ - (Number(x?.nilaiKw) || 0)), el = $('#sp-sel');
       el.value = `${rp(sel)},00`; el.style.color = sel < 0 ? '#dc2626' : sel > 0 ? '#16a34a' : '#1d4ed8';
     };
     $$('.rp-in', f).forEach((el) => { el.addEventListener('input', () => { rpLive(el); total(); }); el.addEventListener('blur', () => rpBlur(el)); });
