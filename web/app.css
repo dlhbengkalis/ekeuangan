@@ -441,3 +441,13 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .shell.collapsed .menu-label { margin: 10px 0 4px; }
 .shell.collapsed .side-foot { padding: 8px 0; gap: 6px; }
 .shell.collapsed .avatar { width: 34px; height: 34px; font-size: 12px; }
+
+/* kontrol seragam setinggi tombol + Periode */
+.topbar .toolbar select.input { height: 28px; font-size: 12px; padding: 0 8px; width: auto; border-radius: 9px; }
+.topbar .toolbar .chip { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 9px; gap: 6px; }
+.topbar .toolbar .chip svg { width: 13px; height: 13px; }
+.topbar .toolbar .icon-btn { width: 28px; height: 28px; }
+.tb-sm select.input, .tb-sm .search .input { height: 28px; font-size: 12px; border-radius: 9px; }
+.tb-sm select.input { padding: 0 8px; }
+.tb-sm .search .input { padding-left: 32px; width: 240px; }
+.tb-sm .search svg { width: 14px; height: 14px; left: 10px; }
