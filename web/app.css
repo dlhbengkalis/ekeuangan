@@ -479,3 +479,22 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 
 .ibku-form .field.c9 { grid-column: span 9; }
 @media (max-width: 760px) { .ibku-form .field.c9 { grid-column: 1 / -1; } }
+
+/* dashboard satu layar */
+.chip.chip-per { background: #E8F1FF; color: #1d4ed8; font-weight: 700; border-color: #cfe2ff; }
+.mcard.green { color: #fff; background: linear-gradient(135deg, #16a34a 0%, #4ade80 100%); }
+.real-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; font-size: 14px; color: var(--text-2); }
+.real-row b { color: var(--text); font-variant-numeric: tabular-nums; font-size: 16px; }
+.dash { align-items: stretch; }
+.dash .big { font-size: clamp(26px, 2.6vw, 38px); margin: 0; }
+.dash .actions-2 { margin: 14px 0; padding-bottom: 14px; }
+.dash .btn-soft { height: 40px; }
+.dash .card { padding: 16px 20px; }
+.dash .card-h { margin-bottom: 10px; }
+.dash .mcard { min-height: 96px; padding: 14px 18px; }
+.dash .mcard .val { font-size: 26px; margin-top: 2px; }
+.dash .tile { padding: 10px 12px; }
+.dash .tile .ic { width: 36px; height: 36px; }
+.dash .bar-row { padding: 6px 0; }
+.dash .bidang-list { overflow: auto; max-height: calc(100vh - 400px); min-height: 80px; }
+@media (min-width: 981px) { .shell:has(.dash) { height: 100vh; min-height: 0; } .shell:has(.dash) .main { min-height: 0; overflow: hidden; } .content:has(.dash) { padding: 14px 24px 16px; gap: 14px; overflow: hidden; flex: 1; min-height: 0; } .dash { flex: 1; min-height: 0; } .dash > .card { overflow: auto; } }

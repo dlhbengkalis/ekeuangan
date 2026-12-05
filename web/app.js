@@ -195,7 +195,7 @@
       </aside>
       <main class="main">
         <header class="topbar"><div><h1>${esc(title)}</h1><p>${subtitle}</p></div>
-          <div class="toolbar">${right}${active === 'dpa' && S.app?.tahunList ? taPicker() : periode ? `<span class="chip">${ic('cal')} ${esc(periode)} · TA ${esc(S.app?.meta?.tahun || '')}</span>` : ''}</div></header>
+          <div class="toolbar">${right}${active === 'dpa' && S.app?.tahunList ? taPicker() : periode ? (active === 'dashboard' ? `<span class="chip chip-per">${ic('cal')} ${esc(periode.replace(/\s+\d{4}$/, ''))} · TA ${esc(S.app?.meta?.tahun || '')}</span>` : `<span class="chip">${ic('cal')} ${esc(periode)} · TA ${esc(S.app?.meta?.tahun || '')}</span>`) : ''}</div></header>
         <section class="content">${body}</section>
       </main></div>`;
   }
@@ -230,18 +230,6 @@
   async function pageDashboard() {
     const d = await loadApp();
     const rk = d.ringkasan, res = d.resume || {};
-    const bkuRows = (d.bku || []).filter((b) => b.uraian && (b.penerimaan || b.pengeluaran)).slice(-6).reverse();
-    const progs = d.programs || [];
-    const maxP = Math.max(1, ...progs.map((p) => p.pagu));
-    const bw = 34, gap = 26, ch = 190, w = progs.length * (bw * 2 + 6 + gap) + 60;
-    const bars = progs.map((p, i) => {
-      const x = 50 + i * (bw * 2 + 6 + gap);
-      const hp = (p.pagu / maxP) * ch, hr = (p.sd / maxP) * ch;
-      return `<g><rect x="${x}" y="${20 + ch - hp}" width="${bw}" height="${hp}" rx="6" fill="#D9E1EC"><title>${esc(p.nama)} — Pagu Rp ${rp(p.pagu)}</title></rect>
-        <rect x="${x + bw + 6}" y="${20 + ch - hr}" width="${bw}" height="${hr}" rx="6" fill="#22A06B"><title>${esc(p.nama)} — Realisasi Rp ${rp(p.sd)} (${pc(p.persen)}%)</title></rect>
-        <text x="${x + bw + 3}" y="${20 + ch + 20}" text-anchor="middle" font-size="14" fill="#8A94A6">${esc(p.kode.split('.').pop())}</text></g>`;
-    }).join('');
-    const grid = [0, .25, .5, .75, 1].map((t) => `<line x1="40" x2="${w}" y1="${20 + ch - t * ch}" y2="${20 + ch - t * ch}" stroke="#EEF1F5"/><text x="0" y="${24 + ch - t * ch}" font-size="13" fill="#8A94A6">${t ? (maxP * t / 1e9).toFixed(0) + ' M' : '0'}</text>`).join('');
     const bidang = (d.bidang || []).slice().sort((a, b) => b.pagu - a.pagu);
 
     const ibi = d.ibku;
@@ -255,10 +243,12 @@
         ${canWrite() ? `<button class="btn btn-xs" data-act="ibku-per-add" title="Tambah periode BKU">${ic('plus')} Periode</button>` : ''}`;
     }
     $('#app').innerHTML = shell('dashboard', 'Ringkasan', `Selamat datang kembali, ${esc(S.session.user.nama)}!`, `
-      <div class="grid-2">
+      <div class="grid-2 dash">
         <div class="card">
           <div class="card-h"><h2>Pagu Anggaran ${esc(d.meta.opd)}</h2></div>
-          <div class="big">Rp ${rp(rk.pagu)} <span class="pill up">${pc(rk.persen)}%</span><small>terealisasi (SPJ)</small></div>
+          <div class="big">Rp ${rp(rk.pagu)}</div>
+          <div class="real-row"><span>Terealisasi (SPJ)</span><b>Rp ${rp(rk.realSd)}</b><span class="pill up">${pc(rk.persen)}%</span></div>
+          <div class="real-row"><span>Realisasi keuangan (RFK)</span><b id="rfk-rp">…</b></div>
           <div class="actions-2">
             <a class="btn-soft" href="#/bku">${ic('up')} Input BKU</a>
             <a class="btn-soft" href="#/rfk">${ic('down')} Input RFK</a>
@@ -271,29 +261,18 @@
             ${tile('target', '#D97706', 'Saldo Panjar', res['Saldo Panjar']?.sd)}
           </div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
           <div class="card">
             <div class="card-h"><h2>Realisasi RFK</h2><a class="link-btn" href="#/laporan-rfk">${ic('rfkrep')} Laporan RFK</a></div>
             <div class="money-cards" id="rfk-cards">
-              <div class="mcard primary"><div class="top">e-finance<span class="rings"><i></i><i></i></span></div><div><div class="lbl">Realisasi keuangan</div><div class="val">…</div></div></div>
-              <div class="mcard silver"><div class="top">e-finance<span class="rings"><i></i><i></i></span></div><div><div class="lbl">Realisasi fisik</div><div class="val">…</div></div></div>
+              <div class="mcard primary"><div class="top">Keuangan<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d.</div><div class="val">…</div></div></div>
+              <div class="mcard green"><div class="top">Fisik<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d.</div><div class="val">…</div></div></div>
             </div>
           </div>
-          <div class="card chart">
-            <div class="card-h"><div class="legend"><div><span style="--c:#22A06B">Realisasi</span><b>Rp ${rp(rk.realSd)}</b></div><div><span style="--c:#C9D2DE">Pagu</span><b>Rp ${rp(rk.pagu)}</b></div></div><span class="chip">Per program · Rp miliar</span></div>
-            <svg viewBox="0 0 ${w} ${ch + 50}">${grid}${bars}</svg>
+          <div class="card" style="flex:1;min-height:0">
+            <div class="card-h"><h2>Realisasi per Bidang</h2><span class="muted small">pagu · % SPJ</span></div>
+            <div class="bidang-list">${bidang.map((b) => `<div class="bar-row"><div class="nm" title="${esc(b.nama)}">${esc(b.nama)}</div><div class="progress"><i style="width:${Math.min(100, b.persen).toFixed(1)}%"></i></div><div class="num small">${pc(b.persen)}%</div></div>`).join('')}</div>
           </div>
-        </div>
-      </div>
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-h"><h2>Realisasi per Bidang</h2><span class="muted small">pagu · % SPJ</span></div>
-          ${bidang.map((b) => `<div class="bar-row"><div class="nm" title="${esc(b.nama)}">${esc(b.nama)}</div><div class="progress"><i style="width:${Math.min(100, b.persen).toFixed(1)}%"></i></div><div class="num small">${pc(b.persen)}%</div></div>`).join('')}
-        </div>
-        <div class="card">
-          <div class="card-h"><h2>Transaksi BKU Terakhir</h2><a class="link-btn" href="#/bku">Lihat semua ↗</a></div>
-          ${bkuRows.map((b) => `<div class="tx"><div class="avatar">${esc(initials(b.uraian))}</div><div class="info"><b>${esc(b.uraian)}</b><span>${esc(fmtTgl(b.tanggal))} · ${b.penerimaan ? 'Penerimaan' : 'Pengeluaran'}</span></div>
-            <div class="amt ${b.penerimaan ? 'in' : 'out'}">${b.penerimaan ? '+' : '−'}Rp ${rp(b.penerimaan || b.pengeluaran)}</div></div>`).join('') || '<div class="empty">Belum ada transaksi.</div>'}
         </div>
       </div>`, periodeCtl);
     if (periodeCtl) {
@@ -306,9 +285,10 @@
       const b = lastBulan(r);
       const t = RC.compute(r.master, r.idx, b);
       const el = $('#rfk-cards'); if (!el) return;
+      const rr = $('#rfk-rp'); if (rr) rr.textContent = `Rp ${rp(t.rp)}`;
       el.innerHTML = `
-        <div class="mcard primary"><div class="top">e-finance<span class="rings"><i></i><i></i></span></div><div><div class="lbl">Realisasi keuangan · s.d. ${BULAN[b - 1]}</div><div class="val">${pc(t.keu)}%</div><div class="small" style="opacity:.85;margin-top:2px">Rp ${rp(t.rp)}</div></div></div>
-        <div class="mcard silver"><div class="top">e-finance<span class="rings"><i></i><i></i></span></div><div><div class="lbl">Realisasi fisik · s.d. ${BULAN[b - 1]}</div><div class="val">${pc(t.fisik)}%</div></div></div>`;
+        <div class="mcard primary"><div class="top">Keuangan<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d. ${BULAN[b - 1]}</div><div class="val">${pc(t.keu)}%</div></div></div>
+        <div class="mcard green"><div class="top">Fisik<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d. ${BULAN[b - 1]}</div><div class="val">${pc(t.fisik)}%</div></div></div>`;
     }).catch(() => {});
   }
   const tile = (icon, color, label, v) => `<div class="tile"><div class="ic" style="color:${color}">${ic(icon)}</div><div><span>${label}</span><b>Rp ${rp(v)}</b></div></div>`;
