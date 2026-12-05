@@ -70,6 +70,26 @@ hPanel → Domain `dlhbengkalis.id` → **DNS / Nameservers** → Add record (sa
   sudah tercakup di dokumen baru agar tidak terhitung ganda.
 - **Kode Edge Function**: ubah `supabase/functions/ekeuangan-api/index.ts`, lalu tempel ulang seluruh isinya di editor Supabase.
 
+## 4b. Input BKU per baris (IBKU) dan menu Perjalanan Dinas (SPPD)
+
+Urutan pemasangan (setelah langkah 1–3):
+
+1. Supabase → SQL Editor: jalankan `supabase/setup.sql`, lalu `supabase/ibku.sql` (tabel `bku_line`, `sppd`, kolom `settings.ibku_opening`).
+2. Deploy ulang Edge Function `ekeuangan-api` (`supabase/functions/ekeuangan-api/index.ts`).
+3. Impor baris IBKU dari Excel (data keuangan, **jangan di-commit**; file `*ibku-seed*` sudah di-ignore):
+   `python3 tools/ibku_seed.py "<file>.xlsm" /tmp/ekeuangan-ibku-seed` → jalankan `.sql` hasilnya di SQL Editor.
+4. Login sebagai admin → panggil `POST /api/penatausahaan/ibku/kunci-saldo-awal` sekali (mengunci saldo panjar awal agar laporan bulan berjalan tidak bergeser).
+5. Publikasikan `web/` (GitHub Pages).
+
+Cara kerja: menu **BKU** berisi baris yang sama dengan sheet `IBKU` (M/K, kategori, kode DPA/belanja, SPM/SP2D, pajak, rekanan). Seluruh laporan (BKU, Realisasi, SPJ, pajak, resume) dihitung dari baris tersebut; dokumen dasar hanya dipakai untuk saldo awal. Entri SPPD ada di menu **Perjalanan Dinas** (terpisah; tidak memengaruhi laporan keuangan).
+
+Uji: `node --experimental-strip-types test/ibku.test.mjs <ibku-seed.json>` (membandingkan dengan angka Excel September 2026).
+
+Catatan/keterbatasan — **perlu direviu bendahara dan regulasi terbaru**:
+- Resume gabungan Penerimaan/Pengeluaran belum persis sama dengan Excel (selisih sekitar Rp1,6 juta, penyebab belum teridentifikasi).
+- Aturan BPP (panjar/Transaksi Belanja) diturunkan dari data, bukan dari rumus Excel.
+- Komponen saldo tunai/bank/panjar/pajak memakai asumsi; cocokkan dengan buku kas resmi.
+
 ## 5. Keamanan
 
 - Data anggaran, nama, dan NIP pejabat hanya ada di database Supabase; skema `ekeuangan` tidak diekspos ke Data API dan

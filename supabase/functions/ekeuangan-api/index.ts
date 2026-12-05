@@ -37,6 +37,7 @@ export interface ManualState {
   bkuDeleted: string[];
   bkuEdits: Record<string, Partial<BkuRow>>;
   bkuNextNo?: number | null;
+  ibku?: { lines: IbkuLine[]; opts?: IbkuOpts } | null;
 }
 
 const BULAN: Record<string, number> = {
@@ -131,6 +132,11 @@ export function compose(base: Any, manual: ManualState): Any {
     rekening: manual.reks.map((r) => ({ subKode: r.subKode, kode: r.kode })),
   };
 
+  if (manual.ibku && manual.ibku.lines.length) {
+    applyIbku(doc, base, manual.ibku.lines, manual.ibku.opts || {});
+    for (const s of doc.subkegiatan) refreshSub(s);
+  }
+
   const S = doc.subkegiatan;
   const sum = (arr: Any[], f: (x: Any) => number) => arr.reduce((a, x) => a + (f(x) || 0), 0);
 
@@ -208,7 +214,8 @@ export function compose(base: Any, manual: ManualState): Any {
   }
   doc.rekening = [...rekMap.values()].sort((a, b) => b.pagu - a.pagu);
 
-  // ---------- BKU
+  // ---------- BKU (jalur lama: dokumen dasar + input manual; dilewati bila IBKU aktif)
+  if (!(manual.ibku && manual.ibku.lines.length)) {
   const deleted = new Set(manual.bkuDeleted);
   type Row = Any & { _i: number; _d: number };
   let rows: Row[] = [];
@@ -235,13 +242,237 @@ export function compose(base: Any, manual: ManualState): Any {
     saldo += (Number(r.penerimaan) || 0) - (Number(r.pengeluaran) || 0);
     return { ...r, saldo };
   });
+  }
   rk.jumlahBku = doc.bku.length;
-  if (manual.bkuNextNo) doc.bkuNextNo = Math.max(doc.bkuNextNo || 0, manual.bkuNextNo);
+  if (!doc.ibku && manual.bkuNextNo) doc.bkuNextNo = Math.max(doc.bkuNextNo || 0, manual.bkuNextNo);
 
   return doc;
 }
 
 // ===== akhir compose.ts =====
+
+// ===== ibku-core (input BKU per baris seperti sheet IBKU Excel; murni, tanpa I/O) =====
+// Satu baris IBKU = satu baris BKU (mk 'M' penerimaan, 'K' pengeluaran). Semua laporan di bawah
+// dihitung dari baris-baris ini; dokumen dasar hanya dipakai sebagai saldo awal (s.d. bulan sebelum baris pertama).
+export interface IbkuLine {
+  id: string; noBku: string; tanggal: string; uraian: string; jumlah: number; kategori: string; mk: string;
+  kodeDpa: string; kodeBelanja: string; jenisDana: string; pencatat: string;
+  spmNo?: string; spmTgl?: string | null; sp2dNo?: string; sp2dTgl?: string | null; noCek?: string; nilaiSp2d?: number;
+  nilaiSpjPajak?: number; ntpn?: string; billing?: string; kodeAkun?: string; kodeJenisPajak?: string;
+  rekanan?: string; npwp?: string; sppdId?: string | null;
+}
+export interface IbkuOpts { bulan?: string | null; buku?: string | null; opening?: Any | null }
+
+export const BP_NAME = 'Bendahara Pengeluaran';
+export const JENIS_KEY: Record<string, string> = { LSG: 'lsGaji', LSB: 'lsBarang', 'LSB SKPD': 'lsBarang', 'UP/GU': 'upGu', TU: 'tu' };
+export const JENIS_LABEL: Record<string, string> = { lsGaji: 'LS Gaji dan Tunjangan', lsBarang: 'LS Barang dan Jasa', upGu: 'UP/GU', tu: 'TU' };
+/** Kategori yang bukan arus kas BKU (perpindahan internal Bank/Tunai/Panjar). Terverifikasi terhadap sheet BKU Excel. */
+export const BKU_EXCLUDED = new Set(['Pergeseran Uang diBank', 'Panjar', 'Pengembalian Panjar']);
+export const BELANJA_KAT = new Set(['Transaksi Tunai', 'Transaksi Non Tunai', 'Transaksi Belanja']);
+export const PAJAK_KAT = new Set(['PPN', 'PPh 21', 'PPh 22', 'PPh 23', 'PPh Final', 'Pajak Restoran/Daerah', 'Pajak Hotel/Daerah',
+  'Iuran Wajib Pajak (IWP 1%)', 'Iuran Wajib Pajak (IWP 8%)', 'Iuran Jaminan Kesehatan', 'Iuran Jaminan Kecelakaan Kerja',
+  'Iuran Jaminan Kematian', 'Tabungan Perumahan', 'Zakat']);
+export const IBKU_KATEGORI = ['S P 2 D', 'JASA GIRO', 'Pelimpahan UP/GU', 'Pelimpahan Kas', 'Pergeseran Uang diBank', 'Panjar', 'Pengembalian Panjar',
+  'Transaksi Tunai', 'Transaksi Non Tunai', 'Transaksi Belanja', ...PAJAK_KAT];
+const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+const ym = (l: IbkuLine) => String(l.tanggal).slice(0, 7);
+const dmy = (iso: string) => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+const longDate = (iso: string | null | undefined) => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[3]} ${BLN[+m[2] - 1]} ${m[1]}` : ''; };
+const num = (v: unknown) => Number(v) || 0;
+const sumBy = <T>(a: T[], f: (x: T) => number) => a.reduce((s, x) => s + (f(x) || 0), 0);
+
+export const isBelanja = (l: IbkuLine) =>
+  l.mk === 'K' && !!l.kodeDpa && !!l.kodeBelanja && (BELANJA_KAT.has(l.kategori) || l.kategori === 'S P 2 D');
+export const inBku = (l: IbkuLine) => !BKU_EXCLUDED.has(l.kategori);
+const inBook = (l: IbkuLine, buku: string) => buku === 'ALL' || (buku === 'BP' ? l.pencatat === BP_NAME : l.pencatat === buku);
+const isPanjarGiven = (l: IbkuLine) => l.kategori === 'Panjar' && l.mk === 'M' && !!l.kodeBelanja; // baris cermin tanpa kode belanja diabaikan
+
+/** Bulan laporan (yyyy-mm): bulan terakhir yang punya baris, atau bulan yang dipilih. */
+export function ibkuPeriode(lines: IbkuLine[], pick?: string | null): string {
+  const months = [...new Set(lines.map(ym))].sort();
+  if (pick && /^\d{4}-\d{2}$/.test(pick)) return pick;
+  return months[months.length - 1] || '';
+}
+
+function panjarEffect(lines: IbkuLine[]) {
+  const out: Record<string, Any> = {};
+  const slot = (sub: string, t: string) => ((out[sub] = out[sub] || { gu: { panjar: 0, spj: 0, kembali: 0 }, tu: { panjar: 0, spj: 0, kembali: 0 } })[t]);
+  for (const l of lines) {
+    if (!l.kodeDpa) continue;
+    const t = l.jenisDana === 'TU' ? 'tu' : l.jenisDana === 'UP/GU' ? 'gu' : '';
+    if (!t) continue;
+    if (isPanjarGiven(l)) slot(l.kodeDpa, t).panjar += num(l.jumlah);
+    else if (l.kategori === 'Transaksi Belanja' && l.mk === 'K') slot(l.kodeDpa, t).spj += num(l.jumlah);
+    else if (l.kategori === 'Pengembalian Panjar' && l.mk === 'K') slot(l.kodeDpa, t).kembali += num(l.jumlah);
+  }
+  return out;
+}
+
+/** Saldo awal panjar = nilai dokumen dasar dikurangi pengaruh baris IBKU yang sudah ada saat ini ("Kunci saldo awal"). */
+export function computeIbkuOpening(base: Any, lines: IbkuLine[], periode: string) {
+  const eff = panjarEffect(lines.filter((l) => ym(l) <= periode));
+  const out: Record<string, Any> = {};
+  const subs = new Set([...Object.keys(base.panjar || {}), ...Object.keys(eff)]);
+  for (const s of subs) {
+    out[s] = {};
+    for (const t of ['gu', 'tu']) {
+      const b = (base.panjar || {})[s]?.[t] || {}, e = eff[s]?.[t] || { panjar: 0, spj: 0, kembali: 0 };
+      out[s][t] = { panjar: num(b.panjar) - e.panjar, spj: num(b.spj) - e.spj, kembali: num(b.kembali) - e.kembali, kasda: num(b.kasda) };
+    }
+  }
+  return out;
+}
+
+/** Terapkan baris IBKU ke dokumen (hasil structuredClone dokumen dasar). Mengembalikan ringkasan peringatan. */
+export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts = {}) {
+  const periode = ibkuPeriode(lines, opts.bulan);
+  const buku = opts.buku || 'BP';
+  const upto = lines.filter((l) => ym(l) <= periode);
+  const warnings: string[] = [];
+  const unmapped: Any[] = [];
+
+  // ---------- realisasi belanja per rekening (semua pencatat: BP + BPP)
+  const real = new Map<string, IbkuLine[]>();
+  for (const l of upto.filter(isBelanja)) {
+    const k = `${l.kodeDpa}|${l.kodeBelanja}`;
+    (real.get(k) || real.set(k, []).get(k)!).push(l);
+  }
+  const used = new Set<string>();
+  for (const s of doc.subkegiatan) {
+    for (const b of s.belanja) {
+      const k = `${s.kode}|${b.kode}`;
+      const ls = real.get(k) || [];
+      used.add(k);
+      const jenisSum = (arr: IbkuLine[]) => {
+        const o: Any = { lsGaji: 0, lsBarang: 0, upGu: 0, tu: 0 };
+        for (const l of arr) { const j = JENIS_KEY[l.jenisDana]; if (j) o[j] += num(l.jumlah); else o.lsBarang += num(l.jumlah); }
+        return o;
+      };
+      const mid = ls.filter((l) => ym(l) < periode), ini = ls.filter((l) => ym(l) === periode);
+      const oldSplit = b.split || { lalu: { lsGaji: 0, lsBarang: 0, upGu: 0, tu: 0 }, ini: {}, sd: {} };
+      const lalu0 = num(b.realLalu);
+      const mS = jenisSum(mid), iS = jenisSum(ini);
+      const lalu = { lsGaji: num(oldSplit.lalu?.lsGaji) + mS.lsGaji, lsBarang: num(oldSplit.lalu?.lsBarang) + mS.lsBarang, upGu: num(oldSplit.lalu?.upGu) + mS.upGu, tu: num(oldSplit.lalu?.tu) + mS.tu };
+      b.realLalu = lalu0 + sumBy(mid, (l) => num(l.jumlah));
+      b.realIni = sumBy(ini, (l) => num(l.jumlah));
+      b.realSpj = b.realLalu + b.realIni;
+      b.sisa = num(b.pagu) - b.realSpj;
+      b.split = { lalu, ini: iS, sd: { lsGaji: lalu.lsGaji + iS.lsGaji, lsBarang: lalu.lsBarang + iS.lsBarang, upGu: lalu.upGu + iS.upGu, tu: lalu.tu + iS.tu } };
+    }
+  }
+  for (const [k, ls] of real) if (!used.has(k)) unmapped.push({ kode: k.replace('|', ' / '), noBku: ls.map((l) => l.noBku), jumlah: sumBy(ls, (l) => num(l.jumlah)) });
+  if (unmapped.length) warnings.push(`${unmapped.length} kombinasi Kode DPA / Kode Belanja tidak ada di DPA sehingga tidak masuk realisasi.`);
+  const noJenis = upto.filter((l) => isBelanja(l) && !JENIS_KEY[l.jenisDana]);
+  if (noJenis.length) warnings.push(`${noJenis.length} baris belanja tanpa jenis dana (LS/UP/GU/TU) dihitung sebagai LS Barang dan Jasa.`);
+
+  // ---------- panjar per sub kegiatan
+  const eff = panjarEffect(upto);
+  const opening = opts.opening || null;
+  doc.panjar = {};
+  for (const s of doc.subkegiatan) {
+    const row: Any = {};
+    for (const t of ['gu', 'tu']) {
+      const o = opening ? opening[s.kode]?.[t] || {} : (base.panjar || {})[s.kode]?.[t] || {};
+      const e = eff[s.kode]?.[t] || { panjar: 0, spj: 0, kembali: 0 };
+      const p = { panjar: num(o.panjar) + e.panjar, spj: num(o.spj) + e.spj, kembali: num(o.kembali) + e.kembali, kasda: num(o.kasda), sisa: 0 };
+      p.sisa = p.panjar - p.spj - p.kembali - p.kasda;
+      row[t] = p;
+    }
+    doc.panjar[s.kode] = row;
+    s.panjarGu = row.gu.sisa; s.panjarTu = row.tu.sisa;
+  }
+
+  // ---------- agregat sub kegiatan dari rekening
+  for (const s of doc.subkegiatan) {
+    s.realLalu = sumBy(s.belanja, (b: Any) => num(b.realLalu));
+    s.realIni = sumBy(s.belanja, (b: Any) => num(b.realIni));
+    s.realSpj = sumBy(s.belanja, (b: Any) => num(b.realSpj));
+    s.jenis = {};
+    for (const j of ['lsGaji', 'lsBarang', 'upGu', 'tu']) {
+      const f = (w: string) => sumBy(s.belanja, (b: Any) => num(b.split?.[w]?.[j]));
+      s.jenis[j] = { lalu: f('lalu'), ini: f('ini'), sd: f('sd') };
+    }
+  }
+  doc.jenisBelanja = ['lsGaji', 'lsBarang', 'upGu', 'tu'].map((j) => ({
+    nama: JENIS_LABEL[j],
+    lalu: sumBy(doc.subkegiatan, (s: Any) => s.jenis[j].lalu), ini: sumBy(doc.subkegiatan, (s: Any) => s.jenis[j].ini), sd: sumBy(doc.subkegiatan, (s: Any) => s.jenis[j].sd),
+  }));
+
+  // ---------- BKU buku terpilih (BP / BPP / Gabungan): arus kas Bank + Tunai
+  const bookLines = lines.filter((l) => inBook(l, buku) && inBku(l) && num(l.jumlah) > 0).sort((a, b) => (a.tanggal.localeCompare(b.tanggal)) || a.noBku.localeCompare(b.noBku, 'en', { numeric: true }));
+  const saldoAwal0 = buku === 'BP' || buku === 'ALL' ? num(base.bkuSaldoAwal) : 0;
+  let saldo = saldoAwal0 + sumBy(bookLines.filter((l) => ym(l) < periode), (l) => (l.mk === 'M' ? 1 : -1) * num(l.jumlah));
+  doc.bkuSaldoAwal = saldo;
+  doc.bku = bookLines.filter((l) => ym(l) === periode).map((l) => {
+    saldo += (l.mk === 'M' ? 1 : -1) * num(l.jumlah);
+    return {
+      id: l.id, noBku: l.noBku, tanggal: dmy(l.tanggal), uraian: l.uraian, source: 'ibku', mk: l.mk, kategori: l.kategori, pencatat: l.pencatat,
+      kode: isBelanja(l) ? `${l.kodeDpa} ${l.kodeBelanja}` : [l.kategori, l.jenisDana, l.kodeDpa].filter(Boolean).join(' '),
+      penerimaan: l.mk === 'M' ? num(l.jumlah) : 0, pengeluaran: l.mk === 'K' ? num(l.jumlah) : 0, saldo,
+    };
+  });
+
+  // ---------- register SPM / SP2D (periode)
+  doc.spm = upto.filter((l) => ym(l) === periode && l.kategori === 'S P 2 D' && l.mk === 'M').map((l) => ({
+    tglSpm: longDate(l.spmTgl), noSpm: l.spmNo || '', tglSp2d: longDate(l.sp2dTgl), noSp2d: l.sp2dNo || '',
+    jenis: l.jenisDana, uraian: l.uraian, jumlah: num(l.nilaiSp2d) || num(l.jumlah),
+  })).sort((a, b) => a.noSp2d.localeCompare(b.noSp2d, 'en', { numeric: true }));
+
+  // ---------- resume (gabungan semua pencatat) = Saldo menurut BKU + rincian
+  const cash = upto.filter((l) => inBku(l) && num(l.jumlah) > 0);
+  const baseRes = base.resume || {};
+  const agg = (label: string, f: (l: IbkuLine) => number) => {
+    const lalu = num(baseRes[label]?.lalu) + sumBy(cash.filter((l) => ym(l) < periode), f);
+    const ini = sumBy(cash.filter((l) => ym(l) === periode), f);
+    return { lalu, ini, sd: lalu + ini };
+  };
+  const M = (pred: (l: IbkuLine) => boolean) => (l: IbkuLine) => (l.mk === 'M' && pred(l) ? num(l.jumlah) : 0);
+  const K = (pred: (l: IbkuLine) => boolean) => (l: IbkuLine) => (l.mk === 'K' && pred(l) ? num(l.jumlah) : 0);
+  const res: Any = {};
+  res.Penerimaan = agg('Penerimaan', M(() => true));
+  res.Pengeluaran = agg('Pengeluaran', K(() => true));
+  res.Saldo = { lalu: res.Penerimaan.lalu - res.Pengeluaran.lalu, ini: res.Penerimaan.ini - res.Pengeluaran.ini, sd: res.Penerimaan.sd - res.Pengeluaran.sd };
+  const all = upto.filter((l) => num(l.jumlah) > 0);
+  const led = (label: string, f: (l: IbkuLine) => number) => {
+    const lalu = num(baseRes[label]?.lalu) + sumBy(all.filter((l) => ym(l) < periode), f);
+    const ini = sumBy(all.filter((l) => ym(l) === periode), f);
+    return { lalu, ini, sd: lalu + ini };
+  };
+  const sg = (l: IbkuLine) => (l.mk === 'M' ? 1 : -1) * num(l.jumlah);
+  res['Saldo Kas Tunai'] = led('Saldo Kas Tunai', (l) => (l.kategori === 'Pergeseran Uang diBank' ? num(l.jumlah) : l.kategori === 'Transaksi Tunai' ? -num(l.jumlah) : l.kategori === 'Panjar' && isPanjarGiven(l) ? -num(l.jumlah) : l.kategori === 'Pengembalian Panjar' ? num(l.jumlah) : 0));
+  const BANK_SG = new Set(['S P 2 D', 'JASA GIRO', 'Transaksi Non Tunai', 'Pelimpahan UP/GU', ...PAJAK_KAT]);
+  res['Saldo Simpanan Bank'] = led('Saldo Simpanan Bank', (l) => (BANK_SG.has(l.kategori) ? sg(l) : l.kategori === 'Pergeseran Uang diBank' ? -num(l.jumlah) : 0));
+  const pj = (t: string) => (l: IbkuLine) => (l.jenisDana === t ? (isPanjarGiven(l) ? num(l.jumlah) : (l.kategori === 'Transaksi Belanja' || l.kategori === 'Pengembalian Panjar') && l.mk === 'K' ? -num(l.jumlah) : 0) : 0);
+  res['Saldo Panjar UP/GU'] = led('Saldo Panjar UP/GU', pj('UP/GU'));
+  res['Saldo Panjar TU'] = led('Saldo Panjar TU', pj('TU'));
+  res['Saldo Panjar'] = { lalu: res['Saldo Panjar UP/GU'].lalu + res['Saldo Panjar TU'].lalu, ini: res['Saldo Panjar UP/GU'].ini + res['Saldo Panjar TU'].ini, sd: res['Saldo Panjar UP/GU'].sd + res['Saldo Panjar TU'].sd };
+  res['Saldo Pajak'] = led('Saldo Pajak', (l) => (PAJAK_KAT.has(l.kategori) ? sg(l) : 0));
+  const kasBank = ['Saldo Kas Tunai', 'Saldo Simpanan Bank', 'Saldo Panjar', 'Saldo Pajak'].reduce((s, k) => s + res[k].sd, 0);
+  if (Math.abs(kasBank - res.Saldo.sd) > 1) warnings.push(`Komponen saldo (Tunai+Bank+Panjar+Pajak = ${Math.round(kasBank)}) berbeda dari Saldo menurut BKU (${Math.round(res.Saldo.sd)}). Periksa kategori/jenis dana baris IBKU.`);
+  const sp2d = (label: string, p: (l: IbkuLine) => boolean) => agg(label, M((l) => l.kategori === 'S P 2 D' && p(l)));
+  res['SP2D'] = agg('S P 2 D', M((l) => l.kategori === 'S P 2 D'));
+  res['SP2D Gaji dan Tunjangan'] = sp2d('SP2D Gaji dan Tunjangan', (l) => l.jenisDana === 'LSG');
+  res['SP2D UP/GU'] = sp2d('SP2D UP/GU', (l) => l.jenisDana === 'UP/GU');
+  res['SP2D TU'] = sp2d('SP2D TU', (l) => l.jenisDana === 'TU');
+  res['SP2D Barang Jasa'] = sp2d('SP2D Barang Jasa', (l) => l.jenisDana === 'LSB' || l.jenisDana === 'LSB SKPD');
+  res['Pelimpahan UP/GU (Giro Bank)'] = agg('Pelimpahan UP/GU (Giro Bank)', M((l) => l.kategori === 'Pelimpahan UP/GU'));
+  res['Jasa Giro'] = agg('JASA GIRO', M((l) => l.kategori === 'JASA GIRO'));
+  res['Pajak dipungut'] = agg('Pajak', M((l) => PAJAK_KAT.has(l.kategori)));
+  for (const k of ['PPN', 'PPh 21', 'PPh 22', 'PPh 23']) res[`Pajak ${k}`] = agg(k, M((l) => l.kategori === k));
+  doc.resume = res;
+
+  // ---------- meta
+  const [yy, mm] = periode.split('-').map(Number);
+  doc.meta = doc.meta || {};
+  doc.meta.periode = `${BLN[mm - 1]} ${yy}`;
+  doc.meta.bulan = mm;
+  doc.meta.tanggalLaporan = `${new Date(yy, mm, 0).getDate()} ${BLN[mm - 1]} ${yy}`;
+  doc.ibku = { aktif: true, periode, buku, jumlahBaris: lines.length, bulan: [...new Set(lines.map(ym))].sort(), pencatat: [...new Set(lines.map((l) => l.pencatat))].sort(), peringatan: warnings, tidakTerpetakan: unmapped };
+  return doc;
+}
+// ===== akhir ibku-core =====
+
 
 const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS')
   || 'https://ekeuangan.dlhbengkalis.id,http://127.0.0.1:4120,http://localhost:4120,http://127.0.0.1:4173,http://localhost:4173')
@@ -345,8 +576,26 @@ async function loadBase(): Promise<Any> {
   if (!rows.length) throw new HttpError(503, 'Data anggaran belum dimuat. Jalankan seed-data.sql di SQL Editor Supabase.');
   return rows[0].doc;
 }
-async function buildDoc() {
-  const [base, manual] = await Promise.all([loadBase(), loadManual()]);
+const iso = (d: unknown) => (d ? new Date(d as string).toISOString().slice(0, 10) : null);
+const lineRow = (r: Any): IbkuLine => ({
+  id: r.id, noBku: r.no_bku, tanggal: typeof r.tanggal === 'string' ? r.tanggal.slice(0, 10) : iso(r.tanggal)!, uraian: r.uraian, jumlah: Number(r.jumlah),
+  kategori: r.kategori, mk: r.mk, kodeDpa: r.kode_dpa, kodeBelanja: r.kode_belanja, jenisDana: r.jenis_dana, pencatat: r.pencatat,
+  spmNo: r.spm_no, spmTgl: iso(r.spm_tgl), sp2dNo: r.sp2d_no, sp2dTgl: iso(r.sp2d_tgl), noCek: r.no_cek, nilaiSp2d: Number(r.nilai_sp2d),
+  nilaiSpjPajak: Number(r.nilai_spj_pajak), ntpn: r.ntpn, billing: r.billing, kodeAkun: r.kode_akun, kodeJenisPajak: r.kode_jenis_pajak,
+  rekanan: r.rekanan, npwp: r.npwp, sppdId: r.sppd_id,
+});
+async function loadIbku(): Promise<{ lines: IbkuLine[]; opening: Any | null }> {
+  const [rows, st] = await Promise.all([
+    sql`select * from ekeuangan.bku_line order by tanggal, urut`,
+    sql`select ibku_opening from ekeuangan.settings where id = 1`,
+  ]);
+  return { lines: rows.map(lineRow), opening: st[0]?.ibku_opening ?? null };
+}
+async function buildDoc(q?: URLSearchParams) {
+  const [base, manual, ib] = await Promise.all([loadBase(), loadManual(), loadIbku().catch(() => ({ lines: [] as IbkuLine[], opening: null }))]);
+  if (ib.lines.length) {
+    manual.ibku = { lines: ib.lines, opts: { bulan: q?.get('bulan') || null, buku: q?.get('buku') || 'BP', opening: ib.opening } };
+  }
   return compose(base, manual);
 }
 
@@ -391,7 +640,7 @@ async function handle(req: Request): Promise<Response> {
   // semua endpoint di bawah wajib login
   const me = await currentUser(req);
 
-  if (path === '/api/app' && m === 'GET') return json(req, await buildDoc());
+  if (path === '/api/app' && m === 'GET') return json(req, await buildDoc(url.searchParams));
 
   // ----- RFK (Laporan Realisasi Fisik dan Keuangan) — hanya baca
   if (path === '/api/rfk' && m === 'GET') {
@@ -621,6 +870,153 @@ async function handle(req: Request): Promise<Response> {
       const base = await loadBase();
       if (!base.bku.some((x: Any) => (x.id || x.noBku) === key)) throw new HttpError(404, 'Transaksi tidak ditemukan.');
       await sql`insert into ekeuangan.bku_deleted (id, dihapus_oleh) values (${key}, ${me.id}) on conflict (id) do nothing`;
+      return json(req, { ok: true });
+    }
+  }
+
+  // ----- penatausahaan / IBKU (input BKU per baris, kolom sama dengan sheet IBKU Excel)
+  if (seg[1] === 'penatausahaan' && seg[2] === 'ibku') {
+    const sub = seg[3];
+    if (!sub && m === 'GET') {
+      const bulan = url.searchParams.get('bulan');
+      const pen = url.searchParams.get('pencatat');
+      const ib = await loadIbku();
+      const periode = ibkuPeriode(ib.lines, bulan);
+      let lines = ib.lines.filter((l) => String(l.tanggal).slice(0, 7) === periode);
+      if (pen && pen !== 'ALL') lines = lines.filter((l) => (pen === 'BP' ? l.pencatat === BP_NAME : l.pencatat === pen));
+      return json(req, { periode, bulan: [...new Set(ib.lines.map((l) => String(l.tanggal).slice(0, 7)))].sort(), pencatat: [...new Set(ib.lines.map((l) => l.pencatat))].sort(), lines });
+    }
+    requireRole(me, WRITE_ROLES);
+    if (sub === 'kunci-saldo-awal' && m === 'POST') {
+      requireRole(me, ['admin']);
+      const [base, ib] = await Promise.all([loadBase(), loadIbku()]);
+      if (!ib.lines.length) throw new HttpError(400, 'Belum ada baris IBKU.');
+      const opening = computeIbkuOpening(base, ib.lines, ibkuPeriode(ib.lines));
+      await sql`update ekeuangan.settings set ibku_opening = ${sql.json(opening)} where id = 1`;
+      return json(req, { ok: true, subKegiatan: Object.keys(opening).length });
+    }
+    const readLine = async () => {
+      const b = await body();
+      const tanggal = /^\d{4}-\d{2}-\d{2}$/.test(String(b.tanggal || '')) ? String(b.tanggal) : '';
+      const r = {
+        noBku: str(b.noBku, 60), tanggal, uraian: str(b.uraian, 800), jumlah: Math.max(0, int(b.jumlah)), kategori: str(b.kategori, 60),
+        mk: str(b.mk, 1).toUpperCase(), kodeDpa: str(b.kodeDpa, 40), kodeBelanja: str(b.kodeBelanja, 40), jenisDana: str(b.jenisDana, 20),
+        pencatat: str(b.pencatat, 120) || BP_NAME, spmNo: str(b.spmNo, 120), spmTgl: /^\d{4}-\d{2}-\d{2}$/.test(String(b.spmTgl || '')) ? String(b.spmTgl) : null,
+        sp2dNo: str(b.sp2dNo, 120), sp2dTgl: /^\d{4}-\d{2}-\d{2}$/.test(String(b.sp2dTgl || '')) ? String(b.sp2dTgl) : null, noCek: str(b.noCek, 80),
+        nilaiSp2d: Math.max(0, int(b.nilaiSp2d)), nilaiSpjPajak: Math.max(0, int(b.nilaiSpjPajak)), ntpn: str(b.ntpn, 40), billing: str(b.billing, 40),
+        kodeAkun: str(b.kodeAkun, 20), kodeJenisPajak: str(b.kodeJenisPajak, 20), rekanan: str(b.rekanan, 200), npwp: str(b.npwp, 40), sppdId: str(b.sppdId, 60) || null,
+      };
+      if (!r.tanggal) throw new HttpError(400, 'Tanggal wajib diisi.');
+      if (!IBKU_KATEGORI.includes(r.kategori)) throw new HttpError(400, 'Kategori transaksi tidak dikenal.');
+      if (r.mk !== 'M' && r.mk !== 'K') throw new HttpError(400, 'M/K harus M (penerimaan) atau K (pengeluaran).');
+      if (!(r.jumlah > 0)) throw new HttpError(400, 'Jumlah harus lebih dari 0.');
+      if (BELANJA_KAT.has(r.kategori) && (!r.kodeDpa || !r.kodeBelanja)) throw new HttpError(400, 'Kode DPA dan Kode Belanja wajib untuk transaksi belanja.');
+      if (r.jenisDana && !(r.jenisDana in JENIS_KEY)) throw new HttpError(400, 'Jenis dana harus UP/GU, TU, LSG, LSB SKPD, atau LSB.');
+      return { r, pasangan: b.pasangan === true };
+    };
+    // nomor bukti otomatis: lanjutkan nomor terakhir pencatat yang sama (angka paling belakang)
+    const nextNo = async (tx: Any, pencatat: string, tahun: string) => {
+      const last = await tx`select no_bku from ekeuangan.bku_line where pencatat = ${pencatat} order by urut desc limit 1`;
+      const mm = last[0] ? String(last[0].no_bku).match(/^(.*?)(\d+)$/) : null;
+      if (mm) return `${mm[1]}${String(Number(mm[2]) + 1).padStart(mm[2].length, '0')}`;
+      return `${BKU_PREFIX}/${tahun}/1`;
+    };
+    const insertLine = async (tx: Any, r: Any, noBku: string) => {
+      const id = `L-${crypto.randomUUID()}`;
+      await tx`insert into ekeuangan.bku_line (id, no_bku, tanggal, uraian, jumlah, kategori, mk, kode_dpa, kode_belanja, jenis_dana, pencatat,
+        spm_no, spm_tgl, sp2d_no, sp2d_tgl, no_cek, nilai_sp2d, nilai_spj_pajak, ntpn, billing, kode_akun, kode_jenis_pajak, rekanan, npwp, sppd_id, dibuat_oleh)
+        values (${id}, ${noBku}, ${r.tanggal}, ${r.uraian}, ${r.jumlah}, ${r.kategori}, ${r.mk}, ${r.kodeDpa}, ${r.kodeBelanja}, ${r.jenisDana}, ${r.pencatat},
+        ${r.spmNo}, ${r.spmTgl}, ${r.sp2dNo}, ${r.sp2dTgl}, ${r.noCek}, ${r.nilaiSp2d}, ${r.nilaiSpjPajak}, ${r.ntpn}, ${r.billing}, ${r.kodeAkun}, ${r.kodeJenisPajak},
+        ${r.rekanan}, ${r.npwp}, ${r.sppdId}, ${me.id})`;
+      return { id, noBku, ...r };
+    };
+    if (!sub && m === 'POST') {
+      const { r, pasangan } = await readLine();
+      const created = await sql.begin(async (tx: Any) => {
+        const out: Any[] = [];
+        const no1 = r.noBku || await nextNo(tx, r.pencatat, r.tanggal.slice(0, 4));
+        out.push(await insertLine(tx, r, no1));
+        if (pasangan && PAJAK_KAT.has(r.kategori) && r.mk === 'M') {
+          const mm = no1.match(/^(.*?)(\d+)$/);
+          const no2 = mm ? `${mm[1]}${String(Number(mm[2]) + 1).padStart(mm[2].length, '0')}` : `${no1}-K`;
+          out.push(await insertLine(tx, { ...r, mk: 'K' }, no2));
+        }
+        return out;
+      });
+      return json(req, { ok: true, rows: created }, 201);
+    }
+    if (sub && m === 'PUT') {
+      const { r } = await readLine();
+      const upd = await sql`update ekeuangan.bku_line set no_bku = coalesce(nullif(${r.noBku}, ''), no_bku), tanggal = ${r.tanggal}, uraian = ${r.uraian}, jumlah = ${r.jumlah},
+        kategori = ${r.kategori}, mk = ${r.mk}, kode_dpa = ${r.kodeDpa}, kode_belanja = ${r.kodeBelanja}, jenis_dana = ${r.jenisDana}, pencatat = ${r.pencatat},
+        spm_no = ${r.spmNo}, spm_tgl = ${r.spmTgl}, sp2d_no = ${r.sp2dNo}, sp2d_tgl = ${r.sp2dTgl}, no_cek = ${r.noCek}, nilai_sp2d = ${r.nilaiSp2d},
+        nilai_spj_pajak = ${r.nilaiSpjPajak}, ntpn = ${r.ntpn}, billing = ${r.billing}, kode_akun = ${r.kodeAkun}, kode_jenis_pajak = ${r.kodeJenisPajak},
+        rekanan = ${r.rekanan}, npwp = ${r.npwp}, sppd_id = ${r.sppdId}, diubah = now(), diubah_oleh = ${me.id} where id = ${sub} returning id`;
+      if (!upd.length) throw new HttpError(404, 'Baris IBKU tidak ditemukan.');
+      return json(req, { ok: true });
+    }
+    if (sub && m === 'DELETE') {
+      const del = await sql`delete from ekeuangan.bku_line where id = ${sub} returning id`;
+      if (!del.length) throw new HttpError(404, 'Baris IBKU tidak ditemukan.');
+      return json(req, { ok: true });
+    }
+  }
+
+  // ----- penatausahaan / SPPD (master perjalanan dinas, terpisah dari input BKU)
+  if (seg[1] === 'penatausahaan' && seg[2] === 'sppd') {
+    const key = seg[3];
+    const sppdRow = (r: Any) => ({
+      id: r.id, jenis: r.jenis, noBku: r.no_bku, namaPegawai: r.nama_pegawai, keperluan: r.keperluan, instansiTujuan: r.instansi_tujuan, kotaTujuan: r.kota_tujuan,
+      sptNo: r.spt_no, sptTgl: iso(r.spt_tgl), sppdNo: r.sppd_no, berangkat: iso(r.berangkat), kembali: iso(r.kembali), uangHarian: Number(r.uang_harian),
+      bayar30: !!r.bayar_30, transportDarat: Number(r.transport_darat), transportLaut: Number(r.transport_laut), transportTaksi: Number(r.transport_taksi),
+      kontribusi: Number(r.kontribusi), representasi: Number(r.representasi), hotel: r.hotel || {}, tiket: r.tiket || {},
+    });
+    if (!key && m === 'GET') {
+      const rows = await sql`select * from ekeuangan.sppd order by berangkat nulls last, urut`;
+      return json(req, { rows: rows.map(sppdRow) });
+    }
+    requireRole(me, WRITE_ROLES);
+    const readSppd = async () => {
+      const b = await body();
+      const d = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
+      const obj = (v: unknown, keys: string[]) => Object.fromEntries(keys.map((k) => [k, str((v as Any)?.[k], 200)]));
+      const flight = (v: unknown) => obj(v, ['asal', 'tujuan', 'harga', 'tanggal', 'maskapai', 'kode', 'kursi', 'booking', 'noTiket']);
+      const r = {
+        jenis: b.jenis === 'luar' ? 'luar' : 'dalam', noBku: str(b.noBku, 60), namaPegawai: str(b.namaPegawai, 200), keperluan: str(b.keperluan, 800),
+        instansiTujuan: str(b.instansiTujuan, 300), kotaTujuan: str(b.kotaTujuan, 200), sptNo: str(b.sptNo, 120), sptTgl: d(b.sptTgl), sppdNo: str(b.sppdNo, 120),
+        berangkat: d(b.berangkat), kembali: d(b.kembali), uangHarian: Math.max(0, int(b.uangHarian)), bayar30: b.bayar30 === true,
+        transportDarat: Math.max(0, int(b.transportDarat)), transportLaut: Math.max(0, int(b.transportLaut)), transportTaksi: Math.max(0, int(b.transportTaksi)),
+        kontribusi: Math.max(0, int(b.kontribusi)), representasi: Math.max(0, int(b.representasi)),
+        hotel: obj(b.hotel, ['menginap', 'nama', 'alamat', 'checkin', 'checkout', 'kamar', 'perMalam']),
+        tiket: { pergi: flight((b.tiket as Any)?.pergi), pulang: flight((b.tiket as Any)?.pulang) },
+      };
+      if (!r.namaPegawai) throw new HttpError(400, 'Nama pegawai wajib diisi.');
+      if (r.berangkat && r.kembali && r.kembali < r.berangkat) throw new HttpError(400, 'Tanggal kembali tidak boleh sebelum tanggal berangkat.');
+      return r;
+    };
+    if (!key && m === 'POST') {
+      const r = await readSppd();
+      const id = `S-${crypto.randomUUID()}`;
+      await sql`insert into ekeuangan.sppd (id, jenis, no_bku, nama_pegawai, keperluan, instansi_tujuan, kota_tujuan, spt_no, spt_tgl, sppd_no, berangkat, kembali,
+        uang_harian, bayar_30, transport_darat, transport_laut, transport_taksi, kontribusi, representasi, hotel, tiket, dibuat_oleh)
+        values (${id}, ${r.jenis}, ${r.noBku}, ${r.namaPegawai}, ${r.keperluan}, ${r.instansiTujuan}, ${r.kotaTujuan}, ${r.sptNo}, ${r.sptTgl}, ${r.sppdNo}, ${r.berangkat}, ${r.kembali},
+        ${r.uangHarian}, ${r.bayar30}, ${r.transportDarat}, ${r.transportLaut}, ${r.transportTaksi}, ${r.kontribusi}, ${r.representasi}, ${sql.json(r.hotel)}, ${sql.json(r.tiket)}, ${me.id})`;
+      return json(req, { ok: true, id }, 201);
+    }
+    if (key && m === 'PUT') {
+      const r = await readSppd();
+      const upd = await sql`update ekeuangan.sppd set jenis = ${r.jenis}, no_bku = ${r.noBku}, nama_pegawai = ${r.namaPegawai}, keperluan = ${r.keperluan},
+        instansi_tujuan = ${r.instansiTujuan}, kota_tujuan = ${r.kotaTujuan}, spt_no = ${r.sptNo}, spt_tgl = ${r.sptTgl}, sppd_no = ${r.sppdNo}, berangkat = ${r.berangkat},
+        kembali = ${r.kembali}, uang_harian = ${r.uangHarian}, bayar_30 = ${r.bayar30}, transport_darat = ${r.transportDarat}, transport_laut = ${r.transportLaut},
+        transport_taksi = ${r.transportTaksi}, kontribusi = ${r.kontribusi}, representasi = ${r.representasi}, hotel = ${sql.json(r.hotel)}, tiket = ${sql.json(r.tiket)},
+        diubah = now(), diubah_oleh = ${me.id} where id = ${key} returning id`;
+      if (!upd.length) throw new HttpError(404, 'Data SPPD tidak ditemukan.');
+      return json(req, { ok: true });
+    }
+    if (key && m === 'DELETE') {
+      const del = await sql`delete from ekeuangan.sppd where id = ${key} returning id`;
+      if (!del.length) throw new HttpError(404, 'Data SPPD tidak ditemukan.');
+      await sql`update ekeuangan.bku_line set sppd_id = null where sppd_id = ${key}`;
       return json(req, { ok: true });
     }
   }
