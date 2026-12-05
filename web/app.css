@@ -373,3 +373,10 @@ table.data td.stk > span + span, table.data td.stk > b + span, table.data td.stk
 table.data td.stk.num { text-align: right; }
 table.data td.stk .row-actions { display: flex; gap: 4px; margin-top: 6px; }
 table.data th .muted { font-weight: 400; font-size: 11.5px; }
+/* Lebar minimum kolom IBKU agar sel bertumpuk tidak saling menimpa pada layar sempit (tabel digulir ke samping) */
+#bku-table { min-width: 1020px; }
+#bku-table td:nth-child(1) { min-width: 215px; }
+#bku-table td:nth-child(2) { min-width: 175px; white-space: nowrap; }
+#bku-table td:nth-child(3) { min-width: 330px; }
+#bku-table td:nth-child(4) { min-width: 190px; }
+#bku-table td:nth-child(5) { min-width: 170px; }
