@@ -258,7 +258,7 @@
             <a class="btn-soft" href="#/bku">${ic('up')} Input BKU</a>
             <a class="btn-soft" href="#/rfk">${ic('down')} Input RFK</a>
           </div>
-          <div class="card-h"><h2>Posisi Anggaran & Kas</h2></div>
+          <div class="card-h"><h2>Kondisi Keuangan s.d ${esc(d.meta.periode || '')}</h2></div>
           <div class="tiles">
             ${tile('coins', '#22A06B', 'Realisasi s.d. bulan ini', rk.realSd)}
             ${tile('wallet', '#006EFF', 'Sisa Anggaran', rk.sisa)}
