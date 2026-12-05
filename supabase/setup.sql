@@ -86,6 +86,18 @@ create table if not exists ekeuangan.bku_deleted (
   dihapus_oleh bigint references ekeuangan.users(id) on delete set null
 );
 
+-- RFK (Laporan Realisasi Fisik dan Keuangan): dokumen ringkas + isi tiap sheet, hanya baca
+create table if not exists ekeuangan.rfk_doc (
+  id smallint primary key default 1 check (id = 1),
+  doc jsonb not null,
+  dimuat timestamptz not null default now()
+);
+create table if not exists ekeuangan.rfk_sheet (
+  name text primary key,
+  data jsonb not null,
+  dimuat timestamptz not null default now()
+);
+
 create table if not exists ekeuangan.settings (
   id smallint primary key default 1 check (id = 1),
   bku_next_no integer
