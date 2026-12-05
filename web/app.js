@@ -230,7 +230,9 @@
   async function pageDashboard() {
     const d = await loadApp();
     const rk = d.ringkasan, res = d.resume || {};
-    const bidang = (d.bidang || []).slice().sort((a, b) => b.pagu - a.pagu);
+    const BID_ORD = ['sekretariat', 'tata lingkungan', 'sampah', 'penaatan', 'pengendalian pencemaran'];
+    const bidRank = (n) => { const i = BID_ORD.findIndex((k) => String(n || '').toLowerCase().includes(k)); return i < 0 ? 99 : i; };
+    const bidang = (d.bidang || []).slice().sort((a, b) => bidRank(a.nama) - bidRank(b.nama) || b.pagu - a.pagu);
 
     const ibi = d.ibku;
     let periodeCtl = '';
