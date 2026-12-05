@@ -404,7 +404,7 @@
     const body = rows.map((l) => `<tr data-key="${esc(l.id)}">
       <td class="stk" style="white-space:nowrap"><b>${esc(l.noBku)}</b><span class="muted">${esc(fmtTgl(l.tanggal))}</span></td>
       <td class="stk"><span>${esc(l.kodeDpa) || '<i class="muted">—</i>'}</span><span class="muted">${esc(l.kodeBelanja) || '—'}</span></td>
-      <td class="stk" style="min-width:300px"><span>${esc(l.uraian)}</span>${l.rekanan ? `<span class="muted">${esc(l.rekanan)}</span>` : ''}<span><span class="tag grey">${esc(l.kategori)}</span></span></td>
+      <td class="stk"><span class="clip" title="${esc(l.uraian)}">${esc(l.uraian)}</span>${l.rekanan ? `<span class="muted clip" title="${esc(l.rekanan)}">${esc(l.rekanan)}</span>` : ''}<span><span class="tag grey">${esc(l.kategori)}</span></span></td>
       <td class="stk num" style="white-space:nowrap"><b>${rp(l.jumlah)}</b><span class="muted">${esc(l.jenisDana) || '—'}</span><span><span class="tag ${l.mk === 'M' ? '' : 'grey'}">${l.mk === 'M' ? 'Penerimaan (M)' : 'Pengeluaran (K)'}</span></span></td>
       <td class="stk"><span>${esc(l.pencatat === BP_NAME ? 'Bendahara Pengeluaran' : l.pencatat)}</span>${canWrite() ? `<span class="row-actions"><button class="icon-btn" title="Ubah" data-act="ibku-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus" data-act="ibku-del">${ic('trash')}</button></span>` : ''}</td></tr>`).join('');
     $('#app').innerHTML = shell('bku', 'Buku Kas Umum — Input IBKU', 'Satu baris = satu baris BKU (M penerimaan / K pengeluaran). Seluruh laporan dihitung dari baris ini.', `
