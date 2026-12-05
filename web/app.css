@@ -565,3 +565,4 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .peg-row { display: flex; gap: 6px; margin-bottom: 6px; } .peg-row .input { flex: 1; }
 .sp-doc .sp-pb { page-break-after: always; } .sp-doc .sp-pb:last-child { page-break-after: auto; }
 @media screen { .sp-doc .sp-pb + .sp-pb { border-top: 2px dashed #cbd5e1; margin-top: 24px; padding-top: 24px; } }
+.modal.modal:has(.peg-form) { width: min(500px, 100vw); }
