@@ -195,7 +195,7 @@
       </aside>
       <main class="main">
         <header class="topbar"><div><h1>${esc(title)}</h1><p>${subtitle}</p></div>
-          <div class="toolbar">${right}${active === 'dpa' && S.app?.tahunList ? taPicker() : periode ? (active === 'dashboard' ? `<span class="chip chip-per">${ic('cal')} ${esc(periode.replace(/\s+\d{4}$/, ''))} · TA ${esc(S.app?.meta?.tahun || '')}</span>` : `<span class="chip">${ic('cal')} ${esc(periode)} · TA ${esc(S.app?.meta?.tahun || '')}</span>`) : ''}</div></header>
+          <div class="toolbar">${right}${active === 'dpa' && S.app?.tahunList ? taPicker() : periode ? (true ? `<span class="chip chip-per">${ic('cal')} ${esc(periode.replace(/\s+\d{4}$/, ''))} · TA ${esc(S.app?.meta?.tahun || '')}</span>` : `<span class="chip">${ic('cal')} ${esc(periode)} · TA ${esc(S.app?.meta?.tahun || '')}</span>`) : ''}</div></header>
         <section class="content">${body}</section>
       </main></div>`;
   }
