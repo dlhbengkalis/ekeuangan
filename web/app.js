@@ -706,7 +706,7 @@
       const rows = (S.spm[kind] || []).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
       const numc = kind === 'standar' ? [2, 3, 4] : [];
       content = `<div class="seg" style="margin-bottom:10px">${[['pegawai', 'Pegawai'], ['tujuan', 'Tujuan Perjalanan'], ['standar', 'Standar Biaya']].map(([k, l]) => `<button class="${k === kind ? 'on' : ''}" data-act="sp-kind" data-kind="${k}">${l}</button>`).join('')}</div>
-        <div class="table-wrap"><table class="data"><thead><tr>${cols.map((c, i) => `<th${numc.includes(i) ? ' class="num"' : ''}>${c}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r) => `<tr data-mid="${r.id}">${cell(r).map((c, i) => `<td${numc.includes(i) ? ' class="num"' : ''}>${c}</td>`).join('')}<td><div class="row-actions">${W ? `<button class="icon-btn" title="Ubah" data-act="sp-m-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus" data-act="sp-m-del">${ic('trash')}</button>` : ''}</div></td></tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="empty">Belum ada data.</td></tr>`}</tbody></table></div>
+        <div class="table-wrap"><table class="data"><thead><tr>${cols.map((c, i) => `<th${numc.includes(i) ? ' class="num"' : ''}>${c}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r) => `<tr data-mid="${r.id}">${cell(r).map((c, i) => `<td${numc.includes(i) ? ' class="num"' : ''}>${c}</td>`).join('')}<td><div class="row-actions">${W ? `<button class="icon-btn" title="Ubah" data-act="sp-m-edit">${ic('edit')}</button>` : ''}</div></td></tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="empty">Belum ada data.</td></tr>`}</tbody></table></div>
         ${kind === 'standar' ? '<p class="muted small">Standar biaya dipakai untuk mengisi otomatis Uang Harian, biaya penginapan per malam, dan transport saat Tujuan pada form perjalanan cocok dengan nama kota di sini. Sesuaikan dengan Peraturan Bupati / SBU yang berlaku (verifikasi ke regulasi terbaru).</p>' : ''}`;
     }
     const addBtn = !W ? '' : tab === 'master' ? `<button class="btn primary btn-xs" data-act="sp-m-add">${ic('plus')} Tambah</button>` : (tab === 'spt' ? `<button class="btn primary btn-xs" data-act="spt-add">${ic('plus')} Tambah SPT</button>` : `<button class="btn primary btn-xs" data-act="sppd-add">${ic('plus')} Tambah SPPD</button>`);
@@ -862,6 +862,15 @@
       await api(`/api/penatausahaan/sppd-master/${kind}${edit ? '/' + r.id : ''}`, { method: edit ? 'PUT' : 'POST', body });
       spDone('Data disimpan.');
     });
+    if (edit) {
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'btn'; del.textContent = 'Hapus'; del.style.cssText = 'color:#dc2626;border-color:#f8c7c8;height:32px;min-height:32px;font-size:14px;font-weight:600;border-radius:10px';
+      $('button[type=submit]', bgm).after(del);
+      del.addEventListener('click', async () => {
+        if (!confirm('Hapus data master ini?')) return;
+        try { await api(`/api/penatausahaan/sppd-master/${kind}/${encodeURIComponent(r.id)}`, { method: 'DELETE' }); bgm.remove(); spDone('Data dihapus.'); } catch (err) { toast(err.message, true); }
+      });
+    }
     if (kind === 'pegawai') {
       const f3 = $('form', bgm);
       f3.status.addEventListener('change', () => { const o = f3.status.value === 'Outsourcing'; $('#lbl-nip', bgm).textContent = o ? 'NIR' : 'NIP'; f3.pangkat.disabled = o; f3.golongan.disabled = o; });
