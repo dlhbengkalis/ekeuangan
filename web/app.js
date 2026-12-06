@@ -111,6 +111,7 @@
   const taNow = () => (location.hash.startsWith('#/dpa') && S.ta) ? String(S.ta) : '';
   const setTa = (v) => { S.ta = v ? String(v) : null; try { v ? localStorage.setItem('efinance.ta', String(v)) : localStorage.removeItem('efinance.ta'); } catch { /* abaikan */ } S.app = null; };
   const loadApp = async (force) => {
+    if (force) S.rfk2 = null; // RFK mengikuti DPA: muat ulang setelah DPA berubah
     if (!S.app || force || (S.appTa || '') !== taNow()) {
       const q = new URLSearchParams({ buku: S.buku || 'BP' }); if (S.bulan) q.set('bulan', S.bulan); if (taNow()) q.set('ta', taNow());
       S.app = await api(`/api/app?${q}`); S.appTa = taNow();
@@ -1148,7 +1149,7 @@
       : `<td class="in in-${t}"><input class="input num" name="${t}-${j}" value="${fmtIn(v[t][j], t === 'k')}" inputmode="decimal" autocomplete="off" placeholder="-"></td>`;
     const pk = (x.pekerjaan || []).map((p) => `<div class="pk">${p.selesai ? '✅' : '◻️'} ${esc(p.nama)}</div>`).join('');
     return `<tr data-key="${esc(x.key)}"><td class="muted">${i + 1}</td>
-      <td><div class="kode">${esc(x.kode)}${x.bm ? ' <span class="tag">Modal</span>' : ''}</div>${esc(x.nama)}${pk}</td>
+      <td><div class="kode">${esc(x.kode)}${x.bm ? ' <span class="tag">Modal</span>' : ''}${x.baru ? ` <span class="tag" title="Rekening baru dari DPA${x.vol > 0 ? '' : '; volume belum tersedia sehingga fisik % belum dapat dihitung'}">Baru DPA</span>` : ''}</div>${esc(x.nama)}${pk}</td>
       <td class="num">${rp(x.pagu)}</td><td class="num nowrap">${fmtVol(x.vol)} <span class="muted">${esc(x.sat)}</span></td>
       ${[0, 1, 2].map((j) => cell('f', j)).join('')}${[0, 1, 2].map((j) => cell('k', j)).join('')}
       <td class="num sd"><div data-f="fp"></div><div class="small muted" data-f="out"></div></td><td class="num sd"><div data-f="kp"></div><div class="small muted" data-f="rp"></div></td></tr>`;
