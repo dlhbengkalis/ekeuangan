@@ -158,7 +158,7 @@
   // ------------------------------------------------------------------ RFK v2 (format Excel RFK APBD; rumus di rfk-core.js)
   const RC = window.RFKCORE;
   const loadRfk2 = async (force) => {
-    if (!S.rfk2 || force) { const r = await api('/api/rfk/v2'); r.idx = RC.indexReal(r.real); S.rfk2 = r; }
+    if (!S.rfk2 || force) { const r = await api('/api/rfk/v2'); r.idx = RC.indexReal(r.real); r.idxMan = RC.indexReal(r.realManual || r.real); r.bkuSet = new Set((r.bku || []).map(([k, m]) => `${k}|${m}`)); S.rfk2 = r; }
     return S.rfk2;
   };
   const ROMAWI = ['I', 'II', 'III', 'IV'];
@@ -1163,7 +1163,11 @@
     for (const it of M.items) { if (it.lv === 'P') P = it; else if (it.lv === 'K') K = it; if (it === sub) break; }
     const g = r.idx.get(key), ro = !canRfk();
     const F = Array.from({ length: 12 }, (_, i) => (g ? g.f[i] : 0)), Kv = Array.from({ length: 12 }, (_, i) => (g ? g.k[i] : 0));
-    const inp = (t, i, v) => ro ? `<span>${t === 'k' ? fmtNum(v) : fmtVol(v)}</span>` : `<input class="input num" name="${t}-${i}" value="${fmtIn(v, t === 'k')}" inputmode="decimal" autocomplete="off" placeholder="-">`;
+    const gm = r.idxMan.get(key);
+    const fromBku = (t, i) => t === 'k' && r.bkuSet.has(`${key}|${i + 1}`);
+    const inp = (t, i, v) => ro ? `<span>${t === 'k' ? fmtNum(v) : fmtVol(v)}</span>`
+      : fromBku(t, i) ? `<input class="input num bku" name="${t}-${i}" value="${fmtIn(v, true)}" data-man="${gm ? gm.k[i] : 0}" readonly tabindex="-1" title="Otomatis dari BKU">`
+      : `<input class="input num" name="${t}-${i}" value="${fmtIn(v, t === 'k')}" inputmode="decimal" autocomplete="off" placeholder="-">`;
     // masa kontrak disimpan sebagai teks "dd/mm/yyyy s.d. dd/mm/yyyy"
     const masaOf = (t) => { const m = String(t || '').match(/(\d{2}\/\d{2}\/\d{4})\D+(\d{2}\/\d{2}\/\d{4})/); return m ? [m[1], m[2]] : ['', '']; };
     const tglOk = (t) => { const m = t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (!m) return false; const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getFullYear() === +m[3] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[1]; };
@@ -1182,11 +1186,12 @@
       <tfoot><tr class="rf-a"><td>Anggaran</td><td class="num">${fmtVol(x.vol)} ${esc(x.sat)}</td><td class="num">${rp(x.pagu)}</td><td></td><td></td></tr>
         <tr class="rf-r"><td>Realisasi</td><td class="num" data-c="tf"></td><td class="num" data-c="tk"></td><td class="num" data-c="tfp"></td><td class="num" data-c="tkp"></td></tr>
         <tr class="rf-s"><td>Sisa</td><td class="num" data-c="sf"></td><td class="num" data-c="sk"></td><td></td><td></td></tr></tfoot></table>
+      ${ro || !r.bkuSet.size ? '' : '<div class="rf-note">Realisasi keuangan bulan yang sudah ada di BKU terisi otomatis (abu-abu, tidak dapat diubah).</div>'}
       <div class="pk-sec"><div class="pk-title">Pekerjaan</div><div class="pk-list">${(x.pekerjaan || []).map(pkCard).join('')}</div>
         ${ro ? '' : `<button type="button" class="btn" data-pk-add>${ic('plus')} Tambah pekerjaan</button>`}</div></div>`;
     const bg = modal(`Realisasi Fisik dan Keuangan`, body, async (fd) => {
       if (ro) return;
-      const val = (t, i) => parseNum(fd.get(`${t}-${i}`));
+      const val = (t, i) => { const el = bg.querySelector(`input[name="${t}-${i}"]`); return el && el.dataset.man !== undefined ? Number(el.dataset.man) || 0 : parseNum(fd.get(`${t}-${i}`)); };
       for (let tw = 0; tw < 4; tw++) {
         const f = [0, 1, 2].map((j) => val('f', tw * 3 + j)), k = [0, 1, 2].map((j) => val('k', tw * 3 + j));
         await api('/api/rfk/v2/real', { method: 'PUT', body: { sub: x.sub, triwulan: tw + 1, rows: [{ key, f, k }] } });
@@ -1236,6 +1241,13 @@
     bg.addEventListener('input', (e) => {
       const t = e.target;
       if (t.classList.contains('pk-nama')) fit(t);
+      else if (t.name && t.name.startsWith('k-') && !t.readOnly) {
+        const pos = t.selectionStart, nd = t.value.slice(0, pos).replace(/\D/g, '').length;
+        const d = t.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+        t.value = d ? Number(d).toLocaleString('id-ID') : '';
+        let c = 0, np = 0; while (np < t.value.length && c < nd) { if (/\d/.test(t.value[np])) c++; np++; }
+        t.setSelectionRange(np, np);
+      }
       else if (t.classList.contains('pk-nilai')) { const d = t.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''); t.value = d ? Number(d).toLocaleString('id-ID') : ''; }
       else if (t.classList.contains('pk-mulai') || t.classList.contains('pk-akhir')) {
         const d = t.value.replace(/\D/g, '').slice(0, 8);

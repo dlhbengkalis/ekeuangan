@@ -1204,9 +1204,30 @@ async function handle(req: Request): Promise<Response> {
         from ekeuangan.rfk_real r left join ekeuangan.users u on u.id = r.diubah_oleh order by r.rek_key, r.bulan`;
       let last: Any = null;
       for (const r of rows) if (!last || r.diubah > last.diubah) last = r;
+      // realisasi keuangan otomatis dari BKU (belanja per rekening per bulan); bulan tanpa BKU memakai isian manual
+      const realManual = rows.map((r: Any) => [r.rek_key, Number(r.bulan), Number(r.fisik), Number(r.keuangan)]);
+      const cell = new Map<string, { f: number[]; k: number[] }>();
+      const cellOf = (key: string) => cell.get(key) || cell.set(key, { f: Array(12).fill(0), k: Array(12).fill(0) }).get(key)!;
+      for (const [key, b, f, k] of realManual as Any[]) { const c = cellOf(key); c.f[b - 1] = f; c.k[b - 1] = k; }
+      const bku: [string, number][] = [];
+      try {
+        const { ta } = await baseFor();
+        const keyOf = new Map<string, string>();
+        for (const it of master.items as Any[]) if (it.lv === 'R') keyOf.set(`${it.sub}|${it.kode}`, it.key);
+        const sums = new Map<string, number[]>();
+        for (const l of (await loadIbku()).lines) {
+          if (!isBelanja(l) || !String(l.tanggal).startsWith(String(ta))) continue;
+          const key = keyOf.get(`${l.kodeDpa}|${l.kodeBelanja}`);
+          const mo = Number(String(l.tanggal).slice(5, 7));
+          if (!key || !(mo >= 1 && mo <= 12)) continue;
+          (sums.get(key) || sums.set(key, Array(12).fill(0)).get(key)!)[mo - 1] += num(l.jumlah);
+        }
+        for (const [key, a] of sums) for (let m = 0; m < 12; m++) if (a[m] > 0.004) { cellOf(key).k[m] = Math.round(a[m] * 100) / 100; bku.push([key, m + 1]); }
+      } catch (_e) { /* tanpa data BKU: isian manual saja */ }
+      const real: Any[] = [];
+      for (const [key, c] of cell) for (let m = 0; m < 12; m++) if (c.f[m] || c.k[m]) real.push([key, m + 1, c.f[m], c.k[m]]);
       return json(req, {
-        master,
-        real: rows.map((r: Any) => [r.rek_key, Number(r.bulan), Number(r.fisik), Number(r.keuangan)]),
+        master, real, realManual, bku,
         terakhir: last ? { diubah: last.diubah, oleh: last.oleh } : null,
       });
     }
