@@ -510,7 +510,7 @@ export function ledgerBooks(lines: IbkuLine[], base: Any, periode: string, buku:
 
 /** Blok Penerimaan/Pengeluaran SPJ Administratif: per baris × [LS Gaji, LS Barang/Jasa, UP/GU, TU]; lalu = saldo awal (Excel) + bulan-bulan sebelumnya. */
 const ADM_KAT: Record<string, string> = { spd: 'S P 2 D', pelUpgu: 'Pelimpahan UP/GU', pelKas: 'Pelimpahan Kas', ppn: 'PPN', pph21: 'PPh 21', pph22: 'PPh 22', pph23: 'PPh 23', pph4: 'PPh Final',
-  iwp1: 'Iuran Wajib Pajak (IWP 1%)', iwp8: 'Iuran Wajib Pajak (IWP 8%)', zakat: 'Zakat', pRest: 'Pajak Restoran/Daerah', pHotel: 'Pajak Hotel/Daerah', jg: 'JASA GIRO' };
+  iwp1: 'Iuran Wajib Pajak (IWP 1%)', iwp8: 'Iuran Wajib Pajak (IWP 8%)', zakat: 'Zakat', pRest: 'Pajak Restoran/Daerah', pHotel: 'Pajak Hotel/Daerah', jg: 'JASA GIRO', tapera: 'Tabungan Perumahan' };
 const ADM_COL: Record<string, number> = { LSG: 0, LSB: 1, 'LSB SKPD': 1, 'UP/GU': 2, TU: 3 };
 export function admBlock(lines: IbkuLine[], base: Any, periode: string, buku: string) {
   const op = base.admLalu || { asOf: periode, m: {}, k: {} };
@@ -533,7 +533,7 @@ export function admBlock(lines: IbkuLine[], base: Any, periode: string, buku: st
     }
     return { lalu, ini };
   };
-  const keys = ['spd', 'pelUpgu', 'pelKas', 'temuan', 'ppn', 'pph21', 'pph22', 'pph23', 'pph4', 'lain', 'iwp1', 'iwp4', 'iwp8', 'zakat', 'pRest', 'pHotel', 'pLain', 'jg'];
+  const keys = ['spd', 'pelUpgu', 'pelKas', 'temuan', 'ppn', 'pph21', 'pph22', 'pph23', 'pph4', 'lain', 'iwp1', 'iwp4', 'iwp8', 'zakat', 'pRest', 'pHotel', 'pLain', 'jg', 'tapera'];
   const out: Any = { m: {}, k: {} };
   for (const k of keys) out.m[k] = calc('m', k);
   for (const k of ['spj', ...keys.filter((x) => x !== 'spd'), 'setor']) out.k[k] = calc('k', k);
@@ -633,6 +633,7 @@ export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts
   // ---------- register SPM / SP2D (periode)
   doc.spm = upto.filter((l) => ym(l) === periode && l.kategori === 'S P 2 D' && l.mk === 'M').map((l) => ({
     tglSpm: longDate(l.spmTgl), noSpm: l.spmNo || '', tglSp2d: longDate(l.sp2dTgl), noSp2d: l.sp2dNo || '',
+    noBku: l.noBku, bidang: l.pencatat, spmD: dmy(l.spmTgl), sp2dD: dmy(l.sp2dTgl),
     jenis: l.jenisDana, uraian: l.uraian, jumlah: num(l.nilaiSp2d) || num(l.jumlah),
   })).sort((a, b) => a.noSp2d.localeCompare(b.noSp2d, 'en', { numeric: true }));
 

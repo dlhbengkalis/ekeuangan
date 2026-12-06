@@ -636,3 +636,4 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .paper.bx-paper.landscape{width:841.9pt;padding:28pt 28pt 24pt}
 .bx-doc{font-size:8pt;line-height:12pt;padding:0 8pt}.bx-doc .r{display:flex;justify-content:space-between}.bx-doc .r2{display:flex;gap:0}.bx-doc .r2 span:first-child{width:80pt}.bx-doc .bd{font-weight:700}.bx-doc p{margin:6pt 0}
 .bx-wide .bx-judul{width:auto;margin-left:0}.bx-wide .bx-w.bx-l{font-size:6pt;line-height:7.3pt}
+.bx-rs td{font-size:7.5pt;line-height:10pt;padding:0 3pt}.bx-rs tr.hd th{font-size:7.5pt;font-weight:700;border:0;border-top:.5pt solid #000;border-bottom:.5pt solid #000;text-align:center}.bx-rs tr.bd td{font-weight:700}
