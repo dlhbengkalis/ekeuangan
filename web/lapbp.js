@@ -291,7 +291,7 @@
     const cells = (x) => { const o = []; for (let i = 0; i < 4; i++) o.push(x.lalu[i], x.ini[i], x.lalu[i] + x.ini[i]); return o; };
     const zero = { lalu: [0, 0, 0, 0], ini: [0, 0, 0, 0] };
     const add = (...xs) => { const r = { lalu: [0, 0, 0, 0], ini: [0, 0, 0, 0] }; for (const x of xs) for (let i = 0; i < 4; i++) { r.lalu[i] += x.lalu[i]; r.ini[i] += x.ini[i]; } return r; };
-    const blk = (lbl, x, bold, ind = 1) => { const c = x ? cells(x) : Array(12).fill(null); return `<tr class="sb ${bold ? 'bd' : ''}"><td></td><td colspan="2" style="padding-left:${ind ? 18.5 : 2.7}pt">${lbl}</td><td></td>${c.map((v) => `<td class="n">${v == null ? '' : r0(v)}</td>`).join('')}<td class="n">${x ? r0(c[2] + c[5] + c[8] + c[11]) : ''}</td><td></td><td></td><td></td></tr>`; };
+    const blk = (lbl, x, bold, ind = 1) => { const c = x ? cells(x) : Array(12).fill(null); return `<tr class="sb ${bold ? 'bd' : ''}"><td></td><td colspan="3" style="text-align:left;padding-left:2.7pt">${lbl}</td>${c.map((v) => `<td class="n">${v == null ? '' : r0(v)}</td>`).join('')}<td class="n">${x ? r0(c[2] + c[5] + c[8] + c[11]) : ''}</td><td></td><td></td><td></td></tr>`; };
     const pjk = ['ppn', 'pph21', 'pph22', 'pph23', 'pph4', 'lain', 'iwp1', 'iwp4', 'iwp8', 'zakat', 'pRest', 'pHotel', 'pLain'];
     const NM = { ppn: 'PPN', pph21: 'PPh 21', pph22: 'PPh 22', pph23: 'PPh 23', pph4: 'PPh Pasal 4 ( 2 )', lain: 'Lain-lain', iwp1: 'Iuran Wajib Pajak (IWP 1%)', iwp4: 'Iuran Wajib Pajak (IWP 4%)', iwp8: 'Iuran Wajib Pajak (IWP 8%)', zakat: 'Zakat', pRest: 'Lainnya (Pajak Restoran/Retribusi Daerah)', pHotel: 'Lainnya (Pajak Hotel/Retribusi Daerah)', pLain: 'Lainnya (Pajak Lainnya/Retribusi Daerah)' };
     const side = (S, spdKey, spdLbl, ttl, pjLbl, extra) => {
@@ -342,11 +342,7 @@
       for (let n = 1; n <= 3 && n <= p.length; n++) { const k = p.slice(0, n).join('.'); if (!hier.has(k)) hier.set(k, zero()); addTo(hier.get(k), b.pagu, c); }
       const bn = s.bidang || '-'; if (!bid.has(bn)) bid.set(bn, zero()); addTo(bid.get(bn), b.pagu, c);
     }
-    let html = [...hier.entries()].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true })).map(([k, a]) => row('', k, NM_REK[k] || '', a)).join('');
-    html += row('', 'JUMLAH', '', all, 'sm bd');
-    html += row('', '', 'Dinas Lingkungan Hidup', all);
-    const order = [...bid.keys()].sort((a, b) => (norm(a) === norm(BP_NAME) ? -1 : norm(b) === norm(BP_NAME) ? 1 : a.localeCompare(b)));
-    for (const k of order) html += row('', '', k, bid.get(k));
+    let html = '';
     subs.forEach((s, i) => {
       const bl = (s.belanja || []).filter((b) => b.pagu > 0);
       if (!bl.length) return;
@@ -356,7 +352,7 @@
     });
     const sub3 = ['s.d. bulan lalu', 'bulan ini', 's.d. bulan ini'].map((t) => `<th>${t}</th>`).join('');
     const sp = (t) => `<th colspan="3">${t}</th>`;
-    const W = [17.7, 32, 85, 44.3, 43, 39.1, 41.7, 45.1, 39.2, 45, 42.4, 38.7, 41.8, 41.7, 42.5, 42.3, 45.6, 42.9];
+    const W = [17.7, 50, 67, 44.3, 43, 39.1, 41.7, 45.1, 39.2, 45, 42.4, 38.7, 41.8, 41.7, 42.5, 42.3, 45.6, 42.9];
     const NUM = [1, 2, 4, 5, ...Array.from({ length: 14 }, (_, i) => i + 6)];
     const pjd = pejabat(doc, ctx.buku);
     const idn = (y, a2, b2) => atLS(y, 41.4, a2, 6) + atLS(y, 147.5, ':', 6) + atLS(y, 156, b2, 6);
@@ -467,7 +463,7 @@
     ctr(635, 177.1, esc(pj.bpJab)); ctr(635, 411.1, esc(pj.paJab));
     ctr(717, 177.3, esc(pj.bp), 'bd'); ctr(717, 411.1, esc(pj.pa), 'bd');
     ctr(731, 177.2, `NIP. ${esc(pj.bpNip)}`); ctr(731, 411.2, `NIP. ${esc(pj.paNip)}`);
-    return `<div class="bx bx-rgd"><div class="bx-kop"><img src="/logo-bengkalis.png" alt=""></div><div class="rg-box" style="height:760pt">${out.join('')}</div></div>`;
+    return `<div class="bx bx-rgd bx-l15"><div class="bx-kop"><img src="/logo-bengkalis.png" alt=""></div><div class="rg-box" style="height:760pt">${out.join('')}</div></div>`;
   }
 
   // ------------------------------------------------------------------ 12 — Laporan Realisasi Anggaran Bendahara (SPJ Fungsional + Pra Realisasi)
@@ -481,8 +477,7 @@
       const bl = (s.belanja || []).filter((b) => b.pagu > 0).sort((a, b) => String(a.kode).localeCompare(String(b.kode)));
       const a = { pagu: 0, real: 0, gu: 0, tu: 0 }; bl.forEach((b) => { const m = mk(b); for (const k in a) a[k] += m[k]; });
       return `<tr class="bd"><td class="c">${String(i + 1).padStart(2, '0')}.</td><td class="kd">${esc(s.kode)}</td><td>${esc(s.nama)}</td>${cell(a)}</tr>`
-        + bl.map((b) => `<tr><td></td><td class="kd">${esc(b.kode)}</td><td>${esc(b.nama)}</td>${cell(mk(b))}</tr>`).join('')
-        + `<tr class="sm bd"><td></td><td></td><td>JUMLAH</td>${cell(a)}</tr>`;
+        + bl.map((b) => `<tr><td></td><td class="kd">${esc(b.kode)}</td><td>${esc(b.nama)}</td>${cell(mk(b))}</tr>`).join('');
     }).join('');
     const th = (t, cs, rs, c) => `<th${cs ? ` colspan="${cs}"` : ''}${rs ? ` rowspan="${rs}"` : ''}${c ? ` class="${c}"` : ''}>${t}</th>`;
     const W = [17.7, 67.4, 106.3, 70.9, 70.9, 35.5, 70.8, 70.8, 35.5, 71.0, 35.4, 70.9, 35.4];
@@ -570,7 +565,7 @@
     const kopT = (y, sz, t) => at(y, 0, esc(t), `left:62.3pt;width:477pt;text-align:center;font-size:${sz}pt;line-height:${Math.round(sz * 1.21 * 10) / 10}pt;height:${Math.round(sz * 1.21)}pt`, 'bd');
     const idr = (no, a2, b2, bold) => `<tr class="rw"><td class="c">${no}</td><td colspan="4" class="idr"><span class="a">${a2}</span><span class="k">:</span><span class="${bold ? 'bd' : ''}">${b2}</span></td></tr>`;
     const bpLbl = 'Nama ' + pj.bpJab.charAt(0) + pj.bpJab.slice(1).toLowerCase();
-    return `<div class="bx bx-doc bx-l16"><div class="rg-zero"><img src="/logo-bengkalis.png" alt="" style="position:absolute;left:7.1pt;top:-.4pt;width:42.6pt;height:57.3pt;object-fit:contain">${kopT(39.5, 14, 'PEMERINTAH KABUPATEN BENGKALIS')}${kopT(56, 14, 'DINAS LINGKUNGAN HIDUP')}${kopT(78, 12, 'RESUME PELAPORAN PENATAUSAHAAN KEUANGAN')}${kopT(93, 11, `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ${py}`)}</div>
+    return `<div class="bx bx-doc bx-l16"><div class="rg-zero"><img src="/logo-bengkalis.png" alt="" style="position:absolute;left:117pt;top:5pt;width:27.4pt;height:38pt;object-fit:contain">${kopT(39.5, 14, 'PEMERINTAH KABUPATEN BENGKALIS')}${kopT(56, 14, 'DINAS LINGKUNGAN HIDUP')}${kopT(78, 12, 'RESUME PELAPORAN PENATAUSAHAAN KEUANGAN')}${kopT(93, 11, `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ${py}`)}</div>
       <table class="bx-tb bx-rs bx-rs16" style="margin-top:98.3pt"><colgroup><col style="width:28.4pt"><col style="width:197.2pt"><col style="width:91.8pt"><col style="width:94pt"><col style="width:91.9pt"></colgroup><tbody>
         <tr class="rw"><td class="c">No</td><td colspan="4" class="c">URAIAN</td></tr>
         ${idr('1.', 'Nama Pengguna Anggaran', esc(pj.pa), 1)}${idr('2.', 'NIP.', esc(pj.paNip))}${gp(5.4)}${idr('3.', esc(bpLbl), esc(pj.bp), 1)}${idr('4.', 'NIP.', esc(pj.bpNip))}${gp(5.9)}
@@ -610,8 +605,8 @@
     const rows = doc.lap?.dth || [];
     const [py, pm] = String(doc.lap?.periode || '').split('-').map(Number);
     let tot = 0;
-    const body = rows.map((x, i) => { tot += x.jumlah; return `<tr><td class="c">${String(i + 1).padStart(2, '0')}.</td><td class="c">${esc(x.spmNo)}</td><td class="n">${rp2(x.nilaiSpm)}</td><td class="c">${esc(x.sp2dNo)}</td><td class="n">${rp2(x.nilaiSpm)}</td><td class="c">${esc(x.uraian)}</td><td class="c">${esc(x.kodeAkun)}</td><td class="c">${esc(x.jenis)}</td><td class="n">${rp2(x.jumlah)}</td><td class="c">${esc(x.npwp)}</td><td class="c">${esc(x.rekanan)}</td><td class="c">${esc(x.ntpn)}</td><td class="c">${esc(x.billing)}</td><td class="c">${esc(x.bidang)}</td></tr>`; }).join('');
-    const W = [17.7, 60.3, 56.7, 63.8, 56.7, 56.7, 28.3, 28.5, 63.7, 63.9, 63.8, 70.8, 63.8, 70.9];
+    const body = rows.map((x, i) => { tot += x.jumlah; return `<tr><td class="c">${String(i + 1).padStart(2, '0')}.</td><td class="c">${esc(x.spmNo)}</td><td class="n">${rp2(x.nilaiSpm)}</td><td class="c">${esc(x.sp2dNo)}</td><td class="n">${rp2(x.nilaiSp2d ?? x.nilaiSpm)}</td><td class="l">${esc(x.uraian)}</td><td class="c">${esc(x.kodeAkun)}</td><td class="c">${esc(x.jenis)}</td><td class="n">${rp2(x.jumlah)}</td><td class="c">${esc(x.npwp)}</td><td class="c">${esc(x.rekanan)}</td><td class="c">${esc(x.ntpn)}</td><td class="c">${esc(x.billing)}</td><td class="c">${esc(x.bidang)}</td></tr>`; }).join('');
+    const W = [17.7, 46, 56.7, 46, 56.7, 114, 28.3, 28.5, 42, 63.9, 63.8, 70.8, 63.8, 70.9];
     return `<div class="bx bx-wide bx-l12 bx-l18">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 11, 'DAFTAR TRANSAKSI HARIAN (DTH)'], [79, 11, `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ANGGARAN ${py}`]])}
       <table class="bx-tb bx-w bx-ls bx-t55" style="margin-top:78.8pt"><colgroup>${W.map((w) => `<col style="width:${w}pt">`).join('')}</colgroup>
         <thead><tr style="height:14.7pt"><th rowspan="2">No.</th><th colspan="2">SPM</th><th colspan="2">S P 2 D</th><th rowspan="2">Uraian</th><th colspan="3">Potongan Pajak</th><th rowspan="2">NPWP Rekanan /<br>NPWP Bendahara</th><th rowspan="2">Nama Rekanan /<br>Nama Bendahara</th><th rowspan="2">NTPN</th><th rowspan="2">ID Billing /<br>Kode Billing</th><th rowspan="2">Bagian</th></tr>

@@ -701,9 +701,15 @@ export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts
       bel: lines.filter((l) => ym(l) === periode && isBelanja(l) && num(l.jumlah) > 0 && (buku === 'BP' || buku === 'ALL' || inBook(l, buku)))
         .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.noBku.localeCompare(b.noBku, 'en', { numeric: true }))
         .map((l) => ({ noBku: l.noBku, tanggal: dmy(l.tanggal), uraian: l.uraian, jd: l.jenisDana || '', kl: [l.kodeDpa, l.kodeBelanja], jumlah: num(l.jumlah), pencatat: l.pencatat })),
-      dth: lines.filter((l) => ym(l) === periode && l.mk === 'K' && DTH_KAT[l.kategori] && num(l.jumlah) > 0 && (buku === 'BP' || buku === 'ALL' || inBook(l, buku)))
+      dth: ((): Any[] => {
+        // nilai SPM/SP2D: pakai nilai pada baris pajak; bila kosong, ambil dari baris lain dengan No. SP2D/SPM yang sama
+        const bySp2d = new Map<string, number>(), bySpm = new Map<string, number>();
+        for (const l of lines) { const v = num(l.nilaiSp2d); if (v > 0) { if (l.sp2dNo && !bySp2d.has(l.sp2dNo)) bySp2d.set(l.sp2dNo, v); if (l.spmNo && !bySpm.has(l.spmNo)) bySpm.set(l.spmNo, v); } }
+        const nv = (l: Any) => num(l.nilaiSp2d) || bySp2d.get(l.sp2dNo || '') || bySpm.get(l.spmNo || '') || 0;
+        return lines.filter((l) => ym(l) === periode && l.mk === 'K' && DTH_KAT[l.kategori] && num(l.jumlah) > 0 && (buku === 'BP' || buku === 'ALL' || inBook(l, buku)))
         .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.noBku.localeCompare(b.noBku, 'en', { numeric: true }))
-        .map((l) => ({ noBku: l.noBku, spmNo: l.spmNo || '', nilaiSpm: num(l.nilaiSp2d), sp2dNo: l.sp2dNo || '', uraian: l.uraian, kodeAkun: l.kodeJenisPajak || DTH_KAT[l.kategori], jenis: l.kategori, jumlah: num(l.jumlah), tgl: dmy(l.tanggal), nilaiPek: num(l.nilaiSpjPajak), npwp: l.npwp || '', rekanan: l.rekanan || '', ntpn: l.ntpn || '', billing: l.billing || '', bidang: l.pencatat })),
+        .map((l) => ({ noBku: l.noBku, spmNo: l.spmNo || '', nilaiSpm: nv(l), nilaiSp2d: nv(l), sp2dNo: l.sp2dNo || '', uraian: l.uraian, kodeAkun: l.kodeJenisPajak || DTH_KAT[l.kategori], jenis: l.kategori, jumlah: num(l.jumlah), tgl: dmy(l.tanggal), nilaiPek: num(l.nilaiSpjPajak), npwp: l.npwp || '', rekanan: l.rekanan || '', ntpn: l.ntpn || '', billing: l.billing || '', bidang: l.pencatat }));
+      })(),
       lalu: base.rekapLalu || {},
       pjr: (() => {
         // register panjar per rekening: saldo awal (base.panjarRek) + mutasi IBKU; [panjar, di-SPJ-kan, pengembalian, setoran kasda]

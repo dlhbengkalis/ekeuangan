@@ -943,3 +943,6 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .bx-ttd.tl.tl32 .kiri { left: 39pt; } .bx-ttd.tl.tl32 .kanan { left: 287pt; }
 .bx-t32 tr.nm th { line-height: 5pt; height: 6.3pt; }
 .bx-t32 tbody td { padding-top: 0; line-height: 5.9pt; }
+.bx-l15 .bx-kop img { left: 112pt; top: 5pt; width: 31pt; height: 42pt; }
+.bx-l09 td.kd { white-space: nowrap; font-size: 4.8pt; padding-left: 0; padding-right: 0; }
+.bx-wide .bx-ls.bx-t55 td.l { text-align: left; }
