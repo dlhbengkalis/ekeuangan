@@ -170,13 +170,13 @@
 
   // ------------------------------------------------------------------ layout
   const NAV = [
-    ['dashboard', 'Dashboard', 'home'],
+    ['dashboard', 'Beranda', 'home'],
     ['dpa', 'DPA', 'banknote'],
     ['bku', 'BKU', 'bookopen'],
-    ['sppd', 'Perjalanan Dinas', 'car'],
-    ['rfk', 'RFK', 'rfk'],
     ['laporan', 'Laporan BP/BPP', 'clipcheck'],
+    ['rfk', 'RFK', 'rfk'],
     ['laporan-rfk', 'Laporan RFK', 'rfkrep'],
+    ['sppd', 'SPPD', 'car'],
   ];
   const dpaJenis = () => {
     const a = S.app, t = (a?.tahunList || []).find((x) => String(x.tahun) === String(a?.taAktif));
@@ -749,7 +749,7 @@
     const addBtn = !W ? '' : tab === 'master' ? `<button class="btn primary btn-xs" data-act="sp-m-add">${ic('plus')} Tambah</button>` : (tab === 'spt' ? `<button class="btn primary btn-xs" data-act="spt-add">${ic('plus')} Tambah SPT</button>` : `<button class="btn primary btn-xs" data-act="sppd-add">${ic('plus')} Tambah SPPD</button>`);
     const jnsSel = tab !== 'master' ? `<select class="input" id="sp-jns" style="width:210px"><option value="">Semua Perjalanan Dinas</option><option value="biasa" ${S.sppdJns === 'biasa' ? 'selected' : ''}>Perjalanan Dinas Biasa</option><option value="kota" ${S.sppdJns === 'kota' ? 'selected' : ''}>Perjalanan Dinas Dalam Kota</option></select>` : '';
     const stSel = '';
-    $('#app').innerHTML = shell('sppd', 'Perjalanan Dinas', '', `
+    $('#app').innerHTML = shell('sppd', 'SPPD', '', `
       <div class="toolbar tb-sm">${tabs}${searchBox}<div class="grow"></div>${jnsSel}${stSel}${addBtn}</div>${content}`, tab === 'master' ? '' : filterCtl);
     $('#sp-jns')?.addEventListener('change', (e) => { S.sppdJns = e.target.value; spKeep(); render(); });
     $('#sp-bln')?.addEventListener('change', (e) => { S.sppdBln = e.target.value; spKeep(); render(); });
