@@ -340,10 +340,8 @@
           const key = `${s.kode}|${b.kode}`, orek = openRek.has(key), dr = `data-kode="${esc(s.kode)}" data-rek="${esc(b.kode)}"`, rin = b.rincian || [];
           rows.push(`<tr class="rek"><td><div class="kode-cell" style="padding-left:22px"><button class="arr" data-act="toggle-rek" ${dr} title="${orek ? 'Tutup' : 'Buka'} rincian objek belanja">${orek ? '▾' : '▸'}</button><span class="muted">${esc(b.kode)}</span></div></td>
             <td>${esc(b.nama)} ${b.manual ? '<span class="tag">manual</span>' : ''}${rin.length ? ` <span class="tag grey">${rin.length} rincian</span>` : ''}</td>
-            <td class="num">${rp(b.pagu)}</td><td class="num">${rp(b.realSpj)}</td><td class="num">${rp(b.pagu - b.realSpj)}</td><td class="num">${pc(pct(b.realSpj, b.pagu))}</td>${actCell(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', dr) + abtn('Item & satuan', 'edit-item', 'doc', dr) + abtn('Ubah rekening', 'edit-rek', 'edit', dr) + abtn('Hapus rekening', 'del-rek', 'trash', dr))}</tr>`);
+            <td class="num">${rp(b.pagu)}</td><td class="num">${rp(b.realSpj)}</td><td class="num">${rp(b.pagu - b.realSpj)}</td><td class="num">${pc(pct(b.realSpj, b.pagu))}</td>${actCell(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', dr) + abtn('Ubah rekening', 'edit-rek', 'edit', dr) + abtn('Hapus rekening', 'del-rek', 'trash', dr))}</tr>`);
           if (!orek) continue;
-          const its = b.item || [];
-          rows.push(`<tr class="rinc-row item-row"><td></td><td colspan="6"><table class="rinc"><thead><tr><th>Item${b.itemDpa ? '' : ' <span class="tag grey">awal dari RFK</span>'}</th><th class="num">Volume</th><th>Satuan</th></tr></thead><tbody>${its.map((x) => `<tr><td>${esc(x.nama)}</td><td class="num">${fmtKoef(x.vol)}</td><td>${esc(x.sat || '')}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Belum ada item. Gunakan tombol Item &amp; satuan pada baris rekening.</td></tr>'}</tbody></table></td></tr>`);
           const tot = rin.reduce((t, x) => t + x.total, 0), sel = b.pagu - tot, klp = b.kelompok || [];
           const item = (x) => `<tr><td style="padding-left:18px">${esc(x.uraian)}${x.spesifikasi ? `<div class="muted spek">Spesifikasi: ${esc(x.spesifikasi)}</div>` : ''}</td><td class="num">${fmtKoef(x.koefisien)}</td><td>${esc(x.satuan)}</td><td class="num">${rp(x.hargaSatuan)}</td><td class="num">${rp(x.total)}</td>
               <td><div class="row-actions">${canWrite() ? abtn('Ubah rincian', 'edit-rinc', 'edit', `${dr} data-id="${esc(x.id)}"`) + abtn('Hapus rincian', 'del-rinc', 'trash', `${dr} data-id="${esc(x.id)}"`) : ''}</div></td></tr>`;
@@ -385,25 +383,15 @@
       <datalist id="dl-pptk">${d.pptk.map((p) => `<option value="${esc(p.nama)}">`).join('')}</datalist>`,
       async (fd) => { await api(dpaUrl(k), { method: 'PUT', body: { nama: fd.get('nama'), bidang: fd.get('bidang'), pptk: fd.get('pptk'), programKode: fd.get('programKode') } }); await dpaDone('Sub kegiatan diubah.'); });
   }
-  function dpaEditItem(k, r) {
-    const b = findRek(k, r), its = (b?.item || []).length ? b.item : [{ nama: '', vol: 0, sat: '' }];
-    const row = (x) => `<div class="item-row-f" style="display:grid;grid-template-columns:1fr 90px 100px 32px;gap:6px;margin-bottom:6px"><input class="input" name="it_nama" placeholder="Item" value="${esc(x.nama || '')}"><input class="input num" name="it_vol" inputmode="decimal" placeholder="Volume" value="${x.vol ? fmtKoef(x.vol) : ''}"><input class="input" name="it_sat" placeholder="Satuan" value="${esc(x.sat || '')}"><button type="button" class="icon-btn" data-rm-item title="Hapus baris">${ic('trash')}</button></div>`;
-    const bg = modal(`Item & Satuan — ${r}`, `<div class="muted small" style="margin-bottom:8px">${esc(b?.nama || '')}. Item ini menjadi daftar pekerjaan rekening pada RFK${b?.itemDpa ? '' : ' (awalnya mengikuti RFK; disimpan ke DPA saat Anda menekan Simpan)'}.</div><div id="item-list">${its.map(row).join('')}</div><button type="button" class="btn btn-xs" id="item-add">${ic('plus')} Tambah item</button>`,
-      async (fd) => {
-        const nm = fd.getAll('it_nama'), vl = fd.getAll('it_vol'), st = fd.getAll('it_sat');
-        const items = nm.map((n, i) => ({ nama: String(n).trim(), vol: parseKoef(vl[i]) || 0, sat: String(st[i] || '').trim() })).filter((x) => x.nama);
-        await api(dpaUrl(k, r, '/item'), { method: 'PUT', body: { items } }); S.dpaOpen.add(k); S.dpaOpenRek.add(`${k}|${r}`); await dpaDone('Item & satuan disimpan; RFK ikut berubah.');
-      });
-    const root = bg?.querySelector ? bg : document;
-    root.querySelector('#item-add')?.addEventListener('click', () => { root.querySelector('#item-list').insertAdjacentHTML('beforeend', row({})); });
-    root.querySelector('#item-list')?.addEventListener('click', (e) => { const x = e.target.closest('[data-rm-item]'); if (x) x.closest('.item-row-f').remove(); });
-  }
   function dpaEditRek(k, r) {
     const b = findRek(k, r);
     modal(`Ubah Rekening — ${r}`, `<div class="field"><label>Kode rekening</label><input class="input" value="${esc(r)}" disabled></div>
       <div class="field"><label>Uraian rekening</label><input class="input" name="nama" value="${esc(b.nama)}" required></div>
-      <div class="field"><label>Pagu (Rp)</label><input class="input num" name="pagu" inputmode="numeric" value="${rp(b.pagu)}" required></div>`,
-      async (fd) => { await api(dpaUrl(k, r), { method: 'PUT', body: { nama: fd.get('nama'), pagu: parseNum(fd.get('pagu')) } }); await dpaDone('Rekening diubah.'); });
+      <div class="field"><label>Pagu (Rp)</label><input class="input num" name="pagu" inputmode="numeric" value="${rp(b.pagu)}" required></div>
+      <div class="form-grid"><div class="field"><label>Volume</label><input class="input num" name="vol" inputmode="decimal" value="${b.volume ? fmtKoef(b.volume) : ''}"></div>
+      <div class="field"><label>Satuan</label><input class="input" name="sat" value="${esc(b.satuan || '')}"></div></div>
+      <div class="muted small">${b.volDpa ? 'Volume & satuan mengikuti DPA; perubahan ikut diterapkan pada RFK.' : 'Nilai awal disalin dari RFK; setelah disimpan, RFK mengikuti DPA.'}</div>`,
+      async (fd) => { await api(dpaUrl(k, r), { method: 'PUT', body: { nama: fd.get('nama'), pagu: parseNum(fd.get('pagu')), vol: parseKoef(fd.get('vol')) || 0, sat: String(fd.get('sat') || '').trim() } }); await dpaDone('Rekening diubah; volume & satuan RFK ikut berubah.'); });
   }
   function dpaKlpForm(k, r, klp) {
     modal(`${klp ? 'Ubah' : 'Tambah'} Rincian Belanja — ${r}`, `<div class="field"><label>Nama rincian belanja</label><input class="input" name="nama" placeholder="mis. Belanja Alat Tulis Kantor" value="${esc(klp?.nama || '')}" required></div>`,
@@ -431,6 +419,8 @@
   const rekFields = (prefix = '') => `<div class="form-grid">
       <div class="field"><label>Kode rekening</label><input class="input" name="${prefix}kode" placeholder="5.1.02.01.001.00024" required></div>
       <div class="field"><label>Pagu (Rp)</label><input class="input num" name="${prefix}pagu" inputmode="numeric" required></div>
+      <div class="field"><label>Volume</label><input class="input num" name="${prefix}vol" inputmode="decimal" placeholder="0"></div>
+      <div class="field"><label>Satuan</label><input class="input" name="${prefix}sat" placeholder="unit, paket, bulan…"></div>
       <div class="field full"><label>Uraian rekening</label><input class="input" name="${prefix}nama" required></div></div>`;
   function dpaProgForm(p) {
     modal(`${p ? 'Ubah' : 'Tambah'} Program`, `
@@ -455,7 +445,7 @@
       <div class="muted small">Rekening belanja pertama:</div>${rekFields('r_')}`, async (fd) => {
       await api('/api/penganggaran/dpa', { method: 'POST', body: {
         kode: fd.get('kode'), nama: fd.get('nama'), programKode: fd.get('programKode'), bidang: fd.get('bidang'), pptk: fd.get('pptk'),
-        rekening: [{ kode: fd.get('r_kode'), nama: fd.get('r_nama'), pagu: parseNum(fd.get('r_pagu')) }] } });
+        rekening: [{ kode: fd.get('r_kode'), nama: fd.get('r_nama'), pagu: parseNum(fd.get('r_pagu')), vol: parseKoef(fd.get('r_vol')) || 0, sat: String(fd.get('r_sat') || '').trim() }] } });
       toast('Sub kegiatan ditambahkan.'); await loadApp(true); render();
     });
   }
@@ -1835,13 +1825,12 @@
       if (act === 'add-rek') {
         const kode = a.dataset.kode;
         return modal(`Tambah Rekening — ${kode}`, rekFields(), async (fd) => {
-          await api(`/api/penganggaran/dpa/${encodeURIComponent(kode)}/rekening`, { method: 'POST', body: { kode: fd.get('kode'), nama: fd.get('nama'), pagu: parseNum(fd.get('pagu')) } });
+          await api(`/api/penganggaran/dpa/${encodeURIComponent(kode)}/rekening`, { method: 'POST', body: { kode: fd.get('kode'), nama: fd.get('nama'), pagu: parseNum(fd.get('pagu')), vol: parseKoef(fd.get('vol')) || 0, sat: String(fd.get('sat') || '').trim() } });
           S.dpaOpen.add(kode); await dpaDone('Rekening ditambahkan.');
         });
       }
       if (act === 'edit-sub') return dpaEditSub(a.dataset.kode);
       if (act === 'edit-rek') return dpaEditRek(a.dataset.kode, a.dataset.rek);
-      if (act === 'edit-item') return dpaEditItem(a.dataset.kode, a.dataset.rek);
       if (act === 'add-rinc') return dpaRincForm(a.dataset.kode, a.dataset.rek, null, a.dataset.klp || null);
       if (act === 'add-klp') return dpaKlpForm(a.dataset.kode, a.dataset.rek, null);
       if (act === 'edit-klp') return dpaKlpForm(a.dataset.kode, a.dataset.rek, findRek(a.dataset.kode, a.dataset.rek)?.kelompok?.find((x) => x.id === a.dataset.id));
