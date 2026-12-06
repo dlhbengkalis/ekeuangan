@@ -1172,8 +1172,8 @@
           <input class="input pk-nilai num" value="${fmtIn(p.nilai, true)}" inputmode="decimal" placeholder="Nilai Kontrak (Rp)" title="Nilai Kontrak (Rp)" ${ro ? 'readonly' : ''}>
           ${ro ? '' : `<button type="button" class="icon-btn" title="Hapus pekerjaan" data-pk-del>${ic('trash')}</button>`}</div>
         <div class="pk-r2"><input class="input pk-cv" value="${esc(p.cv || '')}" placeholder="Nama CV/PT" title="CV/PT" ${ro ? 'readonly' : ''}>
-          <input class="input pk-mulai" value="${esc(masaOf(p.masa)[0])}" placeholder="Mulai (dd/mm/yyyy)" title="Masa Kontrak: Mulai" inputmode="numeric" maxlength="10" autocomplete="off" ${ro ? 'readonly' : ''}>
-          <input class="input pk-akhir" value="${esc(masaOf(p.masa)[1])}" placeholder="Selesai (dd/mm/yyyy)" title="Masa Kontrak: Selesai" inputmode="numeric" maxlength="10" autocomplete="off" ${ro ? 'readonly' : ''}>
+          <div class="pk-dt"><input class="input pk-mulai" value="${esc(masaOf(p.masa)[0])}" placeholder="Mulai" title="Masa Kontrak: Mulai (dd/mm/yyyy)" inputmode="numeric" maxlength="10" autocomplete="off" ${ro ? 'readonly' : ''}>${ro ? '' : '<input type="date" class="pk-dp" tabindex="-1" title="Pilih tanggal">'}</div>
+          <div class="pk-dt"><input class="input pk-akhir" value="${esc(masaOf(p.masa)[1])}" placeholder="Selesai" title="Masa Kontrak: Selesai (dd/mm/yyyy)" inputmode="numeric" maxlength="10" autocomplete="off" ${ro ? 'readonly' : ''}>${ro ? '' : '<input type="date" class="pk-dp" tabindex="-1" title="Pilih tanggal">'}</div>
           <input class="input pk-hari num" value="${fmtIn(p.hari)}" inputmode="numeric" placeholder="Hari Kalender" title="Hari Kalender" ${ro ? 'readonly' : ''}>
           <input type="checkbox" class="pk-selesai" title="Selesai" ${p.selesai ? 'checked' : ''} ${ro ? 'disabled' : ''}></div></div>`;
     const body = `<div class="rfk-form">
@@ -1226,6 +1226,13 @@
     bg.addEventListener('focusout', (e) => { if (e.target.matches('input[name]')) { e.target.value = fmtIn(parseNum(e.target.value), e.target.name.startsWith('k')); } });
     const fit = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
     bg.querySelectorAll('.pk-nama').forEach(fit);
+    bg.addEventListener('change', (e) => {
+      const t = e.target;
+      if (!t.classList.contains('pk-dp') || !t.value) return;
+      const [y, m, d] = t.value.split('-');
+      t.previousElementSibling.value = `${d}/${m}/${y}`;
+      t.value = '';
+    });
     bg.addEventListener('input', (e) => {
       const t = e.target;
       if (t.classList.contains('pk-nama')) fit(t);

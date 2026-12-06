@@ -1041,3 +1041,11 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 #rfk-table .rfk-eb:hover { background: #D9E8FF; }
 #rfk-table .rfk-eb.has-pk { color: #1E8E4E; background: #E3F7EC; border-color: #BCE8CE; }
 #rfk-table .rfk-eb.has-pk:hover { background: #D2F1E0; }
+
+/* pekerjaan: kolom tanggal dengan ikon kalender (pilih tanggal) */
+.pk-dt { position: relative; min-width: 0; }
+.pk-dt .input { width: 100%; padding-right: 30px; }
+.pk-dt::after { content: ''; position: absolute; right: 9px; top: 50%; width: 14px; height: 14px; margin-top: -7px; pointer-events: none; opacity: .55;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23334' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 10h18'/%3E%3C/svg%3E") center/contain no-repeat; }
+.pk-dp { position: absolute; right: 0; top: 0; width: 30px; height: 100%; opacity: 0; padding: 0; border: 0; cursor: pointer; }
+.pk-dp::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
