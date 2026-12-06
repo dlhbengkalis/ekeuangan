@@ -1069,3 +1069,11 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .rf-t tbody tr.cur td.in .input { border-color: #E3B93C; }
 .rfk-form .input.bku { background: #EEF1F5; color: var(--text-2); cursor: default; }
 .rf-note { font-size: 11.5px; color: var(--muted); }
+
+/* judul Pekerjaan: total nilai kontrak (sejajar kolom realisasi keuangan) dan selisih terhadap anggaran (di atas kolom Nilai Kontrak) */
+.pk-tr { display: grid; grid-template-columns: 1.5fr .8fr .8fr .8fr 40px; gap: 8px; align-items: end; padding: 0 11px; }
+.pk-tr .pk-title { grid-column: span 2; }
+.pk-tot { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.pk-tot span { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.pk-tot b { font-size: 13px; font-variant-numeric: tabular-nums; }
+.pk-tot b.warn { color: var(--red); }

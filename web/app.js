@@ -1187,7 +1187,9 @@
         <tr class="rf-r"><td>Realisasi</td><td class="num" data-c="tf"></td><td class="num" data-c="tk"></td><td class="num" data-c="tfp"></td><td class="num" data-c="tkp"></td></tr>
         <tr class="rf-s"><td>Sisa</td><td class="num" data-c="sf"></td><td class="num" data-c="sk"></td><td></td><td></td></tr></tfoot></table>
       ${ro || !r.bkuSet.size ? '' : '<div class="rf-note">Realisasi keuangan bulan yang sudah ada di BKU terisi otomatis (abu-abu, tidak dapat diubah).</div>'}
-      <div class="pk-sec"><div class="pk-title">Pekerjaan</div><div class="pk-list">${(x.pekerjaan || []).map(pkCard).join('')}</div>
+      <div class="pk-sec"><div class="pk-tr"><div class="pk-title">Pekerjaan</div>
+        <div class="pk-tot"><span>Total Nilai Kontrak</span><b data-c="pk-total"></b></div>
+        <div class="pk-tot"><span>Selisih Anggaran</span><b data-c="pk-sel"></b></div></div><div class="pk-list">${(x.pekerjaan || []).map(pkCard).join('')}</div>
         ${ro ? '' : `<button type="button" class="btn" data-pk-add>${ic('plus')} Tambah pekerjaan</button>`}</div></div>`;
     const bg = modal(`Realisasi Fisik dan Keuangan`, body, async (fd) => {
       if (ro) return;
@@ -1229,6 +1231,12 @@
     };
     bg.addEventListener('input', recalc);
     bg.addEventListener('focusout', (e) => { if (e.target.matches('input[name]')) { e.target.value = fmtIn(parseNum(e.target.value), e.target.name.startsWith('k')); } });
+    const updPk = () => {
+      let tot = 0; bg.querySelectorAll('.pk-nilai').forEach((i) => { tot += parseNum(i.value); });
+      const sel = x.pagu - tot, a = $('[data-c="pk-total"]', bg), b = $('[data-c="pk-sel"]', bg);
+      a.textContent = rp(tot); b.textContent = rp(sel); b.classList.toggle('warn', sel < -0.5);
+    };
+    updPk();
     const fit = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
     bg.querySelectorAll('.pk-nama').forEach(fit);
     bg.addEventListener('change', (e) => {
@@ -1248,7 +1256,7 @@
         let c = 0, np = 0; while (np < t.value.length && c < nd) { if (/\d/.test(t.value[np])) c++; np++; }
         t.setSelectionRange(np, np);
       }
-      else if (t.classList.contains('pk-nilai')) { const d = t.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''); t.value = d ? Number(d).toLocaleString('id-ID') : ''; }
+      else if (t.classList.contains('pk-nilai')) { const d = t.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''); t.value = d ? Number(d).toLocaleString('id-ID') : ''; updPk(); }
       else if (t.classList.contains('pk-mulai') || t.classList.contains('pk-akhir')) {
         const d = t.value.replace(/\D/g, '').slice(0, 8);
         t.value = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
@@ -1258,7 +1266,7 @@
       if (e.target.closest('[data-pk-add]')) {
         const l = $('.pk-list', bg); l.insertAdjacentHTML('beforeend', pkCard({}));
         l.lastElementChild.querySelector('.pk-nama').focus();
-      } else if (e.target.closest('[data-pk-del]')) e.target.closest('.pk-card').remove();
+      } else if (e.target.closest('[data-pk-del]')) { e.target.closest('.pk-card').remove(); updPk(); }
     });
     recalc();
   }
