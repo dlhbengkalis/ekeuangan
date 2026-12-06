@@ -907,3 +907,6 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-l27 { width: 758.5pt !important; }
 .bx-wide .bx-ls.bx-t27 { line-height: 5.35pt; } .bx-wide .bx-ls.bx-t27 thead th { line-height: 4.8pt; }
 .bx-wide .bx-ls.bx-t27 tbody tr { height: 48.6pt; } .bx-wide .bx-ls.bx-t27 tbody tr.sm { height: 9pt; }
+.bx-l29 { width: 772.7pt !important; }
+.bx-wide .bx-ls.bx-t29 thead th { line-height: 4.8pt; } .bx-wide .bx-ls.bx-t29 tbody tr { height: 15.1pt; }
+.bx-wide .bx-ls.bx-t29 tbody td { overflow: hidden; word-break: break-all; }
