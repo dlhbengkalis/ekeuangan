@@ -1415,11 +1415,11 @@
     const defBulan = r2 ? (S.rfkCetakBulan || lastBulan(r2)) : 0;
     const meta = (r) => r.rfk ? 'Realisasi s.d. bulan dipilih' : `Periode ${esc(d.meta.periode)}`;
     const body = groups.map((g) => `<div class="rep-group"><h3>${esc(g)}</h3><div class="rep-list">${list.filter((r) => r.grp === g).map((r) => `
-      <div class="rep" data-rep="${r.id}"><div class="ic">${ic(r.rfk ? 'rfkrep' : 'doc')}</div>
+      <div class="rep" data-rep="${r.id}"><div class="ic clk" data-act="rep-view" title="Pratinjau">${ic(r.rfk ? 'rfkrep' : 'doc')}</div>
         <div><b>${esc(r.judul)}</b><p>${esc(r.desc)}</p></div>
         <div class="meta">${meta(r)}<span>${r.paper || 'A4'} · ${r.o === 'portrait' ? 'tegak' : 'mendatar'}</span></div>
         <div class="acts">${r.bulan ? `<select class="input" data-bulan style="width:150px;height:36px">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === defBulan ? 'selected' : ''}>${n}${saved.has(i + 1) ? ' ✓' : ''}</option>`).join('')}</select>` : ''}
-          <button class="btn sm" data-act="rep-view">${ic('eye')} Pratinjau</button><button class="btn sm primary" data-act="rep-print">${ic('print')} Cetak</button></div></div>`).join('')}</div></div>`).join('');
+          <button class="btn sm primary" data-act="rep-print">${ic('print')} Cetak</button></div></div>`).join('')}</div></div>`).join('');
     $('#app').innerHTML = shell(rfkMode ? 'laporan-rfk' : 'laporan', rfkMode ? 'Laporan RFK' : 'Laporan BP/BPP',
       rfkMode ? 'Format cetak Laporan Realisasi Fisik dan Keuangan sesuai lembar Excel RFK (A4)' : 'Laporan, buku pembantu, dan jurnal Bendahara Pengeluaran / Bendahara Pengeluaran Pembantu', body);
     $$('[data-bulan]').forEach((el) => el.addEventListener('change', (e) => { S.rfkCetakBulan = Number(e.target.value); $$('[data-bulan]').forEach((o) => { o.value = e.target.value; }); }));
@@ -1478,6 +1478,7 @@
     $('#pp-paper').addEventListener('change', upd); $('#pp-o').addEventListener('change', upd);
     if (rep.bp) {
       const reload = async () => { S.buku = $('#pp-akun').value; S.bulan = $('#pp-bln').value; S.app = null; const q = new URLSearchParams(params); q.delete('auto'); q.delete('tgl'); const t = $('#pp-tgl-bp').value; if (t && t.slice(0, 7) === S.bulan) q.set('tgl', t); const h = `#/cetak/${id}?${q}`; if (location.hash === h) render(); else location.hash = h; };
+      document.querySelectorAll('[data-bln-sel]').forEach((el) => el.addEventListener('change', () => { $('#pp-bln').value = el.value; $('#pp-bln').dispatchEvent(new Event('change')); }));
       $('#pp-akun').addEventListener('change', reload); $('#pp-bln').addEventListener('change', reload); $('#pp-tgl-bp').addEventListener('change', reload);
     }
     if (rep.rfk) { $('#pp-bulan').addEventListener('change', upd); $('#pp-tgl').addEventListener('change', upd); }
