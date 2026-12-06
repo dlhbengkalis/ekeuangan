@@ -58,6 +58,12 @@
     return esc(`${BLN[i].toUpperCase()} ${yr}`);
   }
 
+  /** Nomor BKU dua baris: pecah setelah garis miring kedua (BKU/DLH-B05/ + 10/2026/589). */
+  function bkuNo(n) {
+    const t = String(n == null ? '' : n), m = t.match(/^([^/]*\/[^/]*\/)(.+)$/);
+    return m ? `<span style="white-space:nowrap">${esc(m[1])}</span><br><span style="white-space:nowrap">${esc(m[2])}</span>` : esc(t);
+  }
+
   /** Kop (logo + judul) dan blok identitas, sama untuk semua laporan. */
   function kop(doc, ctx, judul, sub) {
     const pj = pejabat(doc, ctx.buku);
@@ -90,7 +96,7 @@
     const bppM = Number(b.iniBppM) || 0, bppK = Number(b.iniBppK) || 0;
     const total = sdM + (bpView ? bppM : 0) - (sdK + (bpView ? bppK : 0));
     const kodeCell = (r) => esc((r.kl && r.kl.length ? r.kl : [r.kode || '']).join('\n')).replace(/\n/g, '<br>');
-    const body = rows.map((r) => `<tr><td class="c">${esc(r.noBku)}</td><td class="c">${tglBaris(r.tanggal)}</td><td>${esc(r.uraian)}</td><td class="c kd">${kodeCell(r)}</td><td class="n">${dash(r.penerimaan)}</td><td class="n">${dash(r.pengeluaran)}</td><td class="n">${rp2(r.saldo)}</td></tr>`).join('');
+    const body = rows.map((r) => `<tr><td class="c">${bkuNo(r.noBku)}</td><td class="c">${tglBaris(r.tanggal)}</td><td>${esc(r.uraian)}</td><td class="c kd">${kodeCell(r)}</td><td class="n">${dash(r.penerimaan)}</td><td class="n">${dash(r.pengeluaran)}</td><td class="n">${rp2(r.saldo)}</td></tr>`).join('');
     const sm = (lbl, m, k, s, bold) => `<tr class="sm${bold ? ' bd' : ''}"><td colspan="4">${lbl}</td><td class="n">${money(m)}</td><td class="n">${money(k)}</td><td class="n">${money(s)}</td></tr>`;
     const s = lap.sisa || {};
     const tutup = parseIso(ctx.tgl);
@@ -139,7 +145,7 @@
       const body = L.rows.map((r) => {
         saldo += (r.in - r.out) * sign;
         const kd = esc((r.kl || []).join('\n')).replace(/\n/g, '<br>');
-        return `<tr><td class="c">${esc(r.noBku)}</td><td class="c">${tglBaris(r.tanggal)}</td><td>${esc(r.uraian)}</td><td class="c kd">${kind === 'bank' ? '' : kd}</td><td class="n">${dash(r.in)}</td><td class="n">${dash(r.out)}</td><td class="n">${money(saldo)}</td></tr>`;
+        return `<tr><td class="c">${bkuNo(r.noBku)}</td><td class="c">${tglBaris(r.tanggal)}</td><td>${esc(r.uraian)}</td><td class="c kd">${kind === 'bank' ? '' : kd}</td><td class="n">${dash(r.in)}</td><td class="n">${dash(r.out)}</td><td class="n">${money(saldo)}</td></tr>`;
       }).join('');
       const sm = (lbl, m, k, bold) => `<tr class="sm${bold ? ' bd' : ''}"><td colspan="4">${lbl}</td><td class="n">${money(m)}</td><td class="n">${money(k)}</td><td class="n">${money(m - k)}</td></tr>`;
       const sdIn = L.laluIn + L.ini.in, sdOut = L.laluOut + L.ini.out;
@@ -451,7 +457,7 @@
     const iniM = (b.iniBpM || 0) + (bpView ? b.iniBppM || 0 : 0), iniK = (b.iniBpK || 0) + (bpView ? b.iniBppK || 0 : 0);
     const akhir = bpView ? lalu + iniM - iniK : (doc.bku?.length ? doc.bku[doc.bku.length - 1].saldo : awal);
     const tg = (d) => { const m = String(d).match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${+m[1]} ${BLN[+m[2] - 1]} ${m[3]}` : esc(d); };
-    const body = rows.map((r) => `<tr><td class="c">${tg(r.tanggal)}</td><td class="c">${esc(r.noBku)}</td><td>${esc(r.uraian)}</td><td class="c kd">${esc((r.kl && r.kl.length ? r.kl : [r.kode || '']).join('\n')).replace(/\n/g, '<br>')}</td><td class="n">${dash(r.penerimaan)}</td><td class="n">${dash(r.pengeluaran)}</td><td class="n">${money(r.saldo)}</td></tr>`).join('');
+    const body = rows.map((r) => `<tr><td class="c">${tg(r.tanggal)}</td><td class="c">${bkuNo(r.noBku)}</td><td>${esc(r.uraian)}</td><td class="c kd">${esc((r.kl && r.kl.length ? r.kl : [r.kode || '']).join('\n')).replace(/\n/g, '<br>')}</td><td class="n">${dash(r.penerimaan)}</td><td class="n">${dash(r.pengeluaran)}</td><td class="n">${money(r.saldo)}</td></tr>`).join('');
     const lbl = (a, v) => `<div style="display:flex;gap:6pt;font-size:8pt;line-height:12pt"><span style="width:200pt">${a}</span><span>: Rp.</span><span style="width:90pt;text-align:right">${money(v)}</span></div>`;
     return `<div class="bx">${kop2('BUKU KAS UMUM', '').replace('<div class="j3"></div>', '')}
       <div class="bx-idn" style="margin-top:8pt"><table><tr><td>Perangkat Daerah</td><td>:</td><td>${esc((doc.meta?.opd || 'DINAS LINGKUNGAN HIDUP').toUpperCase())}</td></tr><tr><td>Pengguna Anggaran</td><td>:</td><td>${esc(pejabat(doc, ctx.buku).pa)}</td></tr><tr><td>${pejabat(doc, ctx.buku).bpp ? 'Bendahara Pengeluaran Pembantu' : 'Bendahara Pengeluaran'}</td><td>:</td><td>${esc(pejabat(doc, ctx.buku).bp)}</td></tr></table></div>
