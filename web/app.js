@@ -1594,6 +1594,53 @@
   const repUrl = (row, auto) => { const id = row.dataset.rep; const b = $('[data-bulan]', row)?.value; return `#/cetak/${id}?${b ? `bulan=${b}&` : ''}${auto ? 'auto=1' : ''}`; };
 
   // ------------------------------------------------------------------ halaman: cetak
+  /** Pratinjau layar per halaman A4: tabel utama dipecah per baris (kepala tabel diulang), sama seperti hasil cetak. */
+  function paginatePreview(paper, orient) {
+    try {
+      const PT = 96 / 72, pageH = (orient === 'portrait' ? 841.9 : 595.3) * PT;
+      const cs = getComputedStyle(paper), padT = parseFloat(cs.paddingTop), padB = parseFloat(cs.paddingBottom);
+      const H = pageH - padT - padB, pr = paper.getBoundingClientRect();
+      let t = null, n = 0;
+      paper.querySelectorAll('table').forEach((x) => { const c = x.tBodies[0]?.rows.length || 0; if (c > n) { n = c; t = x; } });
+      const sheetOf = (pg, total, keep) => {
+        const c = paper.cloneNode(true); c.classList.add('pv-sheet'); c.style.height = pageH + 'px'; c.style.minHeight = '0'; c.style.margin = '14px auto';
+        if (t) {
+          const ct = c.querySelectorAll('table')[[...paper.querySelectorAll('table')].indexOf(t)];
+          [...ct.tBodies[0].rows].forEach((r, i) => { if (i < keep[0] || i >= keep[1]) r.remove(); });
+          for (let nd = ct; nd && nd !== c; nd = nd.parentElement) {
+            if (pg > 0) while (nd.previousElementSibling) nd.previousElementSibling.remove();
+            if (pg < total - 1 || keep.noTtd) while (nd.nextElementSibling) nd.nextElementSibling.remove();
+          }
+          if (pg > 0) ct.style.marginTop = '0';
+        }
+        const f = document.createElement('div'); f.className = 'pv-no'; f.textContent = 'Halaman ' + (pg + 1); c.append(f);
+        return c;
+      };
+      const host = document.createElement('div'); host.className = 'pv-pages';
+      if (!t || paper.scrollHeight <= pageH + 2) { const c = paper.cloneNode(true); c.classList.add('pv-sheet'); c.style.height = pageH + 'px'; c.style.minHeight = '0'; c.style.margin = '14px auto'; const f = document.createElement('div'); f.className = 'pv-no'; f.textContent = 'Halaman 1'; c.append(f); host.append(c); }
+      else {
+        const rows = [...t.tBodies[0].rows], tr = t.getBoundingClientRect(), headH = t.tHead ? t.tHead.getBoundingClientRect().height : 0;
+        const top0 = pr.top + padT;
+        const rb = rows.map((r) => { const b = r.getBoundingClientRect(); return [b.top, b.bottom]; });
+        const afterH = Math.max(0, pr.top + paper.scrollHeight - padB - tr.bottom);
+        const ranges = []; let i = 0, start = pr.top + padT, limit = top0 + H;
+        while (i < rows.length) {
+          const s = i; const base = ranges.length ? rb[i][0] - headH : rb[i][0] - (rb[i][0] - tr.top) ; // posisi awal konten halaman
+          const lim = ranges.length ? rb[i][0] - headH + H : top0 + H;
+          while (i < rows.length && rb[i][1] <= lim + 0.5) i++;
+          if (i === s) i++;
+          ranges.push([s, i]);
+        }
+        const last = ranges[ranges.length - 1], lastBottom = rb[last[1] - 1][1], lastTop = ranges.length > 1 ? rb[last[0]][0] - headH : top0;
+        let extra = false; if (lastBottom + afterH > lastTop + H + 0.5) extra = true;
+        const total = ranges.length + (extra ? 1 : 0);
+        ranges.forEach((rg, k) => { const kp = [rg[0], rg[1]]; if (extra) kp.noTtd = true; host.append(sheetOf(k, total, kp)); });
+        if (extra) { const kp = [rows.length, rows.length]; host.append(sheetOf(total - 1, total, kp)); }
+      }
+      paper.classList.add('pv-src'); paper.after(host);
+    } catch (e) { console.warn('paginatePreview', e); }
+  }
+
   async function pageCetak(id, params) {
     const rep = REPORTS.find((r) => r.id === id);
     S.lastRep = id;
@@ -1677,6 +1724,7 @@
       $('#pp-akun').addEventListener('change', reload); $('#pp-bln').addEventListener('change', reload); $('#pp-tgl-bp').addEventListener('change', reload);
     }
     if (rep.rfk) { $('#pp-bulan').addEventListener('change', upd); $('#pp-tgl').addEventListener('change', upd); }
+    const pp = $('.print-page .paper'); if (pp) { const go = () => paginatePreview(pp, orient); (document.fonts?.ready || Promise.resolve()).then(() => setTimeout(go, 60)); }
     if (params.get('auto')) setTimeout(() => window.print(), 400);
   }
 
