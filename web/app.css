@@ -925,3 +925,21 @@ table.bx-tb.bx-t31 tbody td.n { padding-right: 4.5pt; } table.bx-tb.bx-t31 tbody
 table.bx-tb.bx-t30 { width: 520.7pt; } table.bx-tb.bx-t31 { width: 503.7pt; }
 table.bx-tb.bx-t31 tbody td { padding-left: 4pt; }
 table.bx-tb.bx-t31 tbody td { padding-left: 4.9pt; } table.bx-tb.bx-t31 tbody td.n { padding-right: 0; }
+.bx-l31b { width: 758.5pt !important; }
+.bx-wide .bx-ls.bx-t31b thead th { vertical-align: middle; line-height: 8pt; } .bx-wide .bx-ls.bx-t31b tr.nm th { height: 9pt; padding: 0; }
+.bx-wide .bx-ls.bx-t31b tbody tr { height: 26.4pt; } .bx-wide .bx-ls.bx-t31b tbody td { padding-top: 3pt; line-height: 8pt; }
+.bx-wide .bx-ls.bx-t31b tbody tr.sm { height: 13.7pt; } .bx-wide .bx-ls.bx-t31b tbody tr.sm td { padding-top: 0; vertical-align: middle; }
+/* 32 — Kartu Kendali per PPTK */
+.bx-l32 { width: 538.5pt; }
+.rg.i32 { font-size: 6pt; line-height: 7.3pt; height: 7.3pt; font-weight: 400; }
+table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
+.bx-t32 th, .bx-t32 td { border: .5pt solid #000; padding: 0 2.1pt; }
+.bx-t32 thead th { vertical-align: middle; text-align: center; font-weight: 400; line-height: 6pt; }
+.bx-t32 tr.nm th { height: 6.3pt; padding: 0; line-height: 6.3pt; white-space: nowrap; }
+.bx-t32 tbody tr { height: 12.1pt; } .bx-t32 tbody td { vertical-align: top; padding-top: .4pt; }
+.bx-t32 td.n { text-align: right; } .bx-t32 td.kd { text-align: center; } .bx-t32 td:nth-child(2) { padding-left: 2.7pt; }
+.bx-t32 tbody tr.sm td { vertical-align: middle; padding-top: 0; }
+.bx-ttd.tl.tl32 { font-size: 7pt; line-height: 9pt; } .bx-ttd.tl.tl32 .sp { height: 42pt; }
+.bx-ttd.tl.tl32 .kiri { left: 39pt; } .bx-ttd.tl.tl32 .kanan { left: 287pt; }
+.bx-t32 tr.nm th { line-height: 5pt; height: 6.3pt; }
+.bx-t32 tbody td { padding-top: 0; line-height: 5.9pt; }

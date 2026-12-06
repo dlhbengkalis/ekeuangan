@@ -891,9 +891,12 @@
     const L = (doc.pptk || []).filter((p) => bp || norm(p.bidang) === norm(ctx.buku)).slice().sort((a, b) => rankBid(a.bidang) - rankBid(b.bidang) || a.nama.localeCompare(b.nama));
     const T = [0, 0, 0, 0, 0, 0];
     const body = L.map((p, i) => { const v = [p.jumlahSub, p.pagu, p.lalu, p.ini, p.sd, p.pagu - p.sd]; v.forEach((x, k) => (T[k] += x));
-      return `<tr><td class="c">${i + 1}.</td><td>${esc(p.nama)}${p.nip ? `<br>NIP. ${esc(p.nip)}` : ''}</td><td>${esc(p.bidang)}</td><td class="c">${p.jumlahSub} Kegiatan</td>${v.slice(1).map((x) => `<td class="n">${rp2(x)}</td>`).join('')}</tr>`; }).join('');
-    return wideDoc(doc, ctx, 'DAFTAR REKAPITULASI KEGIATAN PPTK', t, `<table class="bx-tb bx-w bx-l" style="margin-top:8pt">${colg([22, 170, 150, 56, 80, 80, 80, 80, 80])}<thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Nama PPTK</th><th rowspan="2">Bagian/Bidang</th><th rowspan="2">Jumlah Kegiatan</th><th rowspan="2">Nilai Pagu</th><th colspan="4">REALISASI</th></tr><tr class="hd"><th>Bulan Lalu</th><th>Bulan Ini</th><th>s.d Bulan Ini</th><th>Sisa</th></tr>${nmr(9).replace('<th>(2)</th><th>(3)</th>', '<th>(2)</th><th>(3)</th>')}</thead>
-      <tbody>${body}<tr class="sm bd"><td colspan="3" style="text-align:right">JUMLAH</td><td class="c">${T[0]} Kegiatan</td>${T.slice(1).map((x) => `<td class="n">${rp2(x)}</td>`).join('')}</tr></tbody></table>`);
+      return `<tr><td class="c">${i + 1}.</td><td>${esc(p.nama)}${p.nip ? `<div style="margin-top:3pt">NIP. ${esc(p.nip)}</div>` : ''}</td><td>${esc(p.bidang)}</td><td class="c">${p.jumlahSub} Kegiatan</td>${v.slice(1).map((x) => `<td class="n">${rp2(x)}</td>`).join('')}</tr>`; }).join('');
+    return `<div class="bx bx-wide bx-l12 bx-l31b">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 11, 'DAFTAR REKAPITULASI KEGIATAN PPTK'], [79, 11, t]])}
+      <table class="bx-tb bx-w bx-ls bx-t7 bx-t31b" style="margin-top:66.1pt">${colg([17.7, 145.4, 141.7, 56.7, 78, 77.9, 85.2, 77.9, 78])}
+      <thead><tr style="height:14.7pt"><th rowspan="2">No.</th><th rowspan="2">Nama PPTK</th><th rowspan="2">Bagian/Bidang</th><th rowspan="2">Jumlah<br>Kegiatan</th><th rowspan="2">Nilai Pagu</th><th colspan="3">REALISASI</th><th></th></tr>
+      <tr style="height:9.9pt"><th>Bulan Lalu</th><th>Bulan Ini</th><th>s.d Bulan Ini</th><th>Sisa</th></tr>${nmr([1, '', '', '', 4, 5, 7, 8, 12])}</thead>
+      <tbody>${body}<tr class="sm bd"><td colspan="3" style="text-align:right">JUMLAH</td><td class="c">${T[0]} Kegiatan</td>${T.slice(1).map((x) => `<td class="n">${rp2(x)}</td>`).join('')}</tr></tbody></table>${ttdLS(doc, ctx, 43.5, 'tl23b')}</div>`;
   }
   function realisasiPptk(doc, ctx) {
     const bp = isBpBook(ctx.buku), { py, pm } = blnSub(doc);
@@ -913,10 +916,15 @@
         totalPagu += sv[0]; totalReal += sv[6]; sv.forEach((x, i) => (T[i] += x));
         return `<tr class="bd"><td class="kd">${esc(s.kode)}</td><td>${esc(s.nama)}</td>${rowOf(sv)}</tr>` + bl.map((b) => `<tr><td class="kd">${esc(b.kode)}</td><td>${esc(b.nama)}</td>${rowOf(vals(b))}</tr>`).join('');
       }).join('');
-      return `<div class="bx bx-pg">${kop2('KARTU KENDALI REALISASI ANGGARAN PPTK', `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ${py}`).replace('<div class="j2">KARTU KENDALI REALISASI ANGGARAN PPTK</div>', '<div class="j2">KARTU KENDALI REALISASI ANGGARAN PPTK</div>')}
-        <table class="bx-hd" style="margin-top:8pt">${[['Nama PPTK', p.nama], ['NIP', p.nip || ''], ['Jumlah Kegiatan', `${mine.length} Kegiatan`], ['Total Pagu Anggaran', `Rp. ${rp2(totalPagu)}`], ['Total Realisasi', `Rp. ${rp2(totalReal)}`]].map((r) => `<tr><td style="width:110pt">${r[0]}</td><td style="width:10pt">:</td><td>${esc(r[1])}</td></tr>`).join('')}</table>
-        <table class="bx-tb" style="margin-top:8pt;font-size:5.6pt;line-height:6.8pt">${colg([62, 96, 52, 46, 42, 42, 42, 42, 50, 24, 40])}<thead><tr class="hd"><th rowspan="2">Kode DPA / Kode Rekening</th><th rowspan="2">Uraian</th><th rowspan="2">Pagu Anggaran</th><th rowspan="2">Realisasi Bulan Lalu</th><th colspan="4">Realisasi s.d Bulan Ini</th><th rowspan="2">Realisasi s/d Bulan Ini</th><th rowspan="2">% Realisasi</th><th rowspan="2">Sisa Pagu Anggaran</th></tr><tr class="hd"><th>LS Gaji dan Tunjangan</th><th>LS Barang Jasa</th><th>UP/GU</th><th>TU</th></tr>${nmr(11)}</thead>
-        <tbody>${body}<tr class="sm bd"><td colspan="2" style="text-align:right">JUMLAH</td>${rowOf(T)}</tr></tbody></table>${ttd(doc, ctx)}</div>`;
+      const at = (y, sz, t) => `<div class="rg bd" style="top:${(y - 33).toFixed(1)}pt;left:62.3pt;width:477pt;text-align:center;font-size:${sz}pt;line-height:${(sz * 1.21).toFixed(1)}pt;height:${(sz * 1.21).toFixed(1)}pt">${esc(t)}</div>`;
+      const inf = [['Nama PPTK', p.nama], ['NIP', p.nip || ''], ['Jumlah Kegiatan', `${mine.length} Kegiatan`], ['Total Pagu Anggaran', `Rp. ${rp2(totalPagu)}`], ['Total Realisasi', `Rp. ${rp2(totalReal)}`]]
+        .map((r, i) => { const y = [116, 123, 130, 138, 145][i] - 32.7; return `<div class="rg i32" style="top:${y.toFixed(1)}pt;left:5.4pt">${esc(r[0])}</div><div class="rg i32" style="top:${y.toFixed(1)}pt;left:111.5pt">:</div><div class="rg i32" style="top:${y.toFixed(1)}pt;left:122.7pt">${esc(r[1])}</div>`; }).join('');
+      const pj = pejabat(doc, ctx.buku);
+      return `<div class="bx bx-pg bx-doc bx-l30 bx-l32"><div class="rg-zero"><img src="/logo-bengkalis.png" alt="" style="position:absolute;left:7.1pt;top:-.4pt;width:42.6pt;height:57.3pt;object-fit:contain">${at(39, 14, 'PEMERINTAH KABUPATEN BENGKALIS')}${at(61, 12, 'KARTU KENDALI REALISASI ANGGARAN PPTK')}${at(76, 12, `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ${py}`)}${inf}</div>
+        <table class="bx-tb bx-t32" style="margin-top:131.9pt">${colg([56.7, 87.9, 49.6, 49.6, 42.5, 42.5, 42.7, 42.5, 49.6, 28.3, 42.6])}<thead><tr style="height:13.6pt"><th rowspan="2">Kode DPA /<br>Kode Rekening</th><th rowspan="2">Uraian</th><th rowspan="2">Pagu Anggaran</th><th rowspan="2">Realisasi<br>Bulan Lalu</th><th colspan="4">Realisasi s.d Bulan Ini</th><th rowspan="2">Realisasi s/d<br>Bulan Ini</th><th rowspan="2">%<br>Realisasi</th><th rowspan="2">Sisa Pagu<br>Anggaran</th></tr><tr style="height:17.9pt"><th>LS Gaji dan<br>Tunjangan</th><th>LS Barang Jasa</th><th>UP/GU</th><th>TU</th></tr>${nmr(11)}</thead>
+        <tbody>${body}<tr class="sm bd"><td colspan="2" style="text-align:right">JUMLAH</td>${rowOf(T)}</tr></tbody></table>
+        <div class="bx-ttd tl tl32" style="margin-top:37.9pt"><div class="kiri">MENGETAHUI :<br>${esc(pj.paJab)}<div class="sp"></div>${esc(pj.pa)}<br>NIP. ${esc(pj.paNip)}</div>
+        <div class="kanan">Bengkalis, ${esc(tglPanjang(ctx.tgl))}<br>${esc(pj.bpJab)}<div class="sp"></div>${esc(pj.bp)}<br>NIP. ${esc(pj.bpNip)}</div></div></div>`;
     }).join('') || `<div class="bx">${kop2('KARTU KENDALI REALISASI ANGGARAN PPTK', `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ${py}`)}<p>Tidak ada PPTK pada akun ini.</p></div>`;
   }
 
