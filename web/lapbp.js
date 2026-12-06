@@ -610,13 +610,14 @@
     const rows = doc.lap?.dth || [];
     const [py, pm] = String(doc.lap?.periode || '').split('-').map(Number);
     let tot = 0;
-    const body = rows.map((x, i) => { tot += x.jumlah; return `<tr><td class="c">${String(i + 1).padStart(2, '0')}.</td><td class="kd">${esc(x.spmNo)}</td><td class="n">${rp2(x.nilaiSpm)}</td><td class="kd">${esc(x.sp2dNo)}</td><td class="n">${rp2(x.nilaiSpm)}</td><td>${esc(x.uraian)}</td><td class="c">${esc(x.kodeAkun)}</td><td>${esc(x.jenis)}</td><td class="n">${rp2(x.jumlah)}</td><td class="c">${esc(x.npwp)}</td><td>${esc(x.rekanan)}</td><td class="c">${esc(x.ntpn)}</td><td class="c">${esc(x.billing)}</td><td>${esc(x.bidang)}</td></tr>`; }).join('');
-    return `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', 'DAFTAR TRANSAKSI HARIAN (DTH)')}<div class="j3" style="text-align:center;font-weight:700;font-size:11pt">BULAN ${esc((BLN[pm - 1] || '').toUpperCase())} TAHUN ANGGARAN ${py}</div>
-      <table class="bx-tb bx-w bx-l" style="margin-top:8pt"><colgroup><col style="width:20pt"><col style="width:80pt"><col style="width:56pt"><col style="width:80pt"><col style="width:56pt"><col style="width:140pt"><col style="width:36pt"><col style="width:32pt"><col style="width:52pt"><col style="width:68pt"><col style="width:76pt"><col style="width:64pt"><col style="width:62pt"><col style="width:70pt"></colgroup>
-        <thead><tr class="hd"><th rowspan="3">No.</th><th colspan="2">SPM</th><th colspan="2">SP2D</th><th rowspan="3">Uraian</th><th colspan="3">Potongan Pajak</th><th rowspan="3">NPWP Rekanan / NPWP Bendahara</th><th rowspan="3">Nama Rekanan / Nama Bendahara</th><th rowspan="3">NTPN</th><th rowspan="3">ID Billing / Kode Billing</th><th rowspan="3">Bagian</th></tr>
-        <tr class="hd"><th>Nomor</th><th>Nilai Belanja</th><th>Nomor</th><th>Nilai Belanja</th><th>Kode Akun</th><th>Jenis Pajak</th><th>Jumlah</th></tr>
-        <tr class="nm">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
-        <tbody>${body}<tr class="sm bd"><td colspan="8" style="text-align:right">JUMLAH</td><td class="n">${rp2(tot)}</td><td colspan="5"></td></tr></tbody></table>${ttd(doc, ctx)}</div>`;
+    const body = rows.map((x, i) => { tot += x.jumlah; return `<tr><td class="c">${String(i + 1).padStart(2, '0')}.</td><td class="c">${esc(x.spmNo)}</td><td class="n">${rp2(x.nilaiSpm)}</td><td class="c">${esc(x.sp2dNo)}</td><td class="n">${rp2(x.nilaiSpm)}</td><td class="c">${esc(x.uraian)}</td><td class="c">${esc(x.kodeAkun)}</td><td class="c">${esc(x.jenis)}</td><td class="n">${rp2(x.jumlah)}</td><td class="c">${esc(x.npwp)}</td><td class="c">${esc(x.rekanan)}</td><td class="c">${esc(x.ntpn)}</td><td class="c">${esc(x.billing)}</td><td class="c">${esc(x.bidang)}</td></tr>`; }).join('');
+    const W = [17.7, 60.3, 56.7, 63.8, 56.7, 56.7, 28.3, 28.5, 63.7, 63.9, 63.8, 70.8, 63.8, 70.9];
+    return `<div class="bx bx-wide bx-l12 bx-l18">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 11, 'DAFTAR TRANSAKSI HARIAN (DTH)'], [79, 11, `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ANGGARAN ${py}`]])}
+      <table class="bx-tb bx-w bx-ls bx-t55" style="margin-top:78.8pt"><colgroup>${W.map((w) => `<col style="width:${w}pt">`).join('')}</colgroup>
+        <thead><tr style="height:14.7pt"><th rowspan="2">No.</th><th colspan="2">SPM</th><th colspan="2">S P 2 D</th><th rowspan="2">Uraian</th><th colspan="3">Potongan Pajak</th><th rowspan="2">NPWP Rekanan /<br>NPWP Bendahara</th><th rowspan="2">Nama Rekanan /<br>Nama Bendahara</th><th rowspan="2">NTPN</th><th rowspan="2">ID Billing /<br>Kode Billing</th><th rowspan="2">Bagian</th></tr>
+        <tr style="height:14.6pt"><th>Nomor</th><th>Nilai Belanja</th><th>Nomor</th><th>Nilai Belanja</th><th>Kode<br>Akun</th><th>Jenis<br>Pajak</th><th>Jumlah</th></tr>
+        <tr class="nm" style="height:7.2pt">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
+        <tbody>${body}<tr class="sm bd"><td colspan="8" style="text-align:right;padding-right:5pt">JUMLAH</td><td class="n">${rp2(tot)}</td><td colspan="5"></td></tr></tbody></table>${ttdLS(doc, ctx, 24.7, 'tl18')}</div>`;
   }
 
   // ------------------------------------------------------------------ 19 — RTH

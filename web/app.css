@@ -809,3 +809,13 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-wide .bx-ls.bx-t7 tbody tr.sm td { height: 13.7pt; vertical-align: middle; }
 .bx-wide .bx-ls.bx-t7 td.n { text-align: right; } .bx-wide .bx-ls.bx-t7 td.c { text-align: center; }
 .bx-ttd.tl.tl17 { font-size: 8pt; line-height: 10pt; } .bx-ttd.tl.tl17 .sp { height: 49pt; }
+
+/* Laporan 18 (DTH) */
+.bx-l18 { width: 765.6pt !important; }
+.bx-wide .bx-ls.bx-t55 { font-size: 5.5pt; line-height: 6.7pt; }
+.bx-wide .bx-ls.bx-t55 th, .bx-wide .bx-ls.bx-t55 td { padding: 0 1.5pt; }
+.bx-wide .bx-ls.bx-t55 tbody tr { height: auto; } .bx-wide .bx-ls.bx-t55 tbody td { vertical-align: top; text-align: center; }
+.bx-wide .bx-ls.bx-t55 tr.nm th { font-size: 5.5pt; line-height: 7.2pt; height: 7.2pt; padding: 0; white-space: nowrap; overflow: hidden; }
+.bx-wide .bx-ls.bx-t55 tbody tr.sm td { height: 13.7pt; vertical-align: middle; }
+.bx-wide .bx-ls.bx-t55 td.n { text-align: right; padding-right: 2pt; } .bx-wide .bx-ls.bx-t55 td.c { text-align: center; }
+.bx-ttd.tl.tl18 { font-size: 7pt; line-height: 8pt; } .bx-ttd.tl.tl18 .sp { height: 43pt; }
