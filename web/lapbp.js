@@ -73,10 +73,10 @@
         <tr><td>Pengguna Anggaran</td><td>:</td><td>${esc(pj.pa)}</td></tr>
         <tr><td>${pj.bpp ? 'Bendahara Pengeluaran Pembantu' : 'Bendahara Pengeluaran'}</td><td>:</td><td>${esc(pj.bp)}</td></tr>${(o.extra || []).map(([a, b]) => `<tr><td>${esc(a)}</td><td>:</td><td>${esc(b)}</td></tr>`).join('')}</table>${o.noBln ? '' : `<div class="bx-bln">${blnSel(doc, bln)}</div>`}</div>`;
   }
-  function ttd(doc, ctx) {
+  function ttd(doc, ctx, v) {
     const pj = pejabat(doc, ctx.buku);
-    return `<div class="bx-ttd"><div class="kiri">MENGETAHUI :<br>${esc(pj.paJab)}<div class="sp"></div>${esc(pj.pa)}<br>NIP. ${esc(pj.paNip)}</div>
-      <div class="kanan">Bengkalis, ${esc(tglPanjang(ctx.tgl))}<br>${esc(pj.bpJab)}<div class="sp"></div>${esc(pj.bp)}<br>NIP. ${esc(pj.bpNip)}</div></div>`;
+    return `<div class="bx-ttd${v ? ' ' + v : ''}"><div class="kiri">MENGETAHUI :<br>${esc(pj.paJab)}<div class="sp"></div><div class="nm">${esc(pj.pa)}<br>NIP. ${esc(pj.paNip)}</div></div>
+      <div class="kanan">Bengkalis, ${esc(tglPanjang(ctx.tgl))}<br>${esc(pj.bpJab)}<div class="sp"></div><div class="nm">${esc(pj.bp)}<br>NIP. ${esc(pj.bpNip)}</div></div></div>`;
   }
 
   // ------------------------------------------------------------------ 01 — Buku Kas Umum
@@ -375,31 +375,47 @@
     const fisik = kertas + logam, diff = Math.abs(kas - fisik);
     return { sdM, sdK, saldoBuku: sdM - sdK, kas, bank, panjar, pajak, cnt, kertas, logam, fisik, diff, ket: diff === 0 ? 'NIHIL' : 'KETIADAAN PECAHAN UANG KECIL' };
   }
-  const kop2 = (l2, l3) => `<div class="bx-kop"><img src="/logo-bengkalis.png" alt=""><div class="bx-judul"><div class="j1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="j2">${esc(l2)}</div><div class="j3">${esc(l3)}</div></div></div>`;
+  const kop2 = (l2, l3, v) => `<div class="bx-kop${v ? ' ' + v : ''}"><img src="/logo-bengkalis.png" alt=""><div class="bx-judul"><div class="j1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="j2">${esc(l2)}</div><div class="j3">${esc(l3)}</div></div></div>`;
   const dl = (a, b2, bold) => `<div class="r${bold ? ' bd' : ''}"><span>${a}</span><span>${b2}</span></div>`;
+  const cap = (t) => String(t || '').toLowerCase().replace(/(^|\s)(\S)/g, (m, a, c) => a + c.toUpperCase());
+  /** Register Penutupan Kas — tata letak absolut mengikuti PDF contoh (A4 tegak, baris 12pt). */
   function penutupanKas(doc, ctx) {
     const k = kasData(doc, ctx), pj = pejabat(doc, ctx.buku), lap = doc.lap || {};
     const [py, pm] = String(lap.periode || '').split('-').map(Number);
     const prevP = pm === 1 ? `${py - 1}-12` : `${py}-${String(pm - 1).padStart(2, '0')}`;
     const lalu = tglPanjang(tglTutupDefault(prevP));
-    const rp = (v) => `Rp. &nbsp;${rp2(v)}`;
-    const pec = (arr, pre, unit) => arr.map((d) => dl(`Pecahan &nbsp; Rp. ${nf0.format(d)} &nbsp;= &nbsp;${k.cnt[pre + d] || 0} &nbsp;${unit}`, rp((k.cnt[pre + d] || 0) * d))).join('');
     const total = k.bank + k.kas + k.panjar + k.pajak;
-    return `<div class="bx bx-doc">${kop2('DINAS LINGKUNGAN HIDUP', 'REGISTER PENUTUPAN KAS')}
-      <div style="margin-top:28pt">
-      ${dl('Tanggal Penutupan Kas : ' + esc(tglPanjang(ctx.tgl)), '')}${dl('Nama Penutup Kas : ' + esc(pj.bpJab + ' Dinas Lingkungan Hidup Kabupaten Bengkalis'), '')}
-      ${dl('Tanggal Penutupan Kas yang Lalu : ' + esc(lalu), '')}${dl('Jumlah Transaksi s/d bulan : ' + esc(BLN[pm - 1] + ' ' + py), '')}
-      <div style="height:6pt"></div>
-      ${dl('— Jumlah Penerimaan s/d tanggal ' + esc(tglPanjang(ctx.tgl)), rp(k.sdM))}${dl('— Jumlah Pengeluaran s/d tanggal ' + esc(tglPanjang(ctx.tgl)), rp(k.sdK))}
-      ${dl('Saldo Buku', rp(k.saldoBuku), 1)}${dl('Saldo Kas ' + esc(pj.bpJab.charAt(0) + pj.bpJab.slice(1).toLowerCase()), rp(k.fisik))}
-      <div style="height:4pt"></div>Terdiri atas :
-      <div class="bd">1. &nbsp;Uang Kertas :</div>${pec(KERTAS, '', 'lembar')}
-      <div class="bd">2. &nbsp;Uang Logam :</div>${pec(LOGAM, 'L', 'keping')}
-      <div class="bd">3. &nbsp;Kertas berharga dan bagian kas yang dizinkan ordonasi terdiri dari :</div><div>&nbsp;&nbsp;&nbsp;&nbsp;(SP2D, Wesel, Cek, Saldo Bank, materai)</div>
-      ${dl('— Saldo Bank Riau Kepri Cab Bengkalis', rp(k.bank))}${dl('— Saldo Kas Tunai', rp(k.kas))}${dl('— Panjar pada PPTK/Bagian/Bidang', rp(k.panjar))}${dl('— Pajak yang belum disetorkan', rp(k.pajak))}
-      ${dl('Total', rp(total), 1)}${dl('Perbedaan Positif / Negatif', rp(k.diff))}
-      <div class="bd" style="margin-top:4pt">4. &nbsp;Penjelasan perbedaan baik positif maupun negatif :</div><div style="padding-left:12pt">${k.ket}</div></div>
-      ${ttd(doc, ctx)}</div>`;
+    const Y0 = 34, DY = 0; // margin atas halaman, selisih puncak teks terhadap kotak baris
+    const out = [];
+    const at = (y, x, h, cls = '', st = '') => out.push(`<div class="rg ${cls}" style="top:${(y - Y0 - DY).toFixed(1)}pt;left:${(x - 28.4).toFixed(1)}pt;${st}">${h}</div>`);
+    const amt = (y, x, v, b2) => { at(y, x, 'Rp.', b2 ? 'bd' : ''); at(y, 0, rp2(v), `${b2 ? 'bd ' : ''}rgr`, 'left:0;width:512.9pt'); };
+    const lbl = (y, x, t, b2) => at(y, x, t, b2 ? 'bd' : '');
+    const kv = (y, a2, b2) => { lbl(y, 54.8, a2); at(y, 196.4, ':'); at(y, 200, b2); };
+    kv(120, 'Tanggal Penutupan Kas', esc(tglPanjang(ctx.tgl)));
+    kv(132, 'Nama Penutup Kas', esc(cap(pj.bpJab) + ' Dinas Lingkungan Hidup Kabupaten Bengkalis'));
+    kv(156, 'Tanggal Penutupan Kas yang Lalu', esc(lalu));
+    kv(168, 'Jumlah Transaksi s/d bulan', esc(BLN[pm - 1] + ' ' + py));
+    lbl(192, 54.8, '— Jumlah Penerimaan s/d tanggal ' + esc(tglPanjang(ctx.tgl))); amt(192, 438.9, k.sdM);
+    lbl(204, 54.8, '— Jumlah Pengeluaran s/d tanggal ' + esc(tglPanjang(ctx.tgl))); amt(204, 438.9, k.sdK);
+    lbl(216, 54.8, 'Saldo Buku', 1); amt(216, 438.9, k.saldoBuku, 1);
+    lbl(240, 54.8, 'Saldo Kas ' + esc(cap(pj.bpJab))); amt(240, 438.9, k.fisik, 1);
+    lbl(252, 54.8, 'Terdiri atas :');
+    const pec = (y0, arr, pre, unit) => arr.forEach((d, i) => {
+      const y = y0 + i * 12, n = k.cnt[pre + d] || 0;
+      lbl(y, 72.4, 'Pecahan'); lbl(y, 127, 'Rp.');
+      at(y, 0, nf0.format(d), 'rgr', 'left:0;width:143pt'); at(y, 183.1, '=');
+      at(y, 0, String(n), 'rgr', 'left:0;width:186.2pt'); lbl(y, 225.4, unit); amt(y, 447.3, n * d);
+    });
+    lbl(276, 54.8, '1.', 1); lbl(276, 72.4, 'Uang Kertas :', 1); pec(288, KERTAS, '', 'lembar');
+    lbl(384, 54.8, '2.', 1); lbl(384, 72.4, 'Uang Logam :', 1); pec(396, LOGAM, 'L', 'keping');
+    lbl(480, 54.8, '3.', 1); lbl(480, 72.4, 'Kertas berharga dan bagian kas yang dizinkan ordonasi terdiri dari :', 1);
+    lbl(490, 72.4, '(SP2D, Wesel, Cek, Saldo Bank, materai)');
+    [['— Saldo Bank Riau Kepri Cab Bengkalis', k.bank], ['— Saldo Kas Tunai', k.kas], ['— Panjar pada PPTK/Bagian/Bidang', k.panjar], ['— Pajak yang belum disetorkan', k.pajak]].forEach(([t, v], i) => { lbl(502 + i * 12, 72.4, t); amt(502 + i * 12, 447.3, v); });
+    at(550, 0, 'Total', 'rgr bd', 'left:0;width:408.1pt'); amt(550, 447.3, total, 1);
+    at(562, 0, 'Perbedaan Positif / Negatif', 'rgr', 'left:0;width:408.1pt'); amt(562, 447.3, k.diff);
+    lbl(586, 54.8, '4.', 1); lbl(586, 72.4, 'Penjelasan perbedaan baik positif maupun negatif :', 1);
+    lbl(598, 72.4, esc(k.ket), 1);
+    return `<div class="bx bx-doc bx-rgd">${kop2('DINAS LINGKUNGAN HIDUP', 'REGISTER PENUTUPAN KAS', 'k11')}<div class="rg-box">${out.join('')}</div>${ttd(doc, ctx, 'ttd11')}</div>`;
   }
   const hariIni = (iso) => { const t = parseIso(iso); return `${HARI[t.dow].toLowerCase()} tanggal ${terbilang(t.d).toLowerCase()} bulan ${BLN[t.m - 1].toLowerCase()} tahun ${terbilang(t.y).toLowerCase()}`; };
   function opnameCash(doc, ctx) {

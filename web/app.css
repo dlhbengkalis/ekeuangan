@@ -709,3 +709,14 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx.bx-wide { width: 100%; }
 .bx-wide .bx-judul { flex: 1 1 auto; margin-left: 0; width: auto; }
 .bx-wide .bx-w { width: 100%; }
+/* ---- Register Penutupan Kas (11): tata letak absolut sesuai PDF contoh ---- */
+.bx-kop.k11 .j1 { font-size: 14pt; line-height: 16.9pt; margin-top: 6pt; }
+.bx-kop.k11 .j2 { font-size: 14pt; line-height: 16.9pt; margin-top: 0; }
+.bx-kop.k11 .j3 { font-size: 12pt; line-height: 14.5pt; margin-top: 4pt; }
+.bx-rgd { position: relative; width: 538.5pt; padding: 0 !important; font-size: 8pt; line-height: 12pt; }
+.rg-box { position: relative; margin-top: -57pt; height: 618pt; }
+.rg { position: absolute; white-space: nowrap; font-size: 8pt; line-height: 12pt; height: 12pt; }
+.rg.bd { font-weight: 700; } .rg.rgr { text-align: right; }
+.bx-ttd.ttd11 { height: auto; margin-top: 0; font-size: 8pt; line-height: 10pt; }
+.bx-ttd.ttd11 .kiri { left: 48.9pt; width: 200pt; } .bx-ttd.ttd11 .kanan { left: 287pt; width: 220pt; }
+.bx-ttd.ttd11 .sp { height: 48.5pt; } .bx-ttd.ttd11 .nm { line-height: 10pt; }
