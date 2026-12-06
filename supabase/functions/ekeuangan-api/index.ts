@@ -936,8 +936,10 @@ function withCfg(base: Any, cfg: Any | null): Any {
 }
 /** Nilai efektif untuk halaman Pengaturan Data dan untuk cetak. */
 function refsOf(doc: Any, cfg?: Any | null) {
-  const pptk = (doc.pptk || []).map((p: Any) => ({ nama: p.nama, nip: p.nip || '', bidang: p.bidang || '' }));
-  for (const x of (cfg?.pptk || [])) if (!pptk.some((p: Any) => nrm(p.nama) === nrm(x.nama))) pptk.push({ nama: x.nama, nip: x.nip || '', bidang: x.bidang || '' });
+  // setelah pengaturan disimpan, daftar PPTK (urutan, hapus, tambah) mengikuti pengaturan
+  const pptk = cfg?.pptk?.length
+    ? cfg.pptk.map((x: Any) => ({ nama: x.nama, nip: x.nip || '', bidang: x.bidang || '' }))
+    : (doc.pptk || []).map((p: Any) => ({ nama: p.nama, nip: p.nip || '', bidang: p.bidang || '' }));
   const bidang = [...new Set([...(doc.pejabat || []).map((x: Any) => x.bagian), ...(doc.subkegiatan || []).map((x: Any) => x.bidang)].filter(Boolean))];
   return { pa: doc.meta?.pa || {}, pejabat: doc.pejabat || [], pptk, bidang };
 }

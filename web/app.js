@@ -1240,16 +1240,42 @@
       body = `<div class="table-wrap"><table class="data"><thead><tr><th>Bagian / bidang</th><th>Jabatan</th><th>Nama</th><th>NIP</th></tr></thead><tbody>
         ${M.pejabat.map((x, i) => `<tr><td class="small">${esc(x.bagian)}</td><td class="small">${isBp(x) ? 'Bendahara Pengeluaran (BP)' : 'Bendahara Pengeluaran Pembantu (BPP)'}</td><td>${inp(`pejabat.${i}.bpNama`, x.bpNama)}</td><td>${inp(`pejabat.${i}.bpNip`, x.bpNip)}</td></tr>`).join('')}</tbody></table></div>`;
     } else {
-      body = `<div class="muted small" style="margin-bottom:10px">PPTK yang sudah ada di DPA dipakai sebagai kunci, jadi namanya tidak diubah di sini. Lengkapi NIP dan bidangnya, atau tambahkan PPTK baru.</div>
-        <div class="table-wrap"><table class="data"><thead><tr><th style="width:48px">No</th><th>Nama PPTK</th><th>NIP</th><th>Bidang</th><th style="width:60px"></th></tr></thead><tbody>
-        ${M.pptk.map((x, i) => `<tr><td>${i + 1}</td><td>${x.baru ? inp(`pptk.${i}.nama`, x.nama) : `<b>${esc(x.nama)}</b>`}</td><td>${inp(`pptk.${i}.nip`, x.nip)}</td><td><select class="input" data-p="pptk.${i}.bidang"><option value="">—</option>${bidangOpts(x.bidang)}</select></td>
-          <td>${x.baru ? `<button class="icon-btn" title="Hapus" data-act="set-del" data-kind="pptk" data-i="${i}">${ic('trash')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+      body = `<div class="muted small" style="margin-bottom:10px">Tarik ikon ⋮⋮ untuk mengubah urutan, atau hapus baris yang tidak dipakai. Nama PPTK dari DPA dipakai sebagai kunci sehingga tidak diubah di sini; lengkapi NIP dan bidangnya, atau tambahkan PPTK baru.</div>
+        <div class="table-wrap"><table class="data" id="pptk-tb"><thead><tr><th style="width:34px"></th><th style="width:48px">No</th><th>Nama PPTK</th><th>NIP</th><th>Bidang</th><th style="width:60px"></th></tr></thead><tbody>
+        ${M.pptk.map((x, i) => `<tr data-i="${i}"><td class="drag" title="Tarik untuk memindahkan baris">⋮⋮</td><td>${i + 1}</td><td>${x.baru ? inp(`pptk.${i}.nama`, x.nama) : `<b>${esc(x.nama)}</b>`}</td><td>${inp(`pptk.${i}.nip`, x.nip)}</td><td><select class="input" data-p="pptk.${i}.bidang"><option value="">—</option>${bidangOpts(x.bidang)}</select></td>
+          <td><button class="icon-btn" title="Hapus" data-act="set-del" data-kind="pptk" data-i="${i}">${ic('trash')}</button></td></tr>`).join('')}</tbody></table></div>
         <div style="margin-top:12px"><button class="btn" data-act="set-add" data-kind="pptk">${ic('plus')} Tambah PPTK</button></div>`;
     }
     $('#app').innerHTML = shell('pengaturan', 'Pengaturan Data', 'Bidang, PA/KPA, BP/BPP, dan PPTK yang dipakai pada laporan/cetak keuangan, SPPD, dan RFK', `
       <div class="toolbar"><div class="seg">${TAB_SET.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="set-tab" data-tab="${k}">${l}</button>`).join('')}</div><div class="grow"></div>
         <button class="btn" data-act="set-reset">${ic('refresh')} Batalkan perubahan</button><button class="btn primary" data-act="set-save">${ic('check')} Simpan pengaturan</button></div>
       <div class="card">${body}</div>`);
+    const tb = $('#pptk-tb');
+    if (tb) {
+      let from = null;
+      tb.querySelectorAll('td.drag').forEach((h) => {
+        const tr = h.closest('tr');
+        h.addEventListener('mousedown', () => { tr.draggable = true; });
+        tr.addEventListener('dragstart', (e) => { from = Number(tr.dataset.i); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(from)); tr.classList.add('dragging'); });
+        tr.addEventListener('dragend', () => { tr.draggable = false; tr.classList.remove('dragging'); tb.querySelectorAll('.drop-above,.drop-below').forEach((x) => x.classList.remove('drop-above', 'drop-below')); });
+      });
+      tb.querySelectorAll('tbody tr').forEach((tr) => {
+        tr.addEventListener('dragover', (e) => {
+          if (from === null) return; e.preventDefault();
+          const r = tr.getBoundingClientRect(), below = e.clientY > r.top + r.height / 2;
+          tb.querySelectorAll('.drop-above,.drop-below').forEach((x) => x.classList.remove('drop-above', 'drop-below'));
+          tr.classList.add(below ? 'drop-below' : 'drop-above');
+        });
+        tr.addEventListener('drop', (e) => {
+          if (from === null) return; e.preventDefault();
+          const r = tr.getBoundingClientRect(), below = e.clientY > r.top + r.height / 2;
+          let to = Number(tr.dataset.i) + (below ? 1 : 0);
+          const arr = S.setM.pptk, [it] = arr.splice(from, 1);
+          if (from < to) to--;
+          arr.splice(to, 0, it); from = null; render();
+        });
+      });
+    }
     $$('[data-p]').forEach((el) => el.addEventListener('input', () => {
       const path = el.dataset.p.split('.'); let o = S.setM;
       for (let i = 0; i < path.length - 1; i++) o = o[path[i]];
