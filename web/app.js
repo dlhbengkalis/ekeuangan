@@ -1821,7 +1821,7 @@
         ${rep.rfk ? `<label class="small muted">s.d. bulan</label><select class="input" id="pp-bulan" style="width:130px;height:36px">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === ctx.bulan ? 'selected' : ''}>${n}</option>`).join('')}</select>
           <label class="small muted">Tanggal kondisi</label><input class="input" id="pp-tgl" style="width:170px;height:36px" value="${esc(ctx.tgl)}">` : ''}
         ${rep.bp ? '' : `<input type="hidden" id="pp-paper" value="A4">
-        <select class="input" id="pp-o" style="width:130px;height:36px"><option value="landscape" ${orient === 'landscape' ? 'selected' : ''}>Mendatar</option><option value="portrait" ${orient === 'portrait' ? 'selected' : ''}>Tegak</option></select>
+        <select class="input" id="pp-o" style="width:130px;height:36px${rep.rfk ? ";display:none" : ""}"><option value="landscape" ${orient === 'landscape' ? 'selected' : ''}>Mendatar</option><option value="portrait" ${orient === 'portrait' ? 'selected' : ''}>Tegak</option></select>
         <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button>`}</div>
       <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} ${orient}; margin: ${rep.margin || (rep.noKop ? '10mm 8mm' : '12mm 10mm')}; @top-left{content:none} @top-center{content:none} @top-right{content:none} @bottom-left{content:none} @bottom-center{content:none} @bottom-right{content:counter(page) "/" counter(pages); font:6pt Arial,sans-serif; color:#000; vertical-align:top; padding-top:2pt} }</style>
       <div class="paper ${orient} ${paper}${rep.noKop ? ' xl-paper' : ''}${rep.cls ? ' ' + rep.cls : ''}">${rep.noKop ? '' : KOP()}${title}${rep.body(d, ctx)}${rep.ttd ? rep.ttd(ctx) : ''}</div></div>`;
