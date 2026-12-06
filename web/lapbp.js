@@ -259,7 +259,7 @@
         <tr class="sm"><td colspan="2">Persediaan ${dana === 'TU' ? 'TU' : 'UP/GU'} Awal Periode</td><td class="n">${rp2(Math.abs(sum((b) => b[key].lalu)))}</td></tr>
         <tr class="sm"><td colspan="2">Persediaan ${dana === 'TU' ? 'TU' : 'UP/GU'} Akhir Periode</td><td class="n">${rp2(Math.abs(sum((b) => b[key].saldo)))}</td></tr>` : '';
       return `<div class="bx bx-pg">${kop(doc, ctx, 'LAPORAN PERTANGGUNG JAWABAN BENDAHARA PENGELUARAN', judul)}
-      <table class="bx-tb bx-t10"><colgroup><col style="width:68pt"><col style="width:372pt"><col style="width:98.5pt"></colgroup>
+      <table class="bx-tb bx-t10"><colgroup><col style="width:92pt"><col style="width:348pt"><col style="width:98.5pt"></colgroup>
         <thead><tr class="hd"><th>Kode Kegiatan /<br>Rekening Belanja</th><th>Uraian Belanja</th><th>Realisasi</th></tr><tr class="nm"><th>(1)</th><th>(2)</th><th>(3)</th></tr></thead>
         <tbody>${rows}<tr class="sm bd"><td colspan="2">Total</td><td class="n">${rp2(total)}</td></tr>${ex}</tbody></table>${ttd(doc, ctx)}</div>`;
     };
