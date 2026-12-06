@@ -705,3 +705,7 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
   .paper.bx-paper.portrait { width: 595.3pt !important; min-height: 841.9pt; }
   .paper.bx-paper.landscape { width: 841.9pt !important; min-height: 595.3pt; }
 }
+/* laporan lebar (landscape): kop terpusat penuh, tabel tidak melebihi kertas */
+.bx.bx-wide { width: 100%; }
+.bx-wide .bx-judul { flex: 1 1 auto; margin-left: 0; width: auto; }
+.bx-wide .bx-w { width: 100%; }

@@ -306,7 +306,7 @@
     const th = (t, cs) => `<th colspan="${cs}">${t}</th>`;
     const sub3 = ['s.d. bulan lalu', 'bulan ini', 's.d. bulan ini'].map((t) => `<th>${t}</th>`).join('');
     return `<div class="bx bx-wide">${kop(doc, ctx, 'LAPORAN PERTANGGUNG JAWABAN BENDAHARA PENGELUARAN', '(SPJ BELANJA – ADMINISTRATIF)')}
-      <table class="bx-tb bx-w"><colgroup><col style="width:14pt"><col style="width:48pt"><col style="width:76pt"><col style="width:46pt">${'<col style="width:44pt">'.repeat(12)}<col style="width:46pt"><col style="width:44pt"><col style="width:13pt"><col style="width:14pt"></colgroup>
+      <table class="bx-tb bx-w"><colgroup><col style="width:12pt"><col style="width:44pt"><col style="width:66pt"><col style="width:46pt">${'<col style="width:41.5pt">'.repeat(12)}<col style="width:46pt"><col style="width:44pt"><col style="width:13pt"><col style="width:14pt"></colgroup>
         <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Kode Kegiatan</th><th rowspan="2">Uraian Belanja</th><th rowspan="2">Jumlah Anggaran (Rp.)</th>${th('SPJ - LS Gaji (Rp.)', 3)}${th('SPJ - LS Barang dan Jasa (Rp.)', 3)}${th('SPJ - UP/GU (Rp.)', 3)}${th('SPJ - TU (Rp.)', 3)}<th rowspan="2">Jumlah SPJ s.d. bulan ini</th><th rowspan="2">Sisa Pagu Anggaran</th><th rowspan="2">%<br>Real.</th><th rowspan="2">%<br>Sisa</th></tr>
           <tr class="hd">${sub3.repeat(4)}</tr></thead>
         <tbody>${body}<tr class="sm bd"><td colspan="3">JUMLAH</td><td class="n">${r0(tot.pagu)}</td>${tot.c.map((v) => `<td class="n">${r0(v)}</td>`).join('')}<td class="n">${r0(tsd)}</td><td class="n">${r0(tot.pagu - tsd)}</td><td class="n">${tot.pagu ? Math.round((tsd / tot.pagu) * 100) : 0}</td><td class="n">${tot.pagu ? 100 - Math.round((tsd / tot.pagu) * 100) : 0}</td></tr>
