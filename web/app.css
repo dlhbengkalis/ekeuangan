@@ -739,3 +739,9 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-ttd.tl .kiri { left: 81.8pt; width: 220pt; } .bx-ttd.tl .kanan { left: 478.7pt; width: 220pt; }
 .bx-ttd.tl .sp { height: 39.5pt; }
 .bx-wide .bx-ls tbody tr { height: 15pt; } .bx-wide .bx-ls tbody tr.sm td { height: 13.7pt; padding: 0 2pt; }
+.bx-wide .bx-ls.bx-t8 { font-size: 8pt; line-height: 10pt; }
+.bx-wide .bx-ls.bx-t8 tbody tr { height: 16.1pt; } .bx-wide .bx-ls.bx-t8 tbody tr.sm td { height: 16.1pt; }
+.bx-wide .bx-ls.bx-t8 tbody td { vertical-align: middle; }
+.bx-wide .bx-ls.bx-t8 tr.nm th { font-size: 8pt; line-height: 9.7pt; height: 9.7pt; }
+.bx-l13 { width: 754.3pt !important; }
+.bx-ttd.tl.tl9 { font-size: 9pt; line-height: 11pt; } .bx-ttd.tl.tl9 .sp { height: 54pt; }

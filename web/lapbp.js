@@ -381,8 +381,8 @@
   const blnTxt = (doc) => { const c = doc.lap?.periode; return c ? `${BLN[parseInt(c.slice(5, 7), 10) - 1]} ${c.slice(0, 4)}` : ''; };
   /** Teks absolut di halaman mendatar: y = puncak teks pada PDF contoh. */
   const atLS = (y, x, h, sz, st = '', cls = '') => `<div class="rg ${cls}" style="top:${(y - 25.9 + 0.8).toFixed(1)}pt;left:${(x - 35.7).toFixed(1)}pt;font-size:${sz}pt;line-height:${sz}pt;height:${sz}pt;${st}">${h}</div>`;
-  const ttdLS = (doc, ctx, gap = 39) => { const pj = pejabat(doc, ctx.buku);
-    return `<div class="bx-ttd tl" style="margin-top:${gap}pt"><div class="kiri">MENGETAHUI :<br>${esc(pj.paJab)}<div class="sp"></div>${esc(pj.pa)}<br>NIP. ${esc(pj.paNip)}</div>
+  const ttdLS = (doc, ctx, gap = 39, v = '') => { const pj = pejabat(doc, ctx.buku);
+    return `<div class="bx-ttd tl ${v}" style="margin-top:${gap}pt"><div class="kiri">MENGETAHUI :<br>${esc(pj.paJab)}<div class="sp"></div>${esc(pj.pa)}<br>NIP. ${esc(pj.paNip)}</div>
       <div class="kanan">Bengkalis, ${esc(tglPanjang(ctx.tgl))}<br>${esc(pj.bpJab)}<div class="sp"></div>${esc(pj.bp)}<br>NIP. ${esc(pj.bpNip)}</div></div>`; };
   const dl = (a, b2, bold) => `<div class="r${bold ? ' bd' : ''}"><span>${a}</span><span>${b2}</span></div>`;
   const cap = (t) => String(t || '').toLowerCase().replace(/(^|\s)(\S)/g, (m, a, c) => a + c.toUpperCase());
@@ -492,11 +492,13 @@
     const names = [...map.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
     const t = { pagu: 0, lalu: 0, ini: 0 };
     const rows = names.map((n, i) => { const a = map.get(n); for (const k in t) t[k] += a[k]; return `<tr><td class="c">${i + 1}.</td><td>${esc(n)}</td><td class="n">${rp2(a.pagu)}</td><td class="n">${rp2(a.lalu)}</td><td class="n">${rp2(a.ini)}</td><td class="n">${rp2(a.lalu + a.ini)}</td><td class="n">${rp2(a.pagu - a.lalu - a.ini)}</td></tr>`; }).join('');
-    return `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', 'LAPORAN REALISASI BELANJA DAERAH')}<div style="text-align:right;font-size:8pt">${esc(doc.meta?.periode || '')}</div>
-      <table class="bx-tb bx-w bx-l"><colgroup><col style="width:24pt"><col style="width:230pt"><col style="width:88pt"><col style="width:88pt"><col style="width:88pt"><col style="width:88pt"><col style="width:88pt"></colgroup>
-        <thead><tr class="hd"><th>No.</th><th>Nama Bagian / Bidang</th><th>Anggaran (Rp.)</th><th>Realisasi Bulan Lalu (Rp.)</th><th>Realisasi Bulan Ini (Rp.)</th><th>Realisasi s/d Bulan Ini (Rp.)</th><th>Sisa Anggaran (Rp.)</th></tr>
-        <tr class="nm">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
-        <tbody>${rows}<tr class="sm bd"><td></td><td>Jumlah</td><td class="n">${rp2(t.pagu)}</td><td class="n">${rp2(t.lalu)}</td><td class="n">${rp2(t.ini)}</td><td class="n">${rp2(t.lalu + t.ini)}</td><td class="n">${rp2(t.pagu - t.lalu - t.ini)}</td></tr></tbody></table>${ttd(doc, ctx)}</div>`;
+    const W = [21.3, 272.2, 92.2, 92.1, 92.2, 92.1, 92.2];
+    return `<div class="bx bx-wide bx-l12 bx-l13">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 11, 'LAPORAN REALISASI BELANJA DAERAH']])}
+      ${atLS(92, 600, blnTxt(doc), 10, 'width:187.3pt;text-align:right;font-weight:700')}
+      <table class="bx-tb bx-w bx-ls bx-t8" style="margin-top:81.2pt"><colgroup>${W.map((w) => `<col style="width:${w}pt">`).join('')}</colgroup>
+        <thead><tr style="height:31.9pt"><th>No.</th><th>Nama Bagian / Bidang</th><th>Anggaran (Rp.)</th><th>Realisasi<br>Bulan Lalu (Rp.)</th><th>Realisasi<br>Bulan Ini (Rp.)</th><th>Realisasi<br>s/d Bulan Ini (Rp.)</th><th>Sisa Anggaran (Rp.)</th></tr>
+        <tr class="nm" style="height:9.7pt">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
+        <tbody>${rows}<tr class="sm bd"><td></td><td>Jumlah</td><td class="n">${rp2(t.pagu)}</td><td class="n">${rp2(t.lalu)}</td><td class="n">${rp2(t.ini)}</td><td class="n">${rp2(t.lalu + t.ini)}</td><td class="n">${rp2(t.pagu - t.lalu - t.ini)}</td></tr></tbody></table>${ttdLS(doc, ctx, 41.8, 'tl9')}</div>`;
   }
 
   // ------------------------------------------------------------------ 14 — BKU versi SIPD
