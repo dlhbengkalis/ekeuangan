@@ -297,7 +297,7 @@ table.rpt .ck { text-align: center; }
 #rfk-table thead th.mo { min-width: 80px; }
 #rfk-table th.sd { min-width: 92px; }
 #rfk-table td .input { padding: 0 6px; }
-#rfk-table th.sd, #rfk-table td.sd { background: #F7F9FC; }
+#rfk-table th.sd { background: #F7F9FC; }
 #rfk-table thead th.grp.sd { background: #EEF1F6; }
 #rfk-table td { border-right: 1px solid var(--line-2); padding: 7px 8px; vertical-align: top; }
 #rfk-table td.in { padding: 4px; }
