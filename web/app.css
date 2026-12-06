@@ -1168,3 +1168,6 @@ table.xl tr { break-inside: avoid; page-break-inside: avoid; }
 
 /* RFK (Program, Kegiatan, Sub Kegiatan & Rekening): teks tabel 9 px */
 .rfk9 table.xl, .rfk9 table.xl * { font-size: 9px !important; }
+
+/* tabel RFK: baris Program dan Kegiatan tanpa blok warna */
+table.xl tr.xl-P td, table.xl tr.xl-K td { background: #fff; }
