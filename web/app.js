@@ -1465,9 +1465,8 @@
         ${rep.bp ? '' : `<label class="small muted">Kertas</label><select class="input" id="pp-paper" style="width:90px;height:36px"><option ${paper === 'A4' ? 'selected' : ''}>A4</option><option ${paper === 'F4' ? 'selected' : ''}>F4</option></select>
         <select class="input" id="pp-o" style="width:130px;height:36px"><option value="landscape" ${orient === 'landscape' ? 'selected' : ''}>Mendatar</option><option value="portrait" ${orient === 'portrait' ? 'selected' : ''}>Tegak</option></select>
         <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button>`}</div>
-      <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} ${orient}; margin: ${rep.margin || (rep.noKop ? '10mm 8mm' : '12mm 10mm')}; }</style>
-      <div class="paper ${orient} ${paper}${rep.noKop ? ' xl-paper' : ''}${rep.cls ? ' ' + rep.cls : ''}">${rep.noKop ? '' : KOP()}${title}${rep.body(d, ctx)}${rep.ttd ? rep.ttd(ctx) : ''}
-        ${rep.noKop ? '' : `<div class="page-note">Dicetak dari e-keuangan DLH Kabupaten Bengkalis · ${new Date().toLocaleString('id-ID')}</div>`}</div></div>`;
+      <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} ${orient}; margin: ${rep.margin || (rep.noKop ? '10mm 8mm' : '12mm 10mm')}; @top-left{content:none} @top-center{content:none} @top-right{content:none} @bottom-left{content:none} @bottom-center{content:none} @bottom-right{content:"Halaman " counter(page); font:8pt Arial,sans-serif; color:#000} }</style>
+      <div class="paper ${orient} ${paper}${rep.noKop ? ' xl-paper' : ''}${rep.cls ? ' ' + rep.cls : ''}">${rep.noKop ? '' : KOP()}${title}${rep.body(d, ctx)}${rep.ttd ? rep.ttd(ctx) : ''}</div></div>`;
     const upd = () => {
       const q = new URLSearchParams(params); q.set('kertas', $('#pp-paper').value); q.set('o', $('#pp-o').value); q.delete('auto');
       if (rep.rfk) {
