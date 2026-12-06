@@ -390,6 +390,70 @@
         <div class="kanan">Bengkalis, ${esc(tglPanjang(ctx.tgl))}<br>Yang Memeriksa,<br>${esc(pj.paJab)}<div class="sp"></div>${esc(pj.pa)}<br>NIP. ${esc(pj.paNip)}</div></div></div>`;
   }
 
+  // ------------------------------------------------------------------ 12 — Laporan Realisasi Anggaran Bendahara (SPJ Fungsional + Pra Realisasi)
+  const pct2 = (a, b2) => `${b2 ? rp2((a / b2) * 100) : '0,00'}%`;
+  function lraBendahara(doc, ctx) {
+    const bpView = isBpBook(ctx.buku);
+    const subs = (doc.subkegiatan || []).filter((s) => (bpView || norm(s.bidang) === norm(ctx.buku)) && (s.belanja || []).some((b) => b.pagu > 0)).sort((a, b) => String(a.kode).localeCompare(String(b.kode)));
+    const cell = (a) => { const pj = (a.gu || 0) + (a.tu || 0), tot = a.real + pj; return `<td class="n">${rp2(a.pagu)}</td><td class="n">${rp2(a.real)}</td><td class="n">${pct2(a.real, a.pagu)}</td><td class="n">${rp2(a.gu)}</td><td class="n">${rp2(a.tu)}</td><td class="n">${pct2(pj, a.pagu)}</td><td class="n">${rp2(tot)}</td><td class="n">${pct2(tot, a.pagu)}</td><td class="n">${rp2(a.pagu - tot)}</td>`; };
+    const mk = (b) => ({ pagu: Number(b.pagu) || 0, real: Number(b.realSpj) || 0, gu: Number(b.panjarGu) || 0, tu: Number(b.panjarTu) || 0 });
+    const body = subs.map((s, i) => {
+      const bl = (s.belanja || []).filter((b) => b.pagu > 0).sort((a, b) => String(a.kode).localeCompare(String(b.kode)));
+      const a = { pagu: 0, real: 0, gu: 0, tu: 0 }; bl.forEach((b) => { const m = mk(b); for (const k in a) a[k] += m[k]; });
+      return `<tr class="bd"><td class="c">${String(i + 1).padStart(2, '0')}.</td><td class="kd">${esc(s.kode)}</td><td>${esc(s.nama)}</td>${cell(a)}</tr>`
+        + bl.map((b) => `<tr><td></td><td class="kd">${esc(b.kode)}</td><td>${esc(b.nama)}</td>${cell(mk(b))}</tr>`).join('')
+        + `<tr class="sm bd"><td></td><td></td><td>JUMLAH</td>${cell(a)}</tr>`;
+    }).join('');
+    const th = (t, cs, rs) => `<th${cs ? ` colspan="${cs}"` : ''}${rs ? ` rowspan="${rs}"` : ''}>${t}</th>`;
+    const bln = (doc.meta?.periode || '');
+    return `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', 'LAPORAN REALISASI ANGGARAN BENDAHARA PENGELUARAN')}<div class="bx-bln" style="text-align:right;font-size:8pt">${esc(bln)}</div>
+      <table class="bx-tb bx-w bx-l"><colgroup><col style="width:20pt"><col style="width:86pt"><col style="width:134pt"><col style="width:66pt"><col style="width:66pt"><col style="width:38pt"><col style="width:62pt"><col style="width:62pt"><col style="width:38pt"><col style="width:66pt"><col style="width:38pt"><col style="width:66pt"></colgroup>
+        <thead><tr class="hd">${th('', 3, 1)}${th('', 1, 1)}${th('SPJ Fungsional (B18)', 2)}${th('Pra Realisasi ( Pra SPJ )', 4)}${th('', 3, 1)}</tr>
+        <tr class="hd">${th('Kode Kegiatan/<br>Rekening Belanja', 2)}${th('Uraian Belanja')}${th('Jumlah Anggaran')}${th('Realisasi')}${th('% Realisasi')}${th('Panjar UP/GU')}${th('Panjar TU')}${th('% Realisasi')}${th('Total Realisasi')}${th('% Realisasi')}${th('Sisa Pagu Anggaran')}</tr>
+        <tr class="nm">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `<th>(${n})</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>${ttd(doc, ctx)}</div>`;
+  }
+
+  // ------------------------------------------------------------------ 13 — Laporan Realisasi Belanja Daerah per Bagian/Bidang
+  const URUT_BIDANG = ['tata lingkungan', 'sampah', 'penaatan', 'pengendalian'];
+  function rekapRealisasi(doc, ctx) {
+    const map = new Map();
+    for (const s of doc.subkegiatan || []) {
+      const n = s.bidang || '-'; if (!map.has(n)) map.set(n, { pagu: 0, lalu: 0, ini: 0 });
+      const a = map.get(n); a.pagu += Number(s.pagu) || 0; a.lalu += Number(s.realLalu) || 0; a.ini += Number(s.realIni) || 0;
+    }
+    const rank = (n) => (norm(n) === norm(BP_NAME) ? -1 : (() => { const i = URUT_BIDANG.findIndex((k) => norm(n).includes(k)); return i < 0 ? 99 : i; })());
+    const names = [...map.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+    const t = { pagu: 0, lalu: 0, ini: 0 };
+    const rows = names.map((n, i) => { const a = map.get(n); for (const k in t) t[k] += a[k]; return `<tr><td class="c">${i + 1}.</td><td>${esc(n)}</td><td class="n">${rp2(a.pagu)}</td><td class="n">${rp2(a.lalu)}</td><td class="n">${rp2(a.ini)}</td><td class="n">${rp2(a.lalu + a.ini)}</td><td class="n">${rp2(a.pagu - a.lalu - a.ini)}</td></tr>`; }).join('');
+    return `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', 'LAPORAN REALISASI BELANJA DAERAH')}<div style="text-align:right;font-size:8pt">${esc(doc.meta?.periode || '')}</div>
+      <table class="bx-tb bx-w bx-l"><colgroup><col style="width:24pt"><col style="width:230pt"><col style="width:88pt"><col style="width:88pt"><col style="width:88pt"><col style="width:88pt"><col style="width:88pt"></colgroup>
+        <thead><tr class="hd"><th>No.</th><th>Nama Bagian / Bidang</th><th>Anggaran (Rp.)</th><th>Realisasi Bulan Lalu (Rp.)</th><th>Realisasi Bulan Ini (Rp.)</th><th>Realisasi s/d Bulan Ini (Rp.)</th><th>Sisa Anggaran (Rp.)</th></tr>
+        <tr class="nm">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
+        <tbody>${rows}<tr class="sm bd"><td></td><td>Jumlah</td><td class="n">${rp2(t.pagu)}</td><td class="n">${rp2(t.lalu)}</td><td class="n">${rp2(t.ini)}</td><td class="n">${rp2(t.lalu + t.ini)}</td><td class="n">${rp2(t.pagu - t.lalu - t.ini)}</td></tr></tbody></table>${ttd(doc, ctx)}</div>`;
+  }
+
+  // ------------------------------------------------------------------ 14 — BKU versi SIPD
+  function bkuSipd(doc, ctx) {
+    const lap = doc.lap || {}, b = lap.bku || {}, bpView = isBpBook(ctx.buku);
+    const rows = (doc.bku || []).filter((r) => r.penerimaan || r.pengeluaran);
+    const [py, pm] = String(lap.periode || '').split('-').map(Number);
+    const prev = pm === 1 ? `Desember ${py - 1}` : `${BLN[(pm || 1) - 2]} ${py}`;
+    const awal = Number(doc.bkuSaldoAwal) || 0;
+    const lalu = bpView ? (b.laluM || 0) - (b.laluK || 0) : awal;
+    const iniM = (b.iniBpM || 0) + (bpView ? b.iniBppM || 0 : 0), iniK = (b.iniBpK || 0) + (bpView ? b.iniBppK || 0 : 0);
+    const akhir = bpView ? lalu + iniM - iniK : (doc.bku?.length ? doc.bku[doc.bku.length - 1].saldo : awal);
+    const tg = (d) => { const m = String(d).match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${+m[1]} ${BLN[+m[2] - 1]} ${m[3]}` : esc(d); };
+    const body = rows.map((r) => `<tr><td class="c">${tg(r.tanggal)}</td><td class="c">${esc(r.noBku)}</td><td>${esc(r.uraian)}</td><td class="c kd">${esc((r.kl && r.kl.length ? r.kl : [r.kode || '']).join('\n')).replace(/\n/g, '<br>')}</td><td class="n">${dash(r.penerimaan)}</td><td class="n">${dash(r.pengeluaran)}</td><td class="n">${money(r.saldo)}</td></tr>`).join('');
+    const lbl = (a, v) => `<div style="display:flex;gap:6pt;font-size:8pt;line-height:12pt"><span style="width:200pt">${a}</span><span>: Rp.</span><span style="width:90pt;text-align:right">${money(v)}</span></div>`;
+    return `<div class="bx">${kop2('BUKU KAS UMUM', '').replace('<div class="j3"></div>', '')}
+      <div class="bx-idn" style="margin-top:8pt"><table><tr><td>Perangkat Daerah</td><td>:</td><td>${esc((doc.meta?.opd || 'DINAS LINGKUNGAN HIDUP').toUpperCase())}</td></tr><tr><td>Pengguna Anggaran</td><td>:</td><td>${esc(pejabat(doc, ctx.buku).pa)}</td></tr><tr><td>${pejabat(doc, ctx.buku).bpp ? 'Bendahara Pengeluaran Pembantu' : 'Bendahara Pengeluaran'}</td><td>:</td><td>${esc(pejabat(doc, ctx.buku).bp)}</td></tr></table></div>
+      <table class="bx-tb" style="margin-top:6pt"><colgroup><col style="width:62pt"><col style="width:60pt"><col style="width:150pt"><col style="width:64pt"><col style="width:67pt"><col style="width:67pt"><col style="width:68.5pt"></colgroup>
+        <thead><tr class="hd"><th>Tanggal</th><th>No. BKU</th><th>Uraian</th><th>Kode Rekening</th><th>Penerimaan (Rp.)</th><th>Pengeluaran (Rp.)</th><th>Saldo (Rp.)</th></tr><tr class="nm"><th>(1)</th><th>(2)</th><th>(3)</th><th>(4)</th><th>(5)</th><th>(6)</th><th>(7)</th></tr></thead>
+        <tbody><tr class="sl"><td></td><td></td><td class="bd">SALDO BULAN ${esc(prev.toUpperCase())}</td><td></td><td class="n bd">${rp2(bpView ? b.laluM : awal)}</td><td class="n bd">${rp2(bpView ? b.laluK : 0)}</td><td class="n bd">${money(lalu)}</td></tr>${body}
+          <tr class="sm bd"><td colspan="6">Saldo</td><td class="n">${money(akhir)}</td></tr></tbody></table>
+      <div style="margin-top:6pt">${lbl('Saldo Sampai Bulan Lalu (UP/GU/TU)', lalu)}${lbl('Saldo Bulan Ini (UP/GU/TU)', iniM - iniK)}${lbl('Saldo Sampai Bulan Ini (UP/GU/TU)', akhir)}</div>${ttd(doc, ctx)}</div>`;
+  }
+
   const LIST = [
     { id: 'bp-01', no: '01', judul: 'BKU — Buku Kas Umum', desc: 'Buku Kas Umum bulan terpilih: saldo bulan lalu, transaksi, jumlah BP/BPP, dan rincian sisa kas', render: bku },
     { id: 'bp-02', no: '02', judul: 'Buku Pembantu Kas Tunai', desc: 'Mutasi kas tunai bulan terpilih (BP; BPP ikut akun bidang)', render: pembantu('kas') },
@@ -401,6 +465,9 @@
     { id: 'bp-08', no: '08', judul: 'SPJ Belanja – Administratif', desc: 'SPJ per sub kegiatan (LS Gaji, LS Barang/Jasa, UP/GU, TU) dan blok penerimaan/pengeluaran', render: spjAdm, o: 'landscape' },
     { id: 'bp-09', no: '09', judul: 'SPJ Belanja – Fungsional (B18)', desc: 'SPJ per rekening: hierarki rekening, per bidang, per sub kegiatan dan rekening', render: spjFungsional, o: 'landscape' },
     { id: 'bp-11', no: '11', judul: 'Register Penutupan Kas', desc: 'Penutupan kas akhir bulan: saldo buku, pecahan uang, bank, tunai, panjar, pajak', render: penutupanKas },
+    { id: 'bp-12', no: '12', judul: 'Laporan Realisasi Anggaran Bendahara', desc: 'Realisasi SPJ, panjar UP/GU & TU, total realisasi dan sisa pagu per sub kegiatan dan rekening', render: lraBendahara, o: 'landscape' },
+    { id: 'bp-13', no: '13', judul: 'Rekap Realisasi Belanja per Bagian/Bidang', desc: 'Anggaran, realisasi bulan lalu, bulan ini, s/d bulan ini dan sisa per bidang', render: rekapRealisasi, o: 'landscape' },
+    { id: 'bp-14', no: '14', judul: 'BKU versi SIPD', desc: 'Buku Kas Umum format SIPD dengan saldo UP/GU/TU', render: bkuSipd },
     { id: 'bp-15', no: '15', judul: 'Berita Acara Opname Cash', desc: 'Berita acara pemeriksaan kas (opname cash)', render: opnameCash },
   ];
   window.LapBP = { LIST, isBpBook, tglTutupDefault, terbilang, norm, BP_NAME };
