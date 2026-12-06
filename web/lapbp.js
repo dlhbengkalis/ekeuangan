@@ -256,11 +256,12 @@
         <tr class="sm"><td colspan="2">Persediaan ${dana === 'TU' ? 'TU' : 'UP/GU'} Awal Periode</td><td class="n">${rp2(Math.abs(sum((b) => b[key].lalu)))}</td></tr>
         <tr class="sm"><td colspan="2">Persediaan ${dana === 'TU' ? 'TU' : 'UP/GU'} Akhir Periode</td><td class="n">${rp2(Math.abs(sum((b) => b[key].saldo)))}</td></tr>` : '';
       return `<div class="bx bx-pg">${kop(doc, ctx, 'LAPORAN PERTANGGUNG JAWABAN BENDAHARA PENGELUARAN', judul)}
-      <table class="bx-tb"><colgroup><col style="width:110pt"><col style="width:330pt"><col style="width:98.5pt"></colgroup>
+      <table class="bx-tb"><colgroup><col style="width:68pt"><col style="width:372pt"><col style="width:98.5pt"></colgroup>
         <thead><tr class="hd"><th>Kode Kegiatan /<br>Rekening Belanja</th><th>Uraian Belanja</th><th>Realisasi</th></tr><tr class="nm"><th>(1)</th><th>(3)</th><th>(7)</th></tr></thead>
         <tbody>${rows}<tr class="sm bd"><td colspan="2">Total</td><td class="n">${rp2(total)}</td></tr>${ex}</tbody></table>${ttd(doc, ctx)}</div>`;
     };
-    return mk('TAMBAHAN UANG (TU)', null, ['TU'], 'TU') + mk('UANG PERSEDIAAN / GANTI UANG (UP/GU)', null, ['UP/GU'], 'UP/GU') + mk('LANGSUNG (LS)', null, ['LSG', 'LSB', 'LSB SKPD'], 'LS');
+    const j = ctx.jenis || '';
+    return (!j || j === 'TU' ? mk('TAMBAHAN UANG (TU)', null, ['TU'], 'TU') : '') + (!j || j === 'GU' ? mk('UANG PERSEDIAAN / GANTI UANG (UP/GU)', null, ['UP/GU'], 'UP/GU') : '') + (!j || j === 'LS' ? mk('LANGSUNG (LS)', null, ['LSG', 'LSB', 'LSB SKPD'], 'LS') : '');
   }
 
   // ------------------------------------------------------------------ 08 — SPJ Belanja Administratif (landscape)
