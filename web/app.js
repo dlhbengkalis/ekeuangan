@@ -1450,7 +1450,7 @@
     }
     const paper = params.get('kertas') || rep.paper || 'A4';
     const orient = params.get('o') || rep.o || 'landscape';
-    document.title = `${rep.judul} · e-keuangan`;
+    document.title = rep.bp && d.lap?.periode ? `${rep.judul.replace(/^\d+[a-z]?\.\s*/i, '')} · ${BULAN[Number(d.lap.periode.slice(5, 7)) - 1]} ${d.lap.periode.slice(0, 4)}` : `${rep.judul} · e-keuangan`;
     const back = rep.rfk ? '#/laporan-rfk' : '#/laporan';
     const title = rep.noTitle || rep.noKop ? '' : `<div class="doc-title">${esc(rep.title ? rep.title() : rep.judul)}</div><div class="doc-sub">${esc(d.meta.opd.toUpperCase())} — Periode ${esc(d.meta.periode)}</div>`;
     $('#app').innerHTML = `<div class="print-page">
