@@ -406,34 +406,46 @@
       at(y, 0, nf0.format(d), 'rgr', 'left:0;width:143pt'); at(y, 183.1, '=');
       at(y, 0, String(n), 'rgr', 'left:0;width:186.2pt'); lbl(y, 225.4, unit); amt(y, 447.3, n * d);
     });
-    lbl(276, 54.8, '1.', 1); lbl(276, 72.4, 'Uang Kertas :', 1); pec(288, KERTAS, '', 'lembar');
-    lbl(384, 54.8, '2.', 1); lbl(384, 72.4, 'Uang Logam :', 1); pec(396, LOGAM, 'L', 'keping');
-    lbl(480, 54.8, '3.', 1); lbl(480, 72.4, 'Kertas berharga dan bagian kas yang dizinkan ordonasi terdiri dari :', 1);
-    lbl(490, 72.4, '(SP2D, Wesel, Cek, Saldo Bank, materai)');
-    [['— Saldo Bank Riau Kepri Cab Bengkalis', k.bank], ['— Saldo Kas Tunai', k.kas], ['— Panjar pada PPTK/Bagian/Bidang', k.panjar], ['— Pajak yang belum disetorkan', k.pajak]].forEach(([t, v], i) => { lbl(502 + i * 12, 72.4, t); amt(502 + i * 12, 447.3, v); });
+    lbl(276, 54.8, '1.'); lbl(276, 72.4, 'Uang Kertas :', 1); pec(288, KERTAS, '', 'lembar');
+    lbl(384, 54.8, '2.'); lbl(384, 72.4, 'Uang Logam :', 1); pec(396, LOGAM, 'L', 'keping');
+    lbl(480, 54.8, '3.'); lbl(480, 72.4, 'Kertas berharga dan bagian kas yang dizinkan ordonasi terdiri dari :', 1);
+    lbl(490, 72.4, '(SP2D, Wesel, Cek, Saldo Bank, materai)', 1);
+    [['— Saldo Bank Riau Kepri Cab Bengkalis Rek :', k.bank], ['— Saldo Kas Tunai', k.kas], ['— Panjar pada PPTK/Bagian/Bidang', k.panjar], ['— Pajak yang belum disetorkan', k.pajak]].forEach(([t, v], i) => { lbl(502 + i * 12, 72.4, t); amt(502 + i * 12, 447.3, v); });
     at(550, 0, 'Total', 'rgr bd', 'left:0;width:408.1pt'); amt(550, 447.3, total, 1);
     at(562, 0, 'Perbedaan Positif / Negatif', 'rgr', 'left:0;width:408.1pt'); amt(562, 447.3, k.diff);
-    lbl(586, 54.8, '4.', 1); lbl(586, 72.4, 'Penjelasan perbedaan baik positif maupun negatif :', 1);
+    lbl(586, 54.8, '4.'); lbl(586, 72.4, 'Penjelasan perbedaan baik positif maupun negatif :');
     lbl(598, 72.4, esc(k.ket), 1);
     return `<div class="bx bx-doc bx-rgd">${kop2('DINAS LINGKUNGAN HIDUP', 'REGISTER PENUTUPAN KAS', 'k11')}<div class="rg-box">${out.join('')}</div>${ttd(doc, ctx, 'ttd11')}</div>`;
   }
   const hariIni = (iso) => { const t = parseIso(iso); return `${HARI[t.dow].toLowerCase()} tanggal ${terbilang(t.d).toLowerCase()} bulan ${BLN[t.m - 1].toLowerCase()} tahun ${terbilang(t.y).toLowerCase()}`; };
+  /** Berita Acara Opname Cash — tata letak absolut mengikuti PDF contoh (A4 tegak, 10pt). */
   function opnameCash(doc, ctx) {
-    const k = kasData(doc, ctx), pj = pejabat(doc, ctx.buku), rp = (v) => `Rp. &nbsp;${rp2(v)}`;
-    return `<div class="bx bx-doc">${kop2('DINAS LINGKUNGAN HIDUP', 'BERITA ACARA PENUTUPAN KAS')}<div class="j3" style="text-align:center;font-weight:700;margin-top:2pt">OPNAME CASH</div>
-      <div style="margin-top:20pt;text-align:justify">Pada hari ini, ${hariIni(ctx.tgl)}, yang bertanda tangan dibawah ini :
-      <div class="r2"><span>Nama</span><span>: ${esc(pj.pa)}</span></div><div class="r2"><span>Jabatan</span><span>: ${esc(pj.paJab.charAt(0) + pj.paJab.slice(1).toLowerCase())}</span></div>
-      <p>Sesuai dengan Peraturan Dalam Negeri Nomor 13 Tahun 2006, tentang Pedoman Pengelolaan Keuangan Daerah, dalam hal ini kami melakukan pemeriksaan setempat (Opname Cash) pada :</p>
-      <div class="r2"><span>Nama</span><span>: ${esc(pj.bp)}</span></div><div class="r2"><span>Jabatan</span><span>: ${esc(pj.bpJab.charAt(0) + pj.bpJab.slice(1).toLowerCase())}</span></div>
-      <p>Berdasarkan Keputusan Bupati Bengkalis, ditugaskan mengurus uang, selanjutnya berdasarkan hasil pemeriksaan kas (Opname Cash), serta bukti-bukti yang berada dalam pengurusan itu, kami menemukan kenyataan sebagai berikut :</p>
-      <p>Jumlah uang yang kami hitung dihadapan pejabat tersebut adalah :</p>
-      ${dl('a) Uang Kertas', rp(k.kertas))}${dl('b) Uang Logam', rp(k.logam))}${dl('c) SP2D dan alat pembayaran lainnya yang belum dicairkan', rp(0))}${dl('d) Saldo Bank', rp(k.bank))}${dl('e) Surat/Panjar/barang/benda berharga yang diizinkan', rp(k.panjar))}
-      ${dl('&nbsp;&nbsp;&nbsp;Jumlah', rp(k.fisik + k.bank + k.panjar), 1)}
-      <p>Saldo uang menurut Buku Umum Bendahara Pengeluaran/Bendahara Pengeluaran Pembantu,</p>
-      ${dl('Saldo Kas', rp(k.kas))}${dl('Uang Panjar', rp(k.panjar))}${dl('Perbedaan positif/negatif antara saldo kas dan saldo buku', rp(k.diff))}
-      <p>Penjelasan perbedaan positif/negatif, ${k.diff === 0 ? 'NIHIL' : 'Karena Kesulitan Uang Recehan'}.</p></div>
-      <div class="bx-ttd" style="margin-top:20pt"><div class="kiri" style="left:46.6pt">Yang diperiksa,<br>${esc(pj.bpJab)}<div class="sp"></div>${esc(pj.bp)}<br>NIP. ${esc(pj.bpNip)}</div>
-        <div class="kanan">Bengkalis, ${esc(tglPanjang(ctx.tgl))}<br>Yang Memeriksa,<br>${esc(pj.paJab)}<div class="sp"></div>${esc(pj.pa)}<br>NIP. ${esc(pj.paNip)}</div></div></div>`;
+    const k = kasData(doc, ctx), pj = pejabat(doc, ctx.buku);
+    const Y0 = 34, DY = 0.7, out = [];
+    const at = (y, x, h, st = '', cls = '') => out.push(`<div class="rg r10 ${cls}" style="top:${(y - Y0 - DY).toFixed(1)}pt;left:${(x - 28.4).toFixed(1)}pt;${st}">${h}</div>`);
+    const ctr = (y, cx, h, cls = '') => at(y, cx - 150, h, 'width:300pt;text-align:center', cls);
+    const para = (y, h, first) => at(y, 56.7, h, `width:489.1pt;white-space:normal;height:auto;text-align:justify;text-indent:${first ? 28.4 : 0}pt`);
+    const amt = (y, v, b2) => { at(y, 446.7, 'Rp.', '', b2 ? 'bd' : ''); at(y, 0, rp2(v), 'left:0;width:517.4pt;text-align:right', b2 ? 'bd' : ''); };
+    ctr(41, 336.7, 'PEMERINTAH KABUPATEN BENGKALIS', 'bd t16'); ctr(63, 336.6, 'DINAS LINGKUNGAN HIDUP', 'bd t18');
+    ctr(106, 311.9, 'BERITA ACARA PENUTUPAN KAS', 'bd t14'); ctr(123, 311.9, 'OPNAME CASH', 'bd t14');
+    para(166, `Pada hari ini, ${hariIni(ctx.tgl)}, yang bertanda tangan dibawah ini :`, 1);
+    at(207, 85.1, 'Nama'); at(207, 184.3, ':'); at(207, 198.5, esc(pj.pa)); at(220, 85.1, 'Jabatan'); at(220, 184.3, ':'); at(220, 198.5, esc(cap(pj.paJab)));
+    para(248, 'Sesuai dengan Peraturan Dalam Negeri Nomor 13 Tahun 2006, tentang Pedoman Pengelolaan Keuangan Daerah, dalam hal ini kami melakukan pemeriksaan setempat (Opname Cash) pada :', 1);
+    at(288, 85.1, 'Nama'); at(288, 184.3, ':'); at(288, 198.5, esc(pj.bp)); at(302, 85.1, 'Jabatan'); at(302, 184.3, ':'); at(302, 198.5, esc(cap(pj.bpJab)));
+    para(329, 'Berdasarkan Keputusan Bupati Bengkalis, Nomor : /KPTS/I/2026, tanggal Januari 2026, ditugaskan mengurus uang, selanjutnya berdasarkan hasil pemeriksaan kas (Opname Cash), serta bukti yang berada dalam pengurusan itu, kami menemukan kenyataan sebagai berikut :', 1);
+    at(384, 56.7, 'Jumlah uang yang kami hitung dihadapan pejabat tersebut adalah :');
+    [['a) Uang Kertas', k.kertas], ['b) Uang Logam', k.logam], ['c) SP2D dan alat pembayaran lainnya yang belum dicairkan', 0], ['d) Saldo Bank', k.bank], ['e) Surat/Panjar/barang/benda berharga yang diizinkan', k.panjar]]
+      .forEach(([t, v], i) => { const y = [400, 414, 428, 441, 455][i]; at(y, 56.7, t.slice(0, 2)); at(y, 70.9, t.slice(3)); amt(y, v); });
+    at(469, 70.9, 'Jumlah', '', 'bd'); amt(469, k.fisik + k.bank + k.panjar, 1);
+    at(496, 56.7, 'Saldo uang menurut Buku Umum Bendahara Pengeluaran/Bendahara Pengeluaran Pembantu,');
+    [['Saldo Kas', k.kas, 512], ['Uang Panjar', k.panjar, 526], ['Perbedaan positif/negatif antara saldo kas dan saldo buku', k.diff, 540]].forEach(([t, v, y]) => { at(y, 56.7, t); amt(y, v); });
+    at(567, 56.7, `Penjelasan perbedaan positif/negatif, ${k.diff === 0 ? 'NIHIL' : 'Karena Kesulitan Uang Recehan'}.`);
+    ctr(608, 411.1, `Bengkalis, ${esc(tglPanjang(ctx.tgl))}`);
+    ctr(622, 177.3, 'Yang diperiksa,'); ctr(622, 411.2, 'Yang Memeriksa,');
+    ctr(635, 177.1, esc(pj.bpJab)); ctr(635, 411.1, esc(pj.paJab));
+    ctr(717, 177.3, esc(pj.bp), 'bd'); ctr(717, 411.1, esc(pj.pa), 'bd');
+    ctr(731, 177.2, `NIP. ${esc(pj.bpNip)}`); ctr(731, 411.2, `NIP. ${esc(pj.paNip)}`);
+    return `<div class="bx bx-rgd"><div class="bx-kop"><img src="/logo-bengkalis.png" alt=""></div><div class="rg-box" style="height:760pt">${out.join('')}</div></div>`;
   }
 
   // ------------------------------------------------------------------ 12 — Laporan Realisasi Anggaran Bendahara (SPJ Fungsional + Pra Realisasi)

@@ -720,3 +720,5 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-ttd.ttd11 { height: auto; margin-top: 0; font-size: 8pt; line-height: 10pt; }
 .bx-ttd.ttd11 .kiri { left: 48.9pt; width: 200pt; } .bx-ttd.ttd11 .kanan { left: 287pt; width: 220pt; }
 .bx-ttd.ttd11 .sp { height: 48.5pt; } .bx-ttd.ttd11 .nm { line-height: 10pt; }
+.rg.r10 { font-size: 10pt; line-height: 13.7pt; height: 14pt; }
+.rg.t14 { font-size: 14pt; line-height: 17pt; } .rg.t16 { font-size: 16pt; line-height: 19pt; } .rg.t18 { font-size: 18pt; line-height: 21pt; }
