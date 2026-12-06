@@ -832,3 +832,4 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-l16, .bx-l19 { padding: 0; }
 .ttd16 .kiri { left: 51pt; } .ttd16 .kanan { left: 296.4pt; }
 .bx-t19 tbody tr.r1 td { padding-top: 2.4pt; } .bx-t19 tbody tr.sm td:nth-child(2) { text-align: center; }
+.bx-l20 { width: 758.5pt !important; }

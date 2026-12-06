@@ -673,11 +673,13 @@
     const body = rows.map((r, i) => {
       const sisa = r.a[0] - r.a[1] - r.a[2] - r.a[3]; const v = [...r.a, sisa]; v.forEach((x, k) => (T[k] += x));
       const bag = r.s.bidang !== prev ? r.s.bidang : ''; prev = r.s.bidang;
-      return `<tr><td class="c">${i + 1}.</td><td>${esc(bag)}</td><td class="kd">${esc(r.s.kode)}</td><td>${esc(r.s.nama)}</td>${v.map((x) => `<td class="n">${rp2(x)}</td>`).join('')}</tr>`;
+      return `<tr><td class="c">${i + 1}.</td><td class="c">${esc(bag)}</td><td class="c">${esc(r.s.kode)}</td><td>${esc(r.s.nama)}</td>${v.map((x) => `<td class="n">${rp2(x)}</td>`).join('')}</tr>`;
     }).join('');
-    return wideDoc(doc, ctx, 'REKAPITULASI PENERIMAAN DAN PENGELUARAN NPD', t, `<table class="bx-tb bx-w bx-l" style="margin-top:8pt">${colg([22, 90, 78, 230, 72, 72, 72, 72, 72])}
-      <thead><tr class="hd"><th>No.</th><th>Bagian</th><th>Bidang</th><th>Uraian</th><th>Panjar</th><th>Di SPJ Kan</th><th>Pengembalian Panjar</th><th>Setoran Kas Daerah</th><th>Sisa</th></tr>${nmr([1, 2, '', 3, 4, 5, 7, 8, 12])}</thead>
-      <tbody>${body}<tr class="sm bd"><td colspan="4" style="text-align:right">JUMLAH</td>${T.map((x) => `<td class="n">${rp2(x)}</td>`).join('')}</tr></tbody></table>`);
+    const { py, pm } = blnSub(doc);
+    return `<div class="bx bx-wide bx-l12 bx-l20">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 11, 'REKAPITULASI PENERIMAAN DAN PENGELUARAN NPD'], [79, 11, t]])}
+      <table class="bx-tb bx-w bx-ls bx-t7" style="margin-top:78.4pt">${colg([17.7, 60.3, 70.9, 212.6, 78, 77.9, 85.2, 77.9, 78])}
+      <thead><tr style="height:17.5pt"><th>No.</th><th>Bagian</th><th>Bidang</th><th>Uraian</th><th>Panjar</th><th>Di SPJ Kan</th><th>Pengembalian<br>Panjar</th><th>Setoran Kas<br>Daerah</th><th>Sisa</th></tr><tr class="nm" style="height:8.9pt">${[1, 2, '', 3, 4, 5, 7, 8, 12].map((x) => `<th>${x === '' ? '' : `(${x})`}</th>`).join('')}</tr></thead>
+      <tbody>${body}<tr class="sm bd"><td colspan="3"></td><td>JUMLAH</td>${T.map((x) => `<td class="n">${rp2(x)}</td>`).join('')}</tr></tbody></table>${ttdLS(doc, ctx, 43.3, 'tl17')}</div>`;
   }
 
   // ------------------------------------------------------------------ 21/22 — Register Panjar dan SPJ UP/GU | TU
