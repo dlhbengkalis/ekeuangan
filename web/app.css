@@ -867,3 +867,16 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-wide .bx-ls.bx-t28 tbody td.n { text-align: right; } .bx-wide .bx-ls.bx-t28 tbody td.c { text-align: center; }
 .bx-wide .bx-ls.bx-t28 tbody tr.sm td { vertical-align: middle; padding-top: 0; }
 .bx-ttd.tl.tl28 { font-size: 7pt; line-height: 9pt; } .bx-ttd.tl.tl28 .sp { height: 42pt; }
+
+/* ---------- Realisasi Fisik dan Keuangan: ukuran teks ringkas */
+.sub-id b { display: block; font-size: 12px; }
+.sub-id span { font-size: 10px; }
+#rfk-table td { font-size: 12px; }
+#rfk-table td .input { font-size: 12px; height: 30px; }
+#rfk-table .kode, #rfk-table .pk, #rfk-table td .small, #rfk-table td .muted { font-size: 10px; }
+#rfk-table thead th.mo-f { min-width: 56px; width: 56px; }
+#rfk-table thead th.mo-k { min-width: 104px; }
+#rfk-table td:nth-child(2) { min-width: 170px; }
+#rfk-table td.in-f .input { min-width: 0; width: 56px; }
+#rfk-table td.in-k .input { min-width: 98px; }
+#rfk-table td.sd [data-f="fp"], #rfk-table td.sd [data-f="kp"] { font-size: 12px; }
