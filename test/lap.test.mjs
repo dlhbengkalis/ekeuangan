@@ -16,3 +16,10 @@ e('BKU BP ini M',lp.bku.iniBpM,1063548838+84423);e('BKU BP ini K',lp.bku.iniBpK,
 e('BKU BPP ini M (+589918 koreksi B3)',lp.bku.iniBppM,3595441506+589918);e('BKU BPP ini K',lp.bku.iniBppK,4821882461+589918);
 e('saldo akhir BKU BP',doc.bku.at(-1).saldo,1238438215-25920);
 console.log('kl contoh',doc.bku[0].kl, doc.bku[1].kl);
+
+// --- buku pembantu (02–05)
+base.openingBp={kas:[555582194,551440326],bank:[6881117179,6880678637],panjar:[200599574,202794710],pajak:[676789319.43,676789319.43]};
+const doc2={subkegiatan:[],meta:{}};
+core.applyIbku(doc2,base,L,{buku:'BP',bulan:'2026-10'});
+const led=doc2.lap.led;
+for(const k of ['kas','bank','panjar','pajak']){const x=led[k];console.log(k,'rows',x.rows.length,'ini',x.ini,'lalu',x.laluIn,x.laluOut,'bpp',x.bpp);}

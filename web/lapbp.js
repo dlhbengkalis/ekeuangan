@@ -111,8 +111,53 @@
       ${ttd(doc, ctx)}</div>`;
   }
 
+  // ------------------------------------------------------------------ 02–05 — Buku Pembantu (Kas Tunai, Simpanan/Bank, Panjar, Pajak)
+  const PEMBANTU = {
+    kas: { judul: 'BUKU PEMBANTU KAS TUNAI', reff: 'Kode Rekening' },
+    bank: { judul: 'BUKU PEMBANTU SIMPANAN/BANK', reff: 'Reff' },
+    panjar: { judul: 'BUKU PEMBANTU PANJAR', reff: 'Kode Rekening' },
+    pajak: { judul: 'BUKU PEMBANTU PAJAK', reff: 'Kode Rekening' },
+  };
+  function pembantu(kind) {
+    return function (doc, ctx) {
+      const lap = doc.lap || {};
+      const L = (lap.led || {})[kind] || { rows: [], ini: { in: 0, out: 0 }, laluIn: 0, laluOut: 0 };
+      const cfg = PEMBANTU[kind];
+      const bpView = isBpBook(ctx.buku);
+      const [py, pm] = String(lap.periode || '').split('-').map(Number);
+      const prev = pm === 1 ? `Desember ${py - 1}` : `${BLN[(pm || 1) - 2]} ${py}`;
+      const sign = kind === 'panjar' ? 1 : 1; // panjar: saldo = penerimaan − pengeluaran (negatif = panjar belum dipertanggungjawabkan)
+      let saldo = (L.laluIn - L.laluOut) * sign;
+      const body = L.rows.map((r) => {
+        saldo += (r.in - r.out) * sign;
+        const kd = esc((r.kl || []).join('\n')).replace(/\n/g, '<br>');
+        return `<tr><td class="c">${esc(r.noBku)}</td><td class="c">${tglBaris(r.tanggal)}</td><td>${esc(r.uraian)}</td><td class="c kd">${kind === 'bank' ? '' : kd}</td><td class="n">${dash(r.in)}</td><td class="n">${dash(r.out)}</td><td class="n">${money(saldo)}</td></tr>`;
+      }).join('');
+      const sm = (lbl, m, k, bold) => `<tr class="sm${bold ? ' bd' : ''}"><td colspan="4">${lbl}</td><td class="n">${money(m)}</td><td class="n">${money(k)}</td><td class="n">${money(m - k)}</td></tr>`;
+      const sdIn = L.laluIn + L.ini.in, sdOut = L.laluOut + L.ini.out;
+      const showBpp = bpView && L.bpp;
+      const bppIn = showBpp ? L.bpp.in : 0, bppOut = showBpp ? L.bpp.out : 0;
+      const sisa = sdIn + bppIn - sdOut - bppOut;
+      const lblLalu = kind === 'pajak' ? 'SALDO PAJAK' : 'SALDO BULAN';
+      return `<div class="bx">${kop(doc, ctx, cfg.judul, pejabat(doc, ctx.buku).bpp ? 'BENDAHARA PENGELUARAN PEMBANTU' : 'BENDAHARA PENGELUARAN')}
+      <table class="bx-tb"><colgroup><col style="width:54pt"><col style="width:64pt"><col style="width:144pt"><col style="width:64pt"><col style="width:70.5pt"><col style="width:71pt"><col style="width:71pt"></colgroup>
+        <thead><tr class="hd"><th>No. BKU</th><th>Tanggal</th><th>Uraian</th><th>${cfg.reff}</th><th>Penerimaan (Rp.)</th><th>Pengeluaran (Rp.)</th><th>Saldo (Rp.)</th></tr>
+          <tr class="nm"><th>(1)</th><th>(2)</th><th>(3)</th><th>(4)</th><th>(5)</th><th>(6)</th><th>(7)</th></tr><tr class="kosong"><th colspan="7"></th></tr></thead>
+        <tbody><tr class="sl"><td></td><td></td><td class="bd">${lblLalu} ${esc(prev.toUpperCase())}</td><td></td><td class="n bd">${rp2(L.laluIn)}</td><td class="n bd">${rp2(L.laluOut)}</td><td class="n bd">${money((L.laluIn - L.laluOut) * sign)}</td></tr>
+          ${body}
+          ${sm('Jumlah Bulan Ini', L.ini.in, L.ini.out)}${sm('Jumlah Bulan Lalu', L.laluIn, L.laluOut)}${sm('Jumlah s/d Bulan Ini', sdIn, sdOut, 1)}
+          ${showBpp ? `${sm('Jumlah Bulan Ini Saldo BPP', bppIn, bppOut)}${sm('Jumlah s/d Bulan Ini BP + BPP', sdIn + bppIn, sdOut + bppOut, 1)}` : ''}
+          <tr class="sm bd"><td colspan="6">${kind === 'pajak' ? 'Saldo Pajak' : kind === 'panjar' ? 'Sisa Panjar' : kind === 'bank' ? 'Sisa Saldo Bank' : 'Sisa Kas'}</td><td class="n">${money(sisa)}</td></tr></tbody></table>
+      ${ttd(doc, ctx)}</div>`;
+    };
+  }
+
   const LIST = [
     { id: 'bp-01', no: '01', judul: 'BKU — Buku Kas Umum', desc: 'Buku Kas Umum bulan terpilih: saldo bulan lalu, transaksi, jumlah BP/BPP, dan rincian sisa kas', render: bku },
+    { id: 'bp-02', no: '02', judul: 'Buku Pembantu Kas Tunai', desc: 'Mutasi kas tunai bulan terpilih (BP; BPP ikut akun bidang)', render: pembantu('kas') },
+    { id: 'bp-03', no: '03', judul: 'Buku Pembantu Simpanan/Bank', desc: 'Mutasi rekening bank bulan terpilih termasuk jasa giro', render: pembantu('bank') },
+    { id: 'bp-04', no: '04', judul: 'Buku Pembantu Panjar', desc: 'Panjar diberikan, SPJ/pengembalian, dan sisa panjar', render: pembantu('panjar') },
+    { id: 'bp-05', no: '05', judul: 'Buku Pembantu Pajak', desc: 'Pemotongan dan penyetoran pajak (gabungan BP + BPP)', render: pembantu('pajak') },
   ];
   window.LapBP = { LIST, isBpBook, tglTutupDefault, terbilang, norm, BP_NAME };
 })();

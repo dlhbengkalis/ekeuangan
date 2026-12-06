@@ -449,6 +449,64 @@ export function bookLedgers(lines: IbkuLine[], opening: BookOpening | null | und
   return out;
 }
 
+
+/** Mutasi satu baris untuk buku pembantu: Kas Tunai, Bank, Panjar (penerimaan = SPJ/pengembalian/setor, pengeluaran = panjar diberikan) dan Pajak. */
+export function ledgerLine(l: IbkuLine) {
+  const d = bookDelta([l]);
+  const j = num(l.jumlah);
+  const jg = l.kategori === 'JASA GIRO';
+  const pk = PAJAK_KAT.has(l.kategori);
+  return {
+    kas: { in: d.kas.in, out: d.kas.out + d.kas.setor },
+    bank: { in: d.bank.in + (jg && l.mk === 'M' ? j : 0), out: d.bank.out + (jg && l.mk === 'K' ? j : 0) },
+    panjar: { in: d.pgu.spj + d.ptu.spj + d.pgu.setor + d.ptu.setor, out: d.pgu.given + d.ptu.given },
+    pajak: { in: pk && l.mk === 'M' ? j : 0, out: pk && l.mk === 'K' ? j : 0 },
+  };
+}
+const LED_KINDS = ['kas', 'bank', 'panjar', 'pajak'] as const;
+/** Buku pembantu (Kas, Bank, Panjar, Pajak) buku terpilih: baris bulan ini, jumlah bulan lalu kumulatif, dan ringkasan BPP. */
+export function ledgerBooks(lines: IbkuLine[], base: Any, periode: string, buku: string, BKS: Record<string, Any>) {
+  const bpView = buku === 'BP' || buku === 'ALL';
+  const cash = lines.filter((l) => num(l.jumlah) > 0);
+  const sorter = (a: IbkuLine, b: IbkuLine) => a.tanggal.localeCompare(b.tanggal) || a.noBku.localeCompare(b.noBku, 'en', { numeric: true });
+  const scope = (l: IbkuLine, kind: string) => (kind === 'pajak' && bpView ? true : inBook(l, buku));
+  const op = base.openingBp || {};
+  const asOf = base.openingBooks?.asOf || periode;
+  const out: Any = {};
+  for (const kind of LED_KINDS) {
+    const rows = cash.filter((l) => ym(l) === periode && scope(l, kind)).sort(sorter).map((l) => ({ l, v: ledgerLine(l)[kind] })).filter((x) => x.v.in || x.v.out)
+      .map(({ l, v }) => ({ noBku: l.noBku, tanggal: dmy(l.tanggal), uraian: l.uraian, kl: [l.kodeDpa, l.kodeBelanja].filter(Boolean), in: v.in, out: v.out }));
+    const ini = { in: sumBy(rows, (r) => r.in), out: sumBy(rows, (r) => r.out) };
+    // kumulatif sebelum bulan ini (BP: nilai awal dari Excel + mutasi bulan-bulan sesudahnya; BPP: saldo awal buku)
+    let laluIn = 0, laluOut = 0;
+    if (bpView) {
+      const o = op[kind] || [0, 0];
+      laluIn = num(o[0]); laluOut = num(o[1]);
+      const between = cash.filter((l) => scope(l, kind) && (periode >= asOf ? ym(l) >= asOf && ym(l) < periode : ym(l) >= periode && ym(l) < asOf));
+      const f = periode >= asOf ? 1 : -1;
+      for (const l of between) { const v = ledgerLine(l)[kind]; laluIn += f * v.in; laluOut += f * v.out; }
+    } else {
+      const mine = Object.keys(BKS).find((n) => n.trim().toLowerCase() === buku.trim().toLowerCase());
+      const b = mine ? BKS[mine] : null;
+      if (b) {
+        if (kind === 'kas') laluIn = b.kas.lalu; else if (kind === 'bank') laluIn = b.bank.lalu;
+        else if (kind === 'panjar') laluOut = b.pgu.lalu + b.ptu.lalu;
+      }
+    }
+    const e: Any = { rows, ini, laluIn, laluOut };
+    if (bpView && kind !== 'pajak') {
+      // BPP (jumlah semua bidang): rumus sheet "BP KAS/BP Bank/BP PANJAR" kolom BPP
+      const names = Object.keys(BKS).filter((n) => n.trim().toLowerCase() !== BP_NAME.toLowerCase());
+      const sm = (f: (b: Any) => number) => sumBy(names, (n) => f(BKS[n]));
+      if (kind === 'kas') { e.bpp = { in: sm((b) => b.kas.lalu + b.kas.in), out: sm((b) => b.kas.out + b.kas.setor) }; }
+      else if (kind === 'bank') { e.bpp = { in: sm((b) => b.bank.lalu + b.bank.in), out: sm((b) => b.bank.out) }; }
+      else { e.bpp = { in: -sm((b) => b.pgu.lalu + b.ptu.lalu + b.pgu.given + b.ptu.given), out: -sm((b) => b.pgu.spj + b.ptu.spj + b.pgu.setor + b.ptu.setor) }; }
+    }
+    out[kind] = e;
+  }
+  return out;
+}
+
 /** Terapkan baris IBKU ke dokumen (hasil structuredClone dokumen dasar). Mengembalikan ringkasan peringatan. */
 export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts = {}) {
   const periode = ibkuPeriode(lines, opts.bulan);
@@ -604,7 +662,7 @@ export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts
       if (mine) { const b = BKS[mine]; let sd = b.kas.lalu + b.bank.lalu + b.pgu.lalu + b.ptu.lalu; doc.bkuSaldoAwal = sd; for (const r of doc.bku) { sd += r.penerimaan - r.pengeluaran; r.saldo = sd; } }
     }
     doc.lap = {
-      periode, buku, books: BKS, pejabat: base.pejabat || [],
+      periode, buku, books: BKS, pejabat: base.pejabat || [], led: ledgerBooks(lines, base, periode, buku, BKS),
       bku: {
         laluM: res.Penerimaan.lalu, laluK: res.Pengeluaran.lalu,
         iniBpM: sumBy(doc.bku, (r: Any) => r.penerimaan), iniBpK: sumBy(doc.bku, (r: Any) => r.pengeluaran),
