@@ -1214,7 +1214,7 @@
     if (!S.setM) {
       const pej = r.pejabat.map((x) => ({ bagian: x.bagian, paNama: x.paNama || '', paNip: x.paNip || '', paJab: x.paJab || 'Kuasa Pengguna Anggaran', bpNama: x.bpNama || '', bpNip: x.bpNip || '', bpJab: x.bpJab || 'Bendahara Pengeluaran Pembantu' }));
       for (const b of r.bidang) if (!pej.some((x) => normS(x.bagian) === normS(b))) pej.push({ bagian: b, paNama: '', paNip: '', paJab: 'Kuasa Pengguna Anggaran', bpNama: '', bpNip: '', bpJab: 'Bendahara Pengeluaran Pembantu' });
-      S.setM = { pa: { nama: '', nip: '', pangkat: '', jabatan: 'Kepala Dinas Lingkungan Hidup', jabatan1: '', jabatan2: '', ...r.pa }, pejabat: pej, pptk: r.pptk.map((x) => ({ ...x })) };
+      S.setM = { pa: { nama: '', nip: '', pangkat: '', jabatan: 'Kepala Dinas Lingkungan Hidup', jabatan1: '', jabatan2: '', ...r.pa }, pejabat: pej, pptk: r.pptk.map((x) => ({ ...x, asal: x.asal || x.nama })) };
       S.setTab = S.setTab || 'bidang';
     }
     const M = S.setM, tab = S.setTab;
@@ -1240,9 +1240,9 @@
       body = `<div class="table-wrap"><table class="data"><thead><tr><th>Bagian / bidang</th><th>Jabatan</th><th>Nama</th><th>NIP</th></tr></thead><tbody>
         ${M.pejabat.map((x, i) => `<tr><td class="small">${esc(x.bagian)}</td><td class="small">${isBp(x) ? 'Bendahara Pengeluaran (BP)' : 'Bendahara Pengeluaran Pembantu (BPP)'}</td><td>${inp(`pejabat.${i}.bpNama`, x.bpNama)}</td><td>${inp(`pejabat.${i}.bpNip`, x.bpNip)}</td></tr>`).join('')}</tbody></table></div>`;
     } else {
-      body = `<div class="muted small" style="margin-bottom:10px">Tarik ikon ⋮⋮ untuk mengubah urutan, atau hapus baris yang tidak dipakai. Nama PPTK dari DPA dipakai sebagai kunci sehingga tidak diubah di sini; lengkapi NIP dan bidangnya, atau tambahkan PPTK baru.</div>
+      body = `<div class="muted small" style="margin-bottom:10px">Tarik ikon ⋮⋮ untuk mengubah urutan, atau hapus baris yang tidak dipakai. Nama bisa diubah; perubahan ikut diterapkan ke sub kegiatan pada DPA, RFK, dan laporan. Lengkapi NIP dan bidangnya, atau tambahkan PPTK baru.</div>
         <div class="table-wrap"><table class="data" id="pptk-tb"><thead><tr><th style="width:34px"></th><th style="width:48px">No</th><th>Nama PPTK</th><th>NIP</th><th>Bidang</th><th style="width:60px"></th></tr></thead><tbody>
-        ${M.pptk.map((x, i) => `<tr data-i="${i}"><td class="drag" title="Tarik untuk memindahkan baris">⋮⋮</td><td>${i + 1}</td><td>${x.baru ? inp(`pptk.${i}.nama`, x.nama) : `<b>${esc(x.nama)}</b>`}</td><td>${inp(`pptk.${i}.nip`, x.nip)}</td><td><select class="input" data-p="pptk.${i}.bidang"><option value="">—</option>${bidangOpts(x.bidang)}</select></td>
+        ${M.pptk.map((x, i) => `<tr data-i="${i}"><td class="drag" title="Tarik untuk memindahkan baris">⋮⋮</td><td>${i + 1}</td><td>${inp(`pptk.${i}.nama`, x.nama, 'Nama PPTK', 'fw600')}</td><td>${inp(`pptk.${i}.nip`, x.nip)}</td><td><select class="input" data-p="pptk.${i}.bidang"><option value="">—</option>${bidangOpts(x.bidang)}</select></td>
           <td><button class="icon-btn" title="Hapus" data-act="set-del" data-kind="pptk" data-i="${i}">${ic('trash')}</button></td></tr>`).join('')}</tbody></table></div>
         <div style="margin-top:12px"><button class="btn" data-act="set-add" data-kind="pptk">${ic('plus')} Tambah PPTK</button></div>`;
     }
@@ -1381,11 +1381,12 @@
   const paOf = (s) => {
     const r = S.app?.refs; if (!r) return s.pa;
     const n = (v) => String(v || '').trim().toLowerCase();
-    const pk = r.pptk.find((p) => n(p.nama) === n(s.pptk));
+    const pk = r.pptk.find((p) => n(p.nama) === n(s.pptk) || (p.asal && n(p.asal) === n(s.pptk)));
     const pj = pk && r.pejabat.find((x) => n(x.bagian) === n(pk.bidang));
     if (pj?.paNama) return { label: /kuasa/i.test(pj.paJab) ? 'KPA' : 'PA', nama: pj.paNama };
     return s.pa;
   };
+  const pptkNama = (nm) => { const p = (S.app?.refs?.pptk || []).find((x) => x.asal && String(x.asal).trim().toLowerCase() === String(nm || '').trim().toLowerCase()); return p ? p.nama : (nm || ''); };
   const xlLabel = (lbl, text) => lbl ? `<div class="lk"><span>${esc(lbl)}</span><span>:</span><span>${esc(text)}</span></div>` : `<div class="lr">${esc(text)}</div>`;
   // baris angka lengkap (kolom 1–14)
   const xlRow = (n, label, o = {}) => `<tr class="xl-${o.lv || 'R'}"><td class="c">${o.no ?? ''}</td><td>${label}</td><td class="num">${fmtNum(n.pagu)}</td>
@@ -1412,7 +1413,7 @@
             for (const pk of r.pekerjaan || []) rows.push(xlInfo(`<div class="lr pk">${pk.selesai ? '✅' : '◻️'}&nbsp; ${esc(pk.nama)}</div>`, withX, { vol: pk.vol, sat: pk.sat, x: (pk.x || []).map(esc).join('<br>') }));
           }
           { const pa = paOf(s); if (pa?.nama) rows.push(xlInfo(xlLabel(pa.label || 'PA', pa.nama), withX)); }
-          rows.push(xlInfo(xlLabel('PPTK', s.pptk || ''), withX));
+          rows.push(xlInfo(xlLabel('PPTK', pptkNama(s.pptk)), withX));
           rows.push(`<tr class="xl-gap"><td colspan="${withX ? 16 : 15}"></td></tr>`);
         }
       }

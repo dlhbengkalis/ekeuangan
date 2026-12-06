@@ -938,8 +938,8 @@ function withCfg(base: Any, cfg: Any | null): Any {
 function refsOf(doc: Any, cfg?: Any | null) {
   // setelah pengaturan disimpan, daftar PPTK (urutan, hapus, tambah) mengikuti pengaturan
   const pptk = cfg?.pptk?.length
-    ? cfg.pptk.map((x: Any) => ({ nama: x.nama, nip: x.nip || '', bidang: x.bidang || '' }))
-    : (doc.pptk || []).map((p: Any) => ({ nama: p.nama, nip: p.nip || '', bidang: p.bidang || '' }));
+    ? cfg.pptk.map((x: Any) => ({ nama: x.nama, asal: x.asal || '', nip: x.nip || '', bidang: x.bidang || '' }))
+    : (doc.pptk || []).map((p: Any) => ({ nama: p.nama, asal: p.nama, nip: p.nip || '', bidang: p.bidang || '' }));
   const bidang = [...new Set([...(doc.pejabat || []).map((x: Any) => x.bagian), ...(doc.subkegiatan || []).map((x: Any) => x.bidang)].filter(Boolean))];
   return { pa: doc.meta?.pa || {}, pejabat: doc.pejabat || [], pptk, bidang };
 }
@@ -952,7 +952,14 @@ async function buildDoc(q?: URLSearchParams) {
     manual.ibku = { lines: ib.lines, opts: { bulan: q?.get('bulan') || allBulan(ib).pop() || null, buku: q?.get('buku') || 'BP', opening: ib.opening, extraBulan: ib.extra } };
   }
   const cfg = await loadCfg();
-  const out = compose(withCfg(base, cfg), manual);
+  const base2: Any = withCfg(base, cfg);
+  // PPTK yang namanya diganti di Pengaturan Data: ganti nama pada sub kegiatan DPA (dasar dan manual)
+  const ren = new Map<string, string>((cfg?.pptk || []).filter((x: Any) => x.asal && nrm(x.asal) !== nrm(x.nama)).map((x: Any) => [nrm(x.asal), x.nama]));
+  if (ren.size) {
+    base2.subkegiatan = (base2.subkegiatan || []).map((x: Any) => ren.has(nrm(x.pptk)) ? { ...x, pptk: ren.get(nrm(x.pptk)) } : x);
+    for (const x of manual.subs as Any[]) if (ren.has(nrm(x.pptk))) x.pptk = ren.get(nrm(x.pptk));
+  }
+  const out = compose(base2, manual);
   out.refs = refsOf(out, cfg);
   const extra = await sql`select tahun, jenis from ekeuangan.dpa_tahun order by tahun`.catch(() => [] as Any[]);
   out.tahunList = [{ tahun: baseTa, jenis: String((await loadBase()).meta?.jenisDokumen || ''), dasar: true }, ...extra.map((r: Any) => ({ tahun: Number(r.tahun), jenis: r.jenis, dasar: false }))]
@@ -1033,7 +1040,7 @@ async function handle(req: Request): Promise<Response> {
     requireRole(me, ['admin']);
     const b = await body();
     const pejabat = (Array.isArray(b.pejabat) ? b.pejabat : []).map(cleanPj).filter((x: Any) => x.bagian);
-    const pptk = (Array.isArray(b.pptk) ? b.pptk : []).map((x: Any) => ({ nama: str(x?.nama, 200), nip: str(x?.nip, 40), bidang: str(x?.bidang, 200) })).filter((x: Any) => x.nama);
+    const pptk = (Array.isArray(b.pptk) ? b.pptk : []).map((x: Any) => ({ nama: str(x?.nama, 200), asal: str(x?.asal, 200), nip: str(x?.nip, 40), bidang: str(x?.bidang, 200) })).filter((x: Any) => x.nama);
     const pa = { nama: str(b.pa?.nama, 200), nip: str(b.pa?.nip, 40), pangkat: str(b.pa?.pangkat, 100), jabatan: str(b.pa?.jabatan, 200), jabatan1: str(b.pa?.jabatan1, 200), jabatan2: str(b.pa?.jabatan2, 200) };
     if (!pa.nama) throw new HttpError(400, 'Nama Pengguna Anggaran wajib diisi.');
     const value = { pa, pejabat, pptk };
