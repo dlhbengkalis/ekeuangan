@@ -1602,6 +1602,7 @@
       const H = pageH - padT - padB, pr = paper.getBoundingClientRect();
       let t = null, n = 0;
       paper.querySelectorAll('table').forEach((x) => { const c = x.tBodies[0]?.rows.length || 0; if (c > n) { n = c; t = x; } });
+      const padR = parseFloat(cs.paddingRight), place = (f) => { f.style.right = padR + 'px'; f.style.bottom = 'auto'; f.style.top = (pageH - padB + 2 * PT) + 'px'; };
       const sheetOf = (pg, total, keep) => {
         const c = paper.cloneNode(true); c.classList.add('pv-sheet'); c.style.height = pageH + 'px'; c.style.minHeight = '0'; c.style.margin = '14px auto';
         if (t) {
@@ -1613,11 +1614,11 @@
           }
           if (pg > 0) ct.style.marginTop = '0';
         }
-        const f = document.createElement('div'); f.className = 'pv-no'; f.textContent = 'Halaman ' + (pg + 1); c.append(f);
+        const f = document.createElement('div'); f.className = 'pv-no'; f.textContent = (pg + 1) + '/' + total; place(f); c.append(f);
         return c;
       };
       const host = document.createElement('div'); host.className = 'pv-pages';
-      if (!t || paper.scrollHeight <= pageH + 2) { const c = paper.cloneNode(true); c.classList.add('pv-sheet'); c.style.height = pageH + 'px'; c.style.minHeight = '0'; c.style.margin = '14px auto'; const f = document.createElement('div'); f.className = 'pv-no'; f.textContent = 'Halaman 1'; c.append(f); host.append(c); }
+      if (!t || paper.scrollHeight <= pageH + 2) { const c = paper.cloneNode(true); c.classList.add('pv-sheet'); c.style.height = pageH + 'px'; c.style.minHeight = '0'; c.style.margin = '14px auto'; const f = document.createElement('div'); f.className = 'pv-no'; f.textContent = '1/1'; place(f); c.append(f); host.append(c); }
       else {
         const rows = [...t.tBodies[0].rows], tr = t.getBoundingClientRect(), headH = t.tHead ? t.tHead.getBoundingClientRect().height : 0;
         const top0 = pr.top + padT;
@@ -1683,7 +1684,7 @@
         ${rep.bp ? '' : `<input type="hidden" id="pp-paper" value="A4">
         <select class="input" id="pp-o" style="width:130px;height:36px"><option value="landscape" ${orient === 'landscape' ? 'selected' : ''}>Mendatar</option><option value="portrait" ${orient === 'portrait' ? 'selected' : ''}>Tegak</option></select>
         <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button>`}</div>
-      <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} ${orient}; margin: ${rep.margin || (rep.noKop ? '10mm 8mm' : '12mm 10mm')}; @top-left{content:none} @top-center{content:none} @top-right{content:none} @bottom-left{content:none} @bottom-center{content:none} @bottom-right{content:"Halaman " counter(page); font:8pt Arial,sans-serif; color:#000} }</style>
+      <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} ${orient}; margin: ${rep.margin || (rep.noKop ? '10mm 8mm' : '12mm 10mm')}; @top-left{content:none} @top-center{content:none} @top-right{content:none} @bottom-left{content:none} @bottom-center{content:none} @bottom-right{content:counter(page) "/" counter(pages); font:6pt Arial,sans-serif; color:#000; vertical-align:top; padding-top:2pt} }</style>
       <div class="paper ${orient} ${paper}${rep.noKop ? ' xl-paper' : ''}${rep.cls ? ' ' + rep.cls : ''}">${rep.noKop ? '' : KOP()}${title}${rep.body(d, ctx)}${rep.ttd ? rep.ttd(ctx) : ''}</div></div>`;
     if (rep.id === 'bp-07') {
       // satu baris: tombol cetak paling kanan setelah filter Jenis

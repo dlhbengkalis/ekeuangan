@@ -769,6 +769,6 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 /* Pratinjau per halaman A4 */
 .pv-pages { display: block; }
 .pv-sheet { position: relative; overflow: hidden; }
-.pv-sheet .pv-no { position: absolute; right: 28pt; bottom: 8pt; font: 8pt Arial, sans-serif; color: #000; }
+.pv-sheet .pv-no { position: absolute; font: 6pt Arial, sans-serif; line-height: 7pt; color: #000; }
 @media screen { .paper.pv-src { display: none !important; } .pv-sheet { min-height: 0 !important; } }
 @media print { .pv-pages { display: none !important; } }
