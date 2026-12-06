@@ -963,3 +963,5 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .bx-wide .bx-ls.bx-t21 tbody tr.bd td.n, .bx-wide .bx-ls.bx-t21 tbody tr.sm td.n { font-size: 3.6pt; letter-spacing: -.04pt; }
 .bx-wide .bx-ls.bx-t21 tbody td.n { overflow: hidden; }
 .bx-wide .bx-ls.bx-t21 thead tr:first-child th:first-child { white-space: nowrap; padding: 0; }
+.bx-ttd.tl.tl32 { height: 100pt; break-inside: avoid; }
+.bx-l32 + .bx-l32 { break-before: page; }
