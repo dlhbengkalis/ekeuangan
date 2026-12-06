@@ -371,16 +371,22 @@
   const findSub = (k) => S.app.subkegiatan.find((x) => x.kode === k);
   const findRek = (k, r) => findSub(k)?.belanja.find((x) => x.kode === r);
   const dpaDone = async (msg) => { toast(msg); await loadApp(true); render(); };
+  // Pilihan Bidang & PPTK dari Pengaturan Data (nilai saat ini tetap tampil bila belum ada di daftar)
+  const dpaSel = (name, list, cur, ph) => {
+    const opts = [...new Set((list || []).map((x) => String(x || '').trim()).filter(Boolean))];
+    if (cur && !opts.includes(cur)) opts.unshift(cur);
+    return `<select class="input" name="${name}" required><option value="" ${cur ? '' : 'selected'} disabled>${ph}</option>${opts.map((o) => `<option value="${esc(o)}" ${o === cur ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  };
+  const dpaBidOpts = (d) => (d.refs?.pejabat || []).map((x) => x.bagian);
+  const dpaPptkOpts = (d) => (d.refs?.pptk || []).map((x) => x.nama);
   function dpaEditSub(k) {
     const sub = findSub(k), d = S.app;
     modal(`Ubah Sub Kegiatan — ${k}`, `
       <div class="field"><label>Program</label><select class="input" name="programKode">${d.programs.map((p) => `<option value="${esc(p.kode)}" ${p.kode === sub.programKode ? 'selected' : ''}>${esc(p.kode)} — ${esc(p.nama)}</option>`).join('')}</select></div>
       <div class="field"><label>Kode sub kegiatan</label><input class="input" value="${esc(k)}" disabled></div>
       <div class="field"><label>Nama sub kegiatan</label><input class="input" name="nama" value="${esc(sub.nama)}" required></div>
-      <div class="form-grid"><div class="field"><label>Bidang</label><input class="input" name="bidang" list="dl-bidang" value="${esc(sub.bidang || '')}" required></div>
-      <div class="field"><label>PPTK</label><input class="input" name="pptk" list="dl-pptk" value="${esc(sub.pptk || '')}" required></div></div>
-      <datalist id="dl-bidang">${d.bidang.map((b) => `<option value="${esc(b.nama)}">`).join('')}</datalist>
-      <datalist id="dl-pptk">${d.pptk.map((p) => `<option value="${esc(p.nama)}">`).join('')}</datalist>`,
+      <div class="form-grid"><div class="field"><label>Bidang</label>${dpaSel('bidang', dpaBidOpts(d), sub.bidang || '', 'Pilih bidang')}</div>
+      <div class="field"><label>PPTK</label>${dpaSel('pptk', dpaPptkOpts(d), sub.pptk || '', 'Pilih PPTK')}</div></div>`,
       async (fd) => { await api(dpaUrl(k), { method: 'PUT', body: { nama: fd.get('nama'), bidang: fd.get('bidang'), pptk: fd.get('pptk'), programKode: fd.get('programKode') } }); await dpaDone('Sub kegiatan diubah.'); });
   }
   function dpaEditRek(k, r) {
@@ -438,10 +444,8 @@
       <div class="field"><label>Program</label><select class="input" name="programKode">${d.programs.map((p) => `<option value="${esc(p.kode)}" ${p.kode === progKode ? 'selected' : ''}>${esc(p.kode)} — ${esc(p.nama)}</option>`).join('')}</select></div>
       <div class="field"><label>Kode sub kegiatan</label><input class="input" name="kode" placeholder="2.11.03.2.01.0005" required></div>
       <div class="field"><label>Nama sub kegiatan</label><input class="input" name="nama" required></div>
-      <div class="form-grid"><div class="field"><label>Bidang</label><input class="input" name="bidang" list="dl-bidang" required></div>
-      <div class="field"><label>PPTK</label><input class="input" name="pptk" list="dl-pptk" required></div></div>
-      <datalist id="dl-bidang">${d.bidang.map((b) => `<option value="${esc(b.nama)}">`).join('')}</datalist>
-      <datalist id="dl-pptk">${d.pptk.map((p) => `<option value="${esc(p.nama)}">`).join('')}</datalist>
+      <div class="form-grid"><div class="field"><label>Bidang</label>${dpaSel('bidang', dpaBidOpts(d), '', 'Pilih bidang')}</div>
+      <div class="field"><label>PPTK</label>${dpaSel('pptk', dpaPptkOpts(d), '', 'Pilih PPTK')}</div></div>
       <div class="muted small">Rekening belanja pertama:</div>${rekFields('r_')}`, async (fd) => {
       await api('/api/penganggaran/dpa', { method: 'POST', body: {
         kode: fd.get('kode'), nama: fd.get('nama'), programKode: fd.get('programKode'), bidang: fd.get('bidang'), pptk: fd.get('pptk'),
