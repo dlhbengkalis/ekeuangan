@@ -1110,17 +1110,17 @@
       const q = calc(x);
       const pk = (x.pekerjaan || []).map((p) => `<div class="pk">${p.selesai ? '✅' : '◻️'} ${esc(p.nama)}</div>`).join('');
       return `<tr data-key="${esc(x.key)}"><td class="muted">${i + 1}</td>
-        <td><div class="kode">${esc(x.kode)}${x.bm ? ' <span class="tag">Modal</span>' : ''}${x.baru ? ' <span class="tag" title="Rekening baru dari DPA">Baru DPA</span>' : ''}</div>${esc(x.nama)}${pk}</td>
+        <td><div class="rk-nama">${esc(x.nama)}</div><div class="kode">${esc(x.kode)}${x.bm ? ' <span class="tag">Modal</span>' : ''}${x.baru ? ' <span class="tag" title="Rekening baru dari DPA">Baru DPA</span>' : ''}</div>${pk}</td>
         <td class="num">${rp(x.pagu)}</td><td class="num nowrap">${fmtVol(x.vol)} <span class="muted">${esc(x.sat)}</span></td>
-        <td class="num">${q.fb ? `${fmtVol(q.fb)} <span class="muted">${esc(x.sat)}</span>` : '<span class="muted">-</span>'}</td><td class="num">${q.kb ? rp(q.kb) : '<span class="muted">-</span>'}</td>
-        <td class="num sd"><b class="${q.fp > 100.0000001 ? 'warn' : ''}">${pc(q.fp)}%</b>${bar(q.fp)}<div class="small muted">${fmtVol(q.f)} ${esc(x.sat)}</div></td>
-        <td class="num sd"><b class="${q.kp > 100.0000001 ? 'warn' : ''}">${pc(q.kp)}%</b>${bar(q.kp)}<div class="small muted">Rp ${rp(q.k)}</div></td>
+        <td class="num sd"><b class="${q.fp > 100.0000001 ? 'warn' : ''}">${pc(q.fp)}%</b>${bar(q.fp)}</td>
+        <td class="num sd nowrap">${q.f ? `${fmtVol(q.f)} <span class="muted">${esc(x.sat)}</span>` : '<span class="muted">-</span>'}</td>
+        <td class="num sd"><b class="${q.kp > 100.0000001 ? 'warn' : ''}">${pc(q.kp)}%</b>${bar(q.kp)}</td>
+        <td class="num sd">${q.k ? rp(q.k) : '<span class="muted">-</span>'}</td>
         <td class="num ${q.sisa < -0.5 ? 'warn' : ''}">${rp(q.sisa)}</td>
         <td class="act-col"><div class="kode-act"><button class="icon-btn" title="${ro ? 'Lihat' : 'Ubah'} realisasi fisik dan keuangan" data-act="rfk-edit">${ic('edit')}</button></div></td></tr>`;
     }).join('');
-    const tk = sum(reks, (x) => calc(x).k), tkb = sum(reks, (x) => calc(x).kb);
+    const tk = sum(reks, (x) => calc(x).k);
     const fw = pagu ? sum(reks, (x) => calc(x).fp * x.pagu) / pagu : 0;
-    const terisi = reks.filter((x) => { const g = r.idx.get(x.key); return g && (g.f.some(Boolean) || g.k.some(Boolean)); }).length;
     $('#app').innerHTML = shell('rfk', 'Realisasi Fisik dan Keuangan', '', `
       <div class="toolbar rfk-tools">
         <button class="icon-btn" data-act="rfk-prev" title="Sub kegiatan sebelumnya" ${si <= 0 ? 'disabled' : ''}>${ic('back')}</button>
@@ -1129,21 +1129,14 @@
         <label class="small muted" for="rfk-bln">Posisi s.d. bulan</label>
         <select class="input" id="rfk-bln" style="width:140px">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === bln ? 'selected' : ''}>${n}</option>`).join('')}</select>
       </div>
-      <div class="sub-id">
-        <div><span>Program</span><b>${esc(c.P?.nama || '')}</b></div>
-        <div><span>Kegiatan</span><b>${esc(c.K?.nama || '')}</b></div>
-        <div><span>PA / KPA · PPTK</span><b>${esc(sub.pa?.label || 'PA')}: ${esc(sub.pa?.nama || '-')}</b><b>PPTK: ${esc(sub.pptk || '-')}</b></div>
-        <div><span>Anggaran · Volume</span><b>Rp ${rp(pagu)} · ${fmtVol(sub.vol)} ${esc(sub.sat)}</b></div>
-        <div><span>Realisasi keuangan s.d. ${BULAN[bln - 1]}</span><b>Rp ${rp(tk)} · ${pc(pct(tk, pagu))}%</b><b>${terisi} dari ${reks.length} rekening sudah terisi</b></div>
-      </div>
       ${reks.length ? `<div class="table-wrap"><table class="data rfk-in" id="rfk-table">
         <thead>
           <tr><th rowspan="2" style="width:36px">No</th><th rowspan="2" style="min-width:230px">Kode Rekening / Uraian</th><th rowspan="2" class="num">Anggaran (Rp)</th><th rowspan="2" class="num">Volume</th>
-            <th colspan="2" class="grp">Bulan ${BULAN[bln - 1]}</th><th colspan="2" class="grp sd">Kumulatif s.d. ${BULAN[bln - 1]}</th><th rowspan="2" class="num">Sisa Anggaran (Rp)</th><th rowspan="2" class="act-col"></th></tr>
-          <tr><th class="num">Fisik</th><th class="num">Keuangan (Rp)</th><th class="sd">Fisik</th><th class="sd">Keuangan</th></tr>
+            <th colspan="4" class="grp sd">Kumulatif s.d. ${BULAN[bln - 1]}</th><th rowspan="2" class="num">Sisa Anggaran (Rp)</th><th rowspan="2" class="act-col"></th></tr>
+          <tr><th class="sd">Fisik (%)</th><th class="sd num">Realisasi Fisik</th><th class="sd">Keuangan (%)</th><th class="sd num">Realisasi Keuangan (Rp)</th></tr>
         </thead>
         <tbody id="rfk-body">${rows}</tbody>
-        <tfoot><tr><td></td><td>Jumlah sub kegiatan</td><td class="num">${rp(pagu)}</td><td></td><td></td><td class="num">${rp(tkb)}</td><td class="num sd">${pc(fw)}%</td><td class="num sd">${pc(pct(tk, pagu))}%<div class="small muted">Rp ${rp(tk)}</div></td><td class="num">${rp(pagu - tk)}</td><td></td></tr></tfoot></table></div>
+        <tfoot><tr><td></td><td>Jumlah sub kegiatan</td><td class="num">${rp(pagu)}</td><td></td><td class="num sd">${pc(fw)}%</td><td class="sd"></td><td class="num sd">${pc(pct(tk, pagu))}%</td><td class="num sd">${rp(tk)}</td><td class="num">${rp(pagu - tk)}</td><td></td></tr></tfoot></table></div>
         <p class="muted small">Klik tombol ubah pada baris rekening untuk mengisi realisasi fisik (satuan volume) dan keuangan (rupiah) <b>per bulan</b>, Januari s.d. Desember.</p>`
       : '<div class="notice">Sub kegiatan ini belum memiliki rekening belanja pada master RFK.</div>'}`);
     const dd = $('#rfk-dd');
