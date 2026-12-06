@@ -1099,3 +1099,10 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .rfk-tools #rfk-dd .dd-btn, .rfk-tools #rfk-bln { font-weight: 700; color: #0B63E5; background-color: #E8F1FF; border-color: #C9DDFB; }
 .rfk-tools #rfk-bln option { font-weight: 400; color: var(--text); background: #fff; }
 #rfk-table .sat2 { font-size: 12px; color: var(--muted); line-height: 1.2; }
+/* daftar pilihan RFK (sub kegiatan & bulan): sorotan saat digulir/ditunjuk berwarna biru */
+.rfk-tools .dd-opt:hover { background: #D6E6FF; color: #0B63E5; }
+.rfk-tools .dd-opt.on { background: #E8F1FF; color: #0B63E5; font-weight: 700; }
+.rfk-tools .dd-opt.on:hover { background: #D6E6FF; }
+.rfk-tools #rfk-bln .dd-btn { width: 100%; text-align: left; }
+.rfk-tools div#rfk-bln { background: none; border: 0; }
+.rfk-tools #rfk-bln .dd-btn { font-weight: 700; color: #0B63E5; background-color: #E8F1FF; border-color: #C9DDFB; }

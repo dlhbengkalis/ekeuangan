@@ -1126,7 +1126,7 @@
         <div class="dd" id="rfk-dd" style="flex:1 1 0;min-width:220px"><button type="button" class="input dd-btn" title="${esc(sub.nama)}">${esc(sub.nama)}</button><div class="dd-list" role="listbox">${opts}</div></div>
         <button class="icon-btn" data-act="rfk-next" title="Sub kegiatan berikutnya" ${si >= subs.length - 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
         <label class="small muted" for="rfk-bln">Posisi s.d. bulan</label>
-        <select class="input" id="rfk-bln" style="width:140px">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === bln ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <div class="dd" id="rfk-bln" style="width:140px"><button type="button" class="input dd-btn">${BULAN[bln - 1]}</button><div class="dd-list" role="listbox">${BULAN.map((n, i) => `<div class="dd-opt${i + 1 === bln ? ' on' : ''}" role="option" data-v="${i + 1}">${n}</div>`).join('')}</div></div>
       </div>
       ${reks.length ? `<div class="table-wrap"><table class="data rfk-in" id="rfk-table">
         <thead>
@@ -1147,11 +1147,17 @@
       dd.classList.remove('open');
       if (o.dataset.v !== S.rfkSub) { S.rfkSub = o.dataset.v; render(); }
     });
-    $('#rfk-bln')?.addEventListener('change', (e) => { S.rfkBln = Number(e.target.value); render(); });
+    const bd = $('#rfk-bln');
+    $('.dd-btn', bd).addEventListener('click', () => { bd.classList.toggle('open'); if (bd.classList.contains('open')) $('.dd-opt.on', bd)?.scrollIntoView({ block: 'center' }); });
+    $('.dd-list', bd).addEventListener('click', (e) => {
+      const o = e.target.closest('.dd-opt'); if (!o) return;
+      bd.classList.remove('open');
+      if (Number(o.dataset.v) !== S.rfkBln) { S.rfkBln = Number(o.dataset.v); render(); }
+    });
     if (!S.rfkDdInit) {
       S.rfkDdInit = true;
-      document.addEventListener('mousedown', (e) => { const d = $('#rfk-dd'); if (d && !d.contains(e.target)) d.classList.remove('open'); });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#rfk-dd')?.classList.remove('open'); });
+      document.addEventListener('mousedown', (e) => { for (const d of document.querySelectorAll('#rfk-dd, #rfk-bln')) if (!d.contains(e.target)) d.classList.remove('open'); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('#rfk-dd, #rfk-bln').forEach((d) => d.classList.remove('open')); });
     }
   }
   // form ubah realisasi satu rekening: 12 baris (Januari–Desember), tampil utuh tanpa digulir
