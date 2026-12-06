@@ -846,12 +846,12 @@
     await loadSpm();
     let kp = {};
     try { kp = (await loadRfk2()).master.kepala || {}; } catch { /* abaikan */ }
-    const paper = params.get('kertas') || 'A4';
+    const paper = 'A4';
     const judul = `${kind === 'nd' ? 'Nota Dinas' : kind === 'spt' ? 'Surat Tugas (SPT)' : 'Surat Perjalanan Dinas (SPPD)'} — ${it.sptNo || it.first.nama}`;
     document.title = `${judul} · e-keuangan`;
     $('#app').innerHTML = `<div class="print-page">
       <div class="print-bar"><a class="btn" href="#/sppd">${ic('back')} Kembali</a><b>${esc(judul)}</b><div class="grow"></div>
-        <label class="small muted">Kertas</label><select class="input" id="pp-paper" style="width:90px;height:36px"><option ${paper === 'A4' ? 'selected' : ''}>A4</option><option ${paper === 'F4' ? 'selected' : ''}>F4</option></select>
+        <input type="hidden" id="pp-paper" value="A4">
         <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button></div>
       <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} portrait; margin: 12.4mm 24.3mm 12mm; }</style>
       <div class="paper portrait ${paper} sp-doc">${kind !== 'sppd' ? spDocHtml(kind, it, kp) : it.members.map((y) => `<div class="sp-pb">${spDocHtml('sppd', it, kp, y)}</div>`).join('')}</div></div>`;
@@ -1616,7 +1616,7 @@
       ctx.bulan = Math.min(12, Math.max(1, Number(params.get('bulan')) || lastBulan(r2)));
       ctx.tgl = params.get('tgl') || tglAkhir(r2.master.tahun, ctx.bulan);
     }
-    const paper = params.get('kertas') || rep.paper || 'A4';
+    const paper = 'A4';
     const orient = params.get('o') || rep.o || 'landscape';
     document.title = rep.bp && d.lap?.periode ? `${rep.judul.replace(/^\d+[a-z]?\.\s*/i, '')} · ${BULAN[Number(d.lap.periode.slice(5, 7)) - 1]} ${d.lap.periode.slice(0, 4)}` : `${rep.judul} · e-keuangan`;
     const back = rep.rfk ? '#/laporan-rfk' : '#/laporan';
@@ -1633,7 +1633,7 @@
           <input type="hidden" id="pp-paper" value="${paper}"><input type="hidden" id="pp-o" value="${orient}">` : ''}
         ${rep.rfk ? `<label class="small muted">s.d. bulan</label><select class="input" id="pp-bulan" style="width:130px;height:36px">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === ctx.bulan ? 'selected' : ''}>${n}</option>`).join('')}</select>
           <label class="small muted">Tanggal kondisi</label><input class="input" id="pp-tgl" style="width:170px;height:36px" value="${esc(ctx.tgl)}">` : ''}
-        ${rep.bp ? '' : `<label class="small muted">Kertas</label><select class="input" id="pp-paper" style="width:90px;height:36px"><option ${paper === 'A4' ? 'selected' : ''}>A4</option><option ${paper === 'F4' ? 'selected' : ''}>F4</option></select>
+        ${rep.bp ? '' : `<input type="hidden" id="pp-paper" value="A4">
         <select class="input" id="pp-o" style="width:130px;height:36px"><option value="landscape" ${orient === 'landscape' ? 'selected' : ''}>Mendatar</option><option value="portrait" ${orient === 'portrait' ? 'selected' : ''}>Tegak</option></select>
         <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button>`}</div>
       <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} ${orient}; margin: ${rep.margin || (rep.noKop ? '10mm 8mm' : '12mm 10mm')}; @top-left{content:none} @top-center{content:none} @top-right{content:none} @bottom-left{content:none} @bottom-center{content:none} @bottom-right{content:"Halaman " counter(page); font:8pt Arial,sans-serif; color:#000} }</style>
