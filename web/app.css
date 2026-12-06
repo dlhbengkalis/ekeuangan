@@ -1139,3 +1139,15 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .rep:not(.nb) b { font-size: 14px; }
 .rep:not(.nb) p { font-size: 12px; color: #8A93A3; }
 .rep:not(.nb) .acts { justify-content: flex-end; margin-left: auto; }
+
+/* Resume RFK: satu halaman. Margin cetak dari @page, jadi padding kertas dinolkan saat cetak */
+.paper.rs-paper { min-height: 0 !important; }
+.rs-paper .rs-title { margin: 14pt 0 20pt; line-height: 13pt; }
+.rs-paper table.xl-resume { line-height: 12.6pt; }
+.rs-paper table.xl-resume tr.gap td { height: 7pt; }
+.rs-paper .rs-ttd { margin-top: 20pt; line-height: 12.6pt; }
+.rs-paper .rs-ttd .sp { height: 34pt; }
+@media print {
+  .xl-paper.rs-paper { padding: 0 !important; width: auto !important; box-shadow: none; margin: 0; }
+  .rs-paper { break-after: avoid; page-break-after: avoid; }
+}
