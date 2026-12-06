@@ -435,7 +435,7 @@
     }).join('');
     const th = (t, cs, rs) => `<th${cs ? ` colspan="${cs}"` : ''}${rs ? ` rowspan="${rs}"` : ''}>${t}</th>`;
     const bln = (doc.meta?.periode || '');
-    return `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', 'LAPORAN REALISASI ANGGARAN BENDAHARA PENGELUARAN')}<div class="bx-bln" style="text-align:right;font-size:8pt">${blnSel(doc, bln)}</div>
+    return `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', 'LAPORAN REALISASI ANGGARAN BENDAHARA PENGELUARAN')}<div class="bx-bln" style="position:static;display:block;width:100%;text-align:right;font-size:8pt;margin:2pt 0">${blnSel(doc, bln)}</div>
       <table class="bx-tb bx-w bx-l"><colgroup><col style="width:20pt"><col style="width:86pt"><col style="width:134pt"><col style="width:66pt"><col style="width:66pt"><col style="width:38pt"><col style="width:62pt"><col style="width:62pt"><col style="width:38pt"><col style="width:66pt"><col style="width:38pt"><col style="width:66pt"></colgroup>
         <thead><tr class="hd">${th('', 3, 1)}${th('', 1, 1)}${th('SPJ Fungsional (B18)', 2)}${th('Pra Realisasi ( Pra SPJ )', 4)}${th('', 3, 1)}</tr>
         <tr class="hd">${th('Kode Kegiatan/<br>Rekening Belanja', 2)}${th('Uraian Belanja')}${th('Jumlah Anggaran')}${th('Realisasi')}${th('% Realisasi')}${th('Panjar UP/GU')}${th('Panjar TU')}${th('% Realisasi')}${th('Total Realisasi')}${th('% Realisasi')}${th('Sisa Pagu Anggaran')}</tr>
