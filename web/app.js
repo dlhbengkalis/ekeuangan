@@ -1108,9 +1108,8 @@
     const bar = (v) => `<div class="pbar${v > 100.0000001 ? ' over' : ''}"><i style="width:${Math.max(0, Math.min(100, v)).toFixed(1)}%"></i></div>`;
     const rows = reks.map((x, i) => {
       const q = calc(x);
-      const pk = (x.pekerjaan || []).map((p) => `<div class="pk">${p.selesai ? '☑' : '☐'} ${esc(p.nama)}${p.cv ? ` <span class="muted">· ${esc(p.cv)}${p.nilai ? ` · Rp ${rp(p.nilai)}` : ''}</span>` : ''}</div>`).join('');
       return `<tr data-key="${esc(x.key)}"><td class="muted">${i + 1}</td>
-        <td><div class="rk-nama">${esc(x.nama)}</div><div class="kode">${esc(x.kode)}${x.bm ? ' <span class="tag">Modal</span>' : ''}${x.baru ? ' <span class="tag" title="Rekening baru dari DPA">Baru DPA</span>' : ''}</div>${pk}</td>
+        <td><div class="rk-nama">${esc(x.nama)}</div><div class="kode">${esc(x.kode)}${x.bm ? ' <span class="tag">Modal</span>' : ''}${x.baru ? ' <span class="tag" title="Rekening baru dari DPA">Baru DPA</span>' : ''}</div></td>
         <td class="num">${rp(x.pagu)}</td><td class="num">${q.k ? rp(q.k) : '<span class="muted">-</span>'}</td><td class="num ${q.sisa < -0.5 ? 'warn' : ''}">${rp(q.sisa)}</td>
         <td class="num nowrap">${fmtVol(x.vol)} <span class="muted">${esc(x.sat)}</span></td>
         <td class="num nowrap">${q.f ? `${fmtVol(q.f)} <span class="muted">${esc(x.sat)}</span>` : '<span class="muted">-</span>'}</td>
