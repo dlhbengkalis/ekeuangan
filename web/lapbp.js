@@ -548,6 +548,249 @@
         <tr class="sm bd"><td colspan="2" style="text-align:center">Jumlah</td><td class="c">${a} Berkas</td><td class="n">${rp2(b)}</td><td class="c">${a} Berkas</td><td class="n">${rp2(b)}</td><td class="n">${rp2(c)}</td><td></td></tr></tbody></table>${ttd(doc, ctx)}</div>`;
   }
 
+
+  // ------------------------------------------------------------------ util 20–32
+  const mineOf = (ctx) => (s) => isBpBook(ctx.buku) || norm(s.bidang) === norm(ctx.buku);
+  const blnSub = (doc) => { const [py, pm] = String(doc.lap?.periode || '').split('-').map(Number); return { py, pm, t: `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ANGGARAN ${py}`, t2: `${(BLN[pm - 1] || '').toUpperCase()} ${py}` }; };
+  const nmr = (n) => `<tr class="nm">${(Array.isArray(n) ? n : Array.from({ length: n }, (_, i) => i + 1)).map((x) => `<th>${x === '' ? '' : `(${x})`}</th>`).join('')}</tr>`;
+  const wideDoc = (doc, ctx, judul, sub, tbl) => `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', judul)}${sub ? `<div class="j3" style="text-align:center;font-weight:700;font-size:11pt">${esc(sub)}</div>` : ''}${tbl}${ttd(doc, ctx)}</div>`;
+  const colg = (w) => `<colgroup>${w.map((x) => `<col style="width:${x}pt">`).join('')}</colgroup>`;
+  const rankBid = (n) => (norm(n) === norm(BP_NAME) ? -1 : (() => { const i = BID_ORDER.findIndex((b) => norm(b) === norm(n)); return i < 0 ? 99 : i; })());
+  const rekRows = (doc, ctx) => (doc.subkegiatan || []).filter(mineOf(ctx)).slice().sort((a, b) => rankBid(a.bidang) - rankBid(b.bidang) || String(a.kode).localeCompare(String(b.kode)));
+  const pjSum = (P, kode, t) => { const a = [0, 0, 0, 0, 0, 0, 0, 0]; for (const [k, v] of Object.entries(P)) if (k.startsWith(kode + ' ')) for (let i = 0; i < 4; i++) { a[i] += v[t].lalu[i]; a[4 + i] += v[t].ini[i]; } return a; };
+
+  // ------------------------------------------------------------------ 20 — Rekap Panjar (NPD)
+  function rekapNpd(doc, ctx) {
+    const P = doc.lap?.pjr || {}, { t } = blnSub(doc);
+    const rows = [];
+    for (const s of rekRows(doc, ctx)) {
+      const g = pjSum(P, s.kode, 'gu'), u = pjSum(P, s.kode, 'tu'); const a = [0, 1, 2, 3].map((i) => g[i] + g[4 + i] + u[i] + u[4 + i]);
+      if (a.some((x) => x)) rows.push({ s, a });
+    }
+    const T = [0, 0, 0, 0, 0]; let prev = null;
+    const body = rows.map((r, i) => {
+      const sisa = r.a[0] - r.a[1] - r.a[2] - r.a[3]; const v = [...r.a, sisa]; v.forEach((x, k) => (T[k] += x));
+      const bag = r.s.bidang !== prev ? r.s.bidang : ''; prev = r.s.bidang;
+      return `<tr><td class="c">${i + 1}.</td><td>${esc(bag)}</td><td class="kd">${esc(r.s.kode)}</td><td>${esc(r.s.nama)}</td>${v.map((x) => `<td class="n">${rp2(x)}</td>`).join('')}</tr>`;
+    }).join('');
+    return wideDoc(doc, ctx, 'REKAPITULASI PENERIMAAN DAN PENGELUARAN NPD', t, `<table class="bx-tb bx-w bx-l" style="margin-top:8pt">${colg([22, 90, 78, 230, 72, 72, 72, 72, 72])}
+      <thead><tr class="hd"><th>No.</th><th>Bagian</th><th>Bidang</th><th>Uraian</th><th>Panjar</th><th>Di SPJ Kan</th><th>Pengembalian Panjar</th><th>Setoran Kas Daerah</th><th>Sisa</th></tr>${nmr([1, 2, '', 3, 4, 5, 7, 8, 12])}</thead>
+      <tbody>${body}<tr class="sm bd"><td colspan="4" style="text-align:right">JUMLAH</td>${T.map((x) => `<td class="n">${rp2(x)}</td>`).join('')}</tr></tbody></table>`);
+  }
+
+  // ------------------------------------------------------------------ 21/22 — Register Panjar dan SPJ UP/GU | TU
+  function regPanjar(tp) {
+    return (doc, ctx) => {
+      const P = doc.lap?.pjr || {}, { t } = blnSub(doc);
+      const blk = (v) => { const sisa = v[0] - v[1] - v[2] - v[3]; return [...v, sisa]; };
+      const calc = (kode, rek) => {
+        const o = { lalu: [0, 0, 0, 0], ini: [0, 0, 0, 0] };
+        const add = (x) => { if (!x) return; for (let i = 0; i < 4; i++) { o.lalu[i] += x[tp].lalu[i]; o.ini[i] += x[tp].ini[i]; } };
+        if (rek === null) { for (const [k, v] of Object.entries(P)) if (k.startsWith(kode + ' ')) add(v); } else add(P[`${kode} ${rek}`]);
+        return o;
+      };
+      const cells = (pagu, o) => { const sd = o.lalu.map((x, i) => x + o.ini[i]); return `<td class="n">${rp2(pagu)}</td>${[o.lalu, o.ini, sd].map((v) => blk(v).map((x) => `<td class="n">${rp2(x)}</td>`).join('')).join('')}`; };
+      const T = { lalu: [0, 0, 0, 0], ini: [0, 0, 0, 0] }; let TP = 0, n = 0;
+      const body = rekRows(doc, ctx).map((s) => {
+        const bl = (s.belanja || []).filter((b) => b.pagu > 0 || (P[`${s.kode} ${b.kode}`] && ['lalu', 'ini'].some((w) => P[`${s.kode} ${b.kode}`][tp][w].some((x) => x)))).sort((a, b) => String(a.kode).localeCompare(String(b.kode)));
+        const so = calc(s.kode, null);
+        if (!bl.length || ![...so.lalu, ...so.ini].some((x) => x)) return '';
+        const pagu = bl.reduce((a, b) => a + (Number(b.pagu) || 0), 0); TP += pagu;
+        for (let i = 0; i < 4; i++) { T.lalu[i] += so.lalu[i]; T.ini[i] += so.ini[i]; }
+        n += 1;
+        return `<tr class="bd"><td class="c">${String(n).padStart(2, '0')}.</td><td class="kd">${esc(s.kode)}</td><td>${esc(s.nama)}</td>${cells(pagu, so)}</tr>`
+          + bl.map((b) => `<tr><td></td><td class="kd">${esc(b.kode)}</td><td>${esc(b.nama)}</td>${cells(Number(b.pagu) || 0, calc(s.kode, b.kode))}</tr>`).join('');
+      }).join('');
+      const sdT = T.lalu.map((x, i) => x + T.ini[i]);
+      return wideDoc(doc, ctx, tp === 'gu' ? 'REGISTER PANJAR DAN SPJ UP/GU' : 'REGISTER PANJAR DAN SPJ TU', t, `<table class="bx-tb bx-w" style="margin-top:8pt">${colg([14, 58, 78, 48, ...Array(15).fill(39)])}
+        <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Kode Kegiatan/<br>Rekening</th><th rowspan="2">Uraian</th><th rowspan="2">Anggaran</th><th colspan="5">SPJ - ${tp === 'gu' ? 'UP/GU' : 'TU'} BULAN LALU</th><th colspan="5">SPJ - ${tp === 'gu' ? 'UP/GU' : 'TU'} BULAN INI</th><th colspan="5">SPJ - ${tp === 'gu' ? 'UP/GU' : 'TU'} s.d. BULAN INI</th></tr>
+        <tr class="hd">${['Panjar', 'Di SPJ Kan', 'Pengembalian Panjar', 'Setoran Kas Daerah', 'Sisa'].map((x) => `<th>${x}</th>`).join('').repeat(3)}</tr>${nmr(19)}</thead>
+        <tbody>${body}<tr class="sm bd"><td colspan="3" style="text-align:right">JUMLAH</td><td class="n">${rp2(TP)}</td>${[T.lalu, T.ini, sdT].map((v) => blk(v).map((x) => `<td class="n">${rp2(x)}</td>`).join('')).join('')}</tr></tbody></table>`);
+    };
+  }
+
+  // ------------------------------------------------------------------ 23 — Saldo bulan lalu: Pajak | Pembukuan
+  const sum4 = (a) => (a || [0, 0, 0, 0]).reduce((x, y) => x + y, 0);
+  function tabelSaldo(doc, ctx, judul, rows) {
+    const { t } = blnSub(doc);
+    const cell = (pen, peng, sal) => `<td class="n">${pen === null ? '' : rp2(pen)}</td><td class="n">${peng === null ? '' : rp2(peng)}</td><td class="n">${rp2(sal)}</td>`;
+    const body = rows.map((r, i) => {
+      const [lp, lg] = r.lalu, [ip, ig] = r.ini;
+      const sdP = r.only ? null : lp + ip, sdG = r.only ? null : lg + ig;
+      const sLalu = r.only ? r.lalu[2] : lp - lg, sIni = r.only ? r.ini[2] : ip - ig, sSd = r.only ? r.sd : sdP - sdG;
+      return `<tr><td class="c">${i + 1}.</td><td>${esc(r.n)}</td>${cell(r.only ? null : lp, r.only ? null : lg, sLalu)}${cell(r.only ? null : ip, r.only ? null : ig, sIni)}${cell(sdP, sdG, sSd)}</tr>`;
+    }).join('');
+    return wideDoc(doc, ctx, judul, t, `<table class="bx-tb bx-w bx-l" style="margin-top:8pt">${colg([22, 170, ...Array(9).fill(66)])}
+      <thead><tr class="hd"><th rowspan="2">No</th><th rowspan="2">Uraian</th><th colspan="3">Bulan Lalu</th><th colspan="3">Bulan Ini</th><th colspan="3">s.d Bulan Ini</th></tr>
+      <tr class="hd">${['Penerimaan', 'Pengeluaran', 'Saldo'].map((x) => `<th>${x}</th>`).join('').repeat(3)}</tr>${nmr([1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])}</thead><tbody>${body}</tbody></table>`);
+  }
+  function saldoPajak(doc, ctx) {
+    const A = doc.lap?.adm || { m: {}, k: {} }, LJ = doc.lap?.lalu?.j || {}, bp = isBpBook(ctx.buku);
+    const ini = (m, k) => [m.reduce((a, x) => a + sum4(A.m[x]?.ini), 0), k.reduce((a, x) => a + sum4(A.k[x]?.ini), 0)];
+    const R = [['Setoran Kas Daerah', 'setor', [], ['setor']], ['PPN', 'ppn', ['ppn'], ['ppn']], ['PPh 21', 'pph21', ['pph21'], ['pph21']], ['PPh 22', 'pph22', ['pph22'], ['pph22']], ['PPh 23', 'pph23', ['pph23'], ['pph23']], ['PPh - Final', 'pph4', ['pph4'], ['pph4']], ['Lain-lain', 'lain', ['lain'], ['lain']], ['Iuran Wajib Pajak', 'iwp', ['iwp1', 'iwp8'], ['iwp1', 'iwp8']], ['Tabungan Perumahan Pegawai', 'tapera', ['tapera', 'zakat'], ['tapera', 'zakat']], ['Lainnya (Pajak Restoran/Retribusi Daerah)', 'pRest', ['pRest'], ['pRest']], ['Lainnya (Pajak Hotel/Retribusi Daerah)', 'pHotel', ['pHotel'], ['pHotel']], ['Lainnya (Pajak Lainnya/Retribusi Daerah)', 'pLain', ['pLain'], ['pLain']]];
+    return tabelSaldo(doc, ctx, 'REKAPITULASI PENCATATAN PAJAK', R.map(([n, k, m, kk]) => ({ n, lalu: bp ? (LJ[k] || [0, 0]) : [0, 0], ini: ini(m, kk) })));
+  }
+  function saldoPembukuan(doc, ctx) {
+    const lap = doc.lap || {}, LP = lap.lalu?.p || {}, L = lap.led || {}, B = lap.bku || {}, A = lap.adm || { m: {}, k: {} }, bp = isBpBook(ctx.buku);
+    if (!bp) {
+      const sa = Number(doc.bkuSaldoAwal) || 0, bk = doc.bku || [];
+      const pen = bk.reduce((a, r) => a + (r.penerimaan || 0), 0), peng = bk.reduce((a, r) => a + (r.pengeluaran || 0), 0);
+      const t = blnSub(doc).t;
+      return wideDoc(doc, ctx, 'REKAPITULASI PENCATATAN PEMBUKUAN', t, `<table class="bx-tb bx-w bx-l" style="margin-top:8pt">${colg([22, 170, ...Array(9).fill(66)])}<thead><tr class="hd"><th rowspan="2">No</th><th rowspan="2">Uraian</th><th colspan="3">Bulan Lalu</th><th colspan="3">Bulan Ini</th><th colspan="3">s.d Bulan Ini</th></tr><tr class="hd">${['Penerimaan', 'Pengeluaran', 'Saldo'].map((x) => `<th>${x}</th>`).join('').repeat(3)}</tr></thead>
+        <tbody><tr><td class="c">1.</td><td>BUKU KAS UMUM BPP</td><td></td><td></td><td class="n">${rp2(sa)}</td><td class="n">${rp2(pen)}</td><td class="n">${rp2(peng)}</td><td class="n">${rp2(pen - peng)}</td><td></td><td></td><td class="n">${rp2(sa + pen - peng)}</td></tr></tbody></table>`);
+    }
+    const lb = (k) => LP[k] || [0, 0];
+    const bppOpen = (kd) => Object.entries(lap.books || {}).filter(([n]) => !isBpBook(n)).reduce((a, [, b]) => a + (Number(b[kd]?.lalu) || 0), 0);
+    const io = (x, kd) => [(x?.ini?.in || 0) + (x?.bpp?.in || 0) - (kd ? bppOpen(kd) : 0), (x?.ini?.out || 0) + (x?.bpp?.out || 0)];
+    const pj = Object.values(lap.pjr || {}).reduce((a, v) => { for (const t of ['gu', 'tu']) { const i = v[t].ini; a[0] += i[1] + i[2] + i[3]; a[1] += i[0]; } return a; }, [0, 0]);
+    const upguIni = (LP.upgu?.[0] || 0) + (sum4(A.m.spd?.ini && [0, 0, A.m.spd.ini[2], 0])) + (A.m.pelUpgu?.ini?.[2] || 0) - (A.k.spj?.ini?.[2] || 0) - (A.k.setor?.ini?.[2] || 0);
+    const tuIni = (LP.tu?.[0] || 0) + (A.m.spd?.ini?.[3] || 0) - (A.k.spj?.ini?.[3] || 0) - (A.k.setor?.ini?.[3] || 0);
+    const rows = [
+      { n: 'BUKU KAS UMUM', lalu: lb('bku'), ini: [B.iniBpM + B.iniBppM, B.iniBpK + B.iniBppK] },
+      { n: 'BUKU PEMBANTU KAS', lalu: lb('kas'), ini: io(L.kas, 'kas') },
+      { n: 'BUKU PEMBANTU PANJAR', lalu: lb('panjar'), ini: pj },
+      { n: 'BUKU PEMBANTU BANK', lalu: lb('bank'), ini: io(L.bank, 'bank') },
+      { n: 'BUKU PEMBANTU PAJAK', lalu: lb('pajak'), ini: [L.pajak?.ini?.in || 0, L.pajak?.ini?.out || 0] },
+      { n: 'BUKU PEMBANTU SPPD', lalu: lb('sppd'), ini: [0, 0] },
+      { n: 'BUKU REKAPITULASI UP/GU', only: 1, lalu: [0, 0, LP.upgu?.[0] || 0], ini: [0, 0, upguIni], sd: upguIni },
+      { n: 'BUKU REKAPITULASI TU', only: 1, lalu: [0, 0, LP.tu?.[0] || 0], ini: [0, 0, tuIni], sd: tuIni },
+      { n: 'BUKU KAS UMUM BPP', lalu: lb('bpp'), ini: [B.iniBppM, B.iniBppK] },
+    ];
+    return tabelSaldo(doc, ctx, 'REKAPITULASI PENCATATAN PEMBUKUAN', rows);
+  }
+
+  // ------------------------------------------------------------------ 26–28 — Perjalanan dinas & hotel (modul SPPD)
+  const iso2dmy = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+  const ddiff = (a, b) => (a && b ? Math.round((new Date(b) - new Date(a)) / 86400000) : 0);
+  const pnum = (v) => Number(String(v ?? '').replace(/\./g, '').replace(',', '.')) || 0;
+  function sppdRows(doc, ctx, jenis) {
+    const bel = new Map((doc.lap?.bel || []).map((b) => [b.noBku, b]));
+    const peg = new Map((ctx.pegawai || []).map((p) => [String(p.nama || '').trim().toLowerCase(), p]));
+    return (ctx.sppd || []).filter((x) => x.jenis === jenis && x.noBku && bel.has(x.noBku)).map((x) => {
+      const hari = x.berangkat && x.kembali ? ddiff(x.berangkat, x.kembali) + 1 : 0;
+      const lum = x.uangHarian * hari * (x.bayar30 ? 0.3 : 1);
+      const malam = x.hotel?.checkin && x.hotel?.checkout ? Math.max(0, ddiff(x.hotel.checkin, x.hotel.checkout)) : 0;
+      const hot = pnum(x.hotel?.perMalam) * malam;
+      const tiket = pnum(x.tiket?.pergi?.harga) + pnum(x.tiket?.pulang?.harga);
+      const total = lum + hot + tiket + x.transportDarat + x.transportLaut + x.transportTaksi + x.kontribusi + x.representasi;
+      return { x, b: bel.get(x.noBku), p: peg.get(String(x.namaPegawai || '').trim().toLowerCase()) || {}, hari, lum, malam, hot, tiket, total };
+    }).sort((a, b) => String(a.x.berangkat).localeCompare(String(b.x.berangkat)) || String(a.b.noBku).localeCompare(String(b.b.noBku), 'en', { numeric: true }));
+  }
+  const sppdHead = (r, i) => `<td class="c">${i + 1}.</td><td class="kd">${esc(r.b.noBku)}<br>Tgl. ${esc(r.b.tanggal ? r.b.tanggal.replace(/^0/, '') : '')}</td><td>${esc(r.x.namaPegawai)}${r.p.nip ? `<br>NIP. ${esc(r.p.nip)}` : ''}${r.p.pangkat ? `<br>${esc(r.p.pangkat)}${r.p.golongan ? ` (${esc(r.p.golongan)})` : ''}` : ''}</td><td>${esc(r.x.kotaTujuan || r.x.instansiTujuan)}</td><td>${esc(r.x.keperluan)}</td><td class="kd">${esc(r.x.sptNo)}${r.x.sptTgl ? `<br>Tgl. ${esc(iso2dmy(r.x.sptTgl))}` : ''}</td><td class="kd">${esc(r.x.sppdNo)}</td><td class="c">${iso2dmy(r.x.berangkat)}</td><td class="c">${iso2dmy(r.x.kembali)}</td><td class="c">${r.hari} hari</td>`;
+  function sppdSinkron(doc, ctx, ket) { return ctx.sppd ? '' : `<div style="margin:12pt 0;font-size:8pt">Data perjalanan dinas belum termuat (${ket}).</div>`; }
+  function rekapSppdDalam(doc, ctx) {
+    const R = sppdRows(doc, ctx, 'dalam'), { t2 } = blnSub(doc);
+    const T = new Array(9).fill(0);
+    const body = R.map((r, i) => { const v = [r.total, r.x.uangHarian * r.hari * (r.x.bayar30 ? 0 : 1), r.hot, r.x.bayar30 ? r.lum : 0, r.x.transportLaut, r.x.transportDarat, r.x.transportTaksi, r.x.kontribusi, r.x.representasi]; v.forEach((a, k) => (T[k] += a));
+      return `<tr>${sppdHead(r, i)}<td class="n">${rp2(r.total)}</td><td class="n">${rp2(r.x.uangHarian)}</td><td class="n">${rp2(v[1])}</td><td class="n">${rp2(pnum(r.x.hotel?.perMalam))}</td><td class="n">${rp2(r.hot)}</td><td class="n">${rp2(v[3])}</td><td class="n">${rp2(r.x.transportLaut)}</td><td class="n">${rp2(r.x.transportDarat)}</td><td class="n">${rp2(r.x.transportTaksi)}</td><td class="n">${rp2(r.x.kontribusi)}</td><td class="n">${rp2(r.x.representasi)}</td><td>${esc([r.x.hotel?.nama, r.x.hotel?.alamat].filter(Boolean).join(', '))}</td><td class="c">${iso2dmy(r.x.hotel?.checkin)}</td><td class="c">${iso2dmy(r.x.hotel?.checkout)}</td><td class="c">${esc(r.x.hotel?.kamar || '')}</td></tr>`; }).join('');
+    return wideDoc(doc, ctx, 'REKAP BIAYA PERJALANAN DINAS DALAM DAERAH', t2, `${sppdSinkron(doc, ctx, 'buka kembali halaman cetak')}<table class="bx-tb bx-w" style="margin-top:8pt">${colg([14, 52, 62, 36, 54, 42, 34, 28, 28, 18, 30, 26, 30, 24, 26, 30, 24, 24, 30, 30, 56, 28, 28, 18])}
+      <thead><tr class="hd"><th rowspan="3">No.</th><th rowspan="3">No. &amp; Tgl. BKU</th><th rowspan="3">Nama / NIP/Pangkat/Gol.</th><th rowspan="3">Tujuan</th><th rowspan="3">Maksud/Keperluan</th><th rowspan="3">No. &amp; Tgl. SPT</th><th rowspan="3">Nomor SPPD</th><th colspan="2" rowspan="2">Tanggal</th><th rowspan="3">Lama Hari</th><th rowspan="3">Jumlah Diterima</th><th colspan="11">Rincian Biaya SPPD</th><th colspan="3">Hotel</th></tr>
+      <tr class="hd"><th colspan="2">Uang Harian</th><th colspan="2">Penginapan / Hotel</th><th rowspan="2">30%</th><th colspan="3">Transportasi PP</th><th rowspan="2">Kontribusi</th><th rowspan="2">Representatif</th><th rowspan="2">Nama dan Alamat Hotel</th><th colspan="2">Tanggal</th><th rowspan="2">No. Kamar</th></tr>
+      <tr class="hd"><th>Berangkat</th><th>Kembali</th><th>per hari</th><th>Total</th><th>per malam</th><th>Total</th><th>Laut</th><th>Darat</th><th>Taksi</th><th>Check In</th><th>Check Out</th></tr></thead>
+      <tbody>${body}<tr class="sm bd"><td colspan="10" style="text-align:right">JUMLAH</td><td class="n">${rp2(T[0])}</td><td></td><td class="n">${rp2(T[1])}</td><td></td><td class="n">${rp2(T[2])}</td><td class="n">${rp2(T[3])}</td><td class="n">${rp2(T[4])}</td><td class="n">${rp2(T[5])}</td><td class="n">${rp2(T[6])}</td><td class="n">${rp2(T[7])}</td><td class="n">${rp2(T[8])}</td><td colspan="4"></td></tr></tbody></table>`);
+  }
+  function rekapSppdLuar(doc, ctx) {
+    const R = sppdRows(doc, ctx, 'luar'), { t2 } = blnSub(doc);
+    let tot = 0;
+    const body = R.map((r, i) => {
+      tot += r.total; const x = r.x, tk = x.tiket || {}, pg = tk.pergi || {}, pl = tk.pulang || {};
+      const items = [['Uang Harian', r.lum], ['Penginapan', r.hot], ['Transportasi PP (Laut)', x.transportLaut], ['Transportasi PP (Darat)', x.transportDarat], ['Taksi', x.transportTaksi], ['Kontribusi', x.kontribusi], ['Representatif', x.representasi], ['Tiket Pesawat', r.tiket]].filter((a) => a[1]);
+      const tk2 = (k, o) => `${esc(o.asal || '')} - ${esc(o.tujuan || '')}<br>${esc(iso2dmy(o.tanggal) || o.tanggal || '')}<br>${o.harga ? rp2(pnum(o.harga)) : ''}<br>${esc(o.maskapai || '')} ${esc(o.kode || '')}<br>${esc(o.kursi || '')} ${esc(o.booking || '')}`;
+      return `<tr>${sppdHead(r, i)}<td class="n">${rp2(r.total)}</td><td>${items.map((a) => esc(a[0])).join('<br>')}</td><td class="n">${items.map((a) => rp2(a[1])).join('<br>')}</td><td>${esc([x.hotel?.nama, x.hotel?.alamat].filter(Boolean).join(', '))}</td><td class="c">${iso2dmy(x.hotel?.checkin)}</td><td class="c">${iso2dmy(x.hotel?.checkout)}</td><td class="c">${esc(x.hotel?.kamar || '')}</td><td>${pg.harga ? 'Berangkat' : ''}${pl.harga ? '<br>Kembali' : ''}</td><td>${pg.harga ? tk2('p', pg) : ''}</td><td>${pl.harga ? tk2('l', pl) : ''}</td></tr>`;
+    }).join('');
+    return wideDoc(doc, ctx, 'REKAP BIAYA PERJALANAN DINAS LUAR DAERAH', t2, `${sppdSinkron(doc, ctx, 'buka kembali halaman cetak')}<table class="bx-tb bx-w" style="margin-top:8pt">${colg([14, 52, 62, 36, 54, 42, 34, 28, 28, 20, 40, 60, 50, 62, 28, 28, 22, 46, 80, 80])}
+      <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">No. &amp; Tgl. BKU</th><th rowspan="2">Nama / NIP/Pangkat/Gol.</th><th rowspan="2">Tujuan</th><th rowspan="2">Maksud/Keperluan</th><th rowspan="2">No. &amp; Tgl. SPT</th><th rowspan="2">Nomor SPPD</th><th colspan="2">Tanggal</th><th rowspan="2">Lama Hari</th><th rowspan="2">Jumlah Diterima</th><th colspan="2">Rincian Biaya SPPD</th><th colspan="4">Hotel</th><th colspan="3">Pesawat Terbang</th></tr>
+      <tr class="hd"><th>Berangkat</th><th>Kembali</th><th>Rincian</th><th>Jumlah</th><th>Nama dan Alamat Hotel</th><th>Check In</th><th>Check Out</th><th>No. Kamar</th><th>Uraian</th><th>Berangkat</th><th>Kembali</th></tr>${nmr(19)}</thead>
+      <tbody>${body}<tr class="sm bd"><td colspan="10" style="text-align:right">JUMLAH</td><td class="n">${rp2(tot)}</td><td colspan="9"></td></tr></tbody></table>`);
+  }
+  function rekapHotel(doc, ctx) {
+    const R = [...sppdRows(doc, ctx, 'dalam'), ...sppdRows(doc, ctx, 'luar')].filter((r) => r.x.hotel?.nama || r.hot).sort((a, b) => String(a.x.hotel?.checkin || a.x.berangkat).localeCompare(String(b.x.hotel?.checkin || b.x.berangkat)));
+    const { t2 } = blnSub(doc); let tot = 0;
+    const body = R.map((r, i) => { tot += r.hot; const h = r.x.hotel || {};
+      return `<tr><td class="c">${i + 1}.</td><td class="kd">${esc(r.b.noBku)}</td><td>${esc(r.x.namaPegawai)}</td><td>${esc(h.nama || '')}</td><td>${esc(h.alamat || '')}</td><td class="c">${iso2dmy(h.checkin)}</td><td class="c">${iso2dmy(h.checkout)}</td><td class="c">${esc(h.kamar || '')}</td><td class="n">${rp2(pnum(h.perMalam))}</td><td class="n">${rp2(r.hot)}</td><td>${esc(r.b.uraian ? String(r.b.uraian).slice(0, 120) : '')}</td><td>${esc(r.x.keperluan)}</td></tr>`; }).join('');
+    return wideDoc(doc, ctx, 'REKAP HOTEL', t2, `${sppdSinkron(doc, ctx, 'buka kembali halaman cetak')}<table class="bx-tb bx-w bx-l" style="margin-top:8pt">${colg([20, 66, 90, 80, 100, 44, 44, 30, 56, 62, 110, 90])}
+      <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">No. Bukti Kas</th><th rowspan="2">Nama yang Menginap</th><th rowspan="2">Nama Hotel</th><th rowspan="2">Alamat Hotel</th><th rowspan="2">Tanggal Check In</th><th rowspan="2">Tanggal Check Out</th><th rowspan="2">No. Kamar</th><th>Biaya Hotel</th><th>Total Dibayarkan</th><th rowspan="2">Nama Kegiatan</th><th rowspan="2">Keperluan</th></tr><tr class="hd"><th>per malam (sesuai SPJ)</th><th>(sesuai SPJ)</th></tr>${nmr(12)}</thead>
+      <tbody>${body}<tr class="sm bd"><td colspan="9" style="text-align:right">JUMLAH</td><td class="n">${rp2(tot)}</td><td colspan="2"></td></tr></tbody></table>`);
+  }
+
+  // ------------------------------------------------------------------ 29 — Rekap Pajak (penerimaan dan pembayaran pajak UP/GU/TU)
+  function rekapPajak(doc, ctx) {
+    const rows = (doc.lap?.dth || []).filter((x) => ['PPh 21', 'PPh 22', 'PPh 23', 'PPh Final', 'PPN'].includes(x.jenis)), { t2 } = blnSub(doc);
+    const C = ['PPh 21', 'PPh 22', 'PPh 23', 'PPh Final', 'PPN']; const T = new Array(6).fill(0);
+    const body = rows.map((x, i) => { const k = C.indexOf(x.jenis); T[k] += x.jumlah; T[5] += x.jumlah;
+      return `<tr><td class="c">${i + 1}.</td><td>${esc(x.uraian)}</td><td class="c">${esc(x.tgl)}</td><td>${esc(x.rekanan)}</td><td class="n">${rp2(x.nilaiPek)}</td>${C.map((_, j) => `<td class="n">${j === k ? rp2(x.jumlah) : ''}</td>`).join('')}<td class="n">${rp2(x.jumlah)}</td>${C.map((_, j) => (j === k ? `<td class="n">${rp2(x.jumlah)}</td><td class="c">${esc(x.ntpn)}</td>` : '<td></td><td></td>')).join('')}<td class="c">${esc(x.npwp)}</td></tr>`; }).join('');
+    return wideDoc(doc, ctx, 'REKAPITULASI PENERIMAAN DAN PEMBAYARAN PAJAK UP/GU/TU', t2, `<table class="bx-tb bx-w" style="margin-top:8pt">${colg([14, 100, 34, 52, 38, 34, 30, 30, 30, 34, 38, 34, 44, 30, 44, 30, 44, 30, 44, 34, 44, 52])}
+      <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Uraian</th><th rowspan="2">Tanggal Pemungutan</th><th rowspan="2">Nama Wajib Pajak</th><th rowspan="2">Nilai Pekerjaan</th><th>PPh 21</th><th>PPh 22</th><th>PPh 23</th><th>PPh Pasal 4 (ayat 2)</th><th>PPN</th><th rowspan="2">Jumlah</th><th colspan="2">PPh 21</th><th colspan="2">PPh 22</th><th colspan="2">PPh 23</th><th colspan="2">PPh Pasal 4 (ayat 2)</th><th colspan="2">PPN</th><th rowspan="2">NPWP</th></tr>
+      <tr class="hd"><th colspan="5">Pajak Dipungut</th>${'<th>Jumlah</th><th>NTPN</th>'.repeat(5)}</tr>${nmr(22)}</thead>
+      <tbody>${body}<tr class="sm bd"><td colspan="5" style="text-align:right">JUMLAH</td>${T.slice(0, 5).map((v) => `<td class="n">${rp2(v)}</td>`).join('')}<td class="n">${rp2(T[5])}</td>${T.slice(0, 5).map((v) => `<td class="n">${rp2(v)}</td><td></td>`).join('')}<td></td></tr></tbody></table>`);
+  }
+
+  // ------------------------------------------------------------------ 30 — Rekap LRA | 31 — LRA | 31 — Rekap PPTK | 32 — Realisasi per PPTK
+  function lraAgg(doc, ctx) {
+    const hier = new Map(); let bel = { pagu: 0, real: 0 };
+    for (const s of rekRows(doc, ctx)) for (const b of s.belanja || []) {
+      const pagu = Number(b.pagu) || 0, real = (Number(b.realSpj) || 0) + (Number(b.panjarGu) || 0) + (Number(b.panjarTu) || 0);
+      const p = String(b.kode).split('.');
+      for (let n = 1; n <= 3; n++) { const k = p.slice(0, n).join('.'); const a = hier.get(k) || { pagu: 0, real: 0 }; a.pagu += pagu; a.real += real; hier.set(k, a); }
+    }
+    return hier;
+  }
+  const tglAkhirLra = (doc) => { const { py, pm } = blnSub(doc); return `PER ${new Date(py, pm, 0).getDate()} ${(BLN[pm - 1] || '').toUpperCase()} ${py}`; };
+  function rekapLra(doc, ctx) {
+    const h = lraAgg(doc, ctx); const keys = [...h.keys()].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    let n = 0;
+    const body = keys.map((k) => { const a = h.get(k); const top = k.split('.').length <= 2; if (k.split('.').length === 1 || k.split('.').length === 2) n += 1;
+      return `<tr${top ? ' class="bd"' : ''}><td class="c">${top ? n + '.' : ''}</td><td class="kd">${esc(k)}</td><td>${esc(NM_REK[k] || '')}</td><td class="n">${rp2(a.pagu)}</td><td class="n">${rp2(a.real)}</td><td class="n">${pct2(a.real, a.pagu)}</td><td class="n">${rp2(a.pagu - a.real)}</td><td class="n">${pct2(a.pagu - a.real, a.pagu)}</td></tr>`; }).join('');
+    return `<div class="bx">${kop2('DINAS LINGKUNGAN HIDUP', 'LAPORAN REALISASI ANGGARAN')}<div class="j3" style="text-align:center;font-weight:700;font-size:11pt">${tglAkhirLra(doc)}</div>
+      <table class="bx-tb" style="margin-top:10pt;font-size:7pt;line-height:8.5pt">${colg([22, 52, 150, 72, 72, 38, 72, 38])}<thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Kode Rekening</th><th rowspan="2">Uraian</th><th rowspan="2">Jumlah Anggaran (Rp)</th><th colspan="2">Realisasi</th><th colspan="2">Sisa Anggaran</th></tr><tr class="hd"><th>Jumlah (Rp)</th><th>%</th><th>Jumlah (Rp)</th><th>%</th></tr>${nmr(8)}</thead><tbody>${body}</tbody></table>${ttd(doc, ctx)}</div>`;
+  }
+  function lraDoc(doc, ctx) {
+    const h = lraAgg(doc, ctx); const g = (k) => h.get(k) || { pagu: 0, real: 0 };
+    const row = (lbl, cat, a, bold) => `<tr${bold ? ' class="bd"' : ''}><td>${lbl[0]}</td><td>${esc(lbl[1])}</td><td class="c">${esc(cat)}</td><td class="n">${rp2(a.pagu)}</td><td class="n">${rp2(a.real)}</td><td class="n">${pct2(a.real, a.pagu)}</td></tr>`;
+    const z = { pagu: 0, real: 0 };
+    const body = [
+      row(['A.', 'PENDAPATAN'], '', z, 1), row(['I.', 'PENDAPATAN ASLI DAERAH'], '', z, 1), row(['', 'Pendapatan Pajak Daerah'], '', z), row(['', 'Pendapatan Retribusi Daerah'], '', z), row(['', 'Pendapatan Hasil Pengelolaan Kekayaan Daerah yang Dipisahkan'], '', z), row(['', 'Lain-lain Pendapatan Asli Daerah yg Sah'], '', z),
+      row(['B.', 'BELANJA DAERAH'], '5', g('5'), 1), row(['I.', 'BELANJA OPERASI'], '5.1', g('5.1'), 1), row(['', 'Belanja Pegawai'], '5.1.01', g('5.1.01')), row(['', 'Belanja Barang dan Jasa'], '5.1.02', g('5.1.02')), row(['', 'Belanja Bunga'], '5.1.03', g('5.1.03')), row(['', 'Belanja Subsidi'], '5.1.04', g('5.1.04')), row(['', 'Belanja Hibah'], '5.1.05', g('5.1.05')), row(['', 'Belanja Bantuan Sosial'], '5.1.06', g('5.1.06')), row(['', 'Belanja Bantuan Keuangan'], '5.1.07', g('5.1.07')),
+      row(['II.', 'BELANJA MODAL'], '5.2', g('5.2'), 1), ...['5.2.01', '5.2.02', '5.2.03', '5.2.04', '5.2.05'].map((k) => row(['', NM_REK[k] || k], k, g(k))),
+      row(['III.', 'BELANJA TIDAK TERDUGA'], '5.3', g('5.3'), 1), row(['IV.', 'BELANJA TRANSFER'], '5.4', g('5.4'), 1),
+    ].join('');
+    return `<div class="bx">${kop2('DINAS LINGKUNGAN HIDUP', 'LAPORAN REALISASI ANGGARAN')}<div class="j3" style="text-align:center;font-weight:700;font-size:11pt">${tglAkhirLra(doc)}</div>
+      <table class="bx-tb" style="margin-top:10pt;font-size:7pt;line-height:8.5pt">${colg([26, 236, 40, 80, 80, 42])}<thead><tr class="hd"><th>No.</th><th>Uraian</th><th>Cat.</th><th>Anggaran (Rp)</th><th>Jumlah (Rp)</th><th>%</th></tr>${nmr(6).replace('<th>(2)</th>', '<th>(3)</th>')}</thead><tbody>${body}</tbody></table>${ttd(doc, ctx)}</div>`;
+  }
+  function rekapPptk(doc, ctx) {
+    const bp = isBpBook(ctx.buku), { t } = blnSub(doc);
+    const L = (doc.pptk || []).filter((p) => bp || norm(p.bidang) === norm(ctx.buku)).slice().sort((a, b) => rankBid(a.bidang) - rankBid(b.bidang) || a.nama.localeCompare(b.nama));
+    const T = [0, 0, 0, 0, 0, 0];
+    const body = L.map((p, i) => { const v = [p.jumlahSub, p.pagu, p.lalu, p.ini, p.sd, p.pagu - p.sd]; v.forEach((x, k) => (T[k] += x));
+      return `<tr><td class="c">${i + 1}.</td><td>${esc(p.nama)}${p.nip ? `<br>NIP. ${esc(p.nip)}` : ''}</td><td>${esc(p.bidang)}</td><td class="c">${p.jumlahSub} Kegiatan</td>${v.slice(1).map((x) => `<td class="n">${rp2(x)}</td>`).join('')}</tr>`; }).join('');
+    return wideDoc(doc, ctx, 'DAFTAR REKAPITULASI KEGIATAN PPTK', t, `<table class="bx-tb bx-w bx-l" style="margin-top:8pt">${colg([22, 170, 150, 56, 80, 80, 80, 80, 80])}<thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Nama PPTK</th><th rowspan="2">Bagian/Bidang</th><th rowspan="2">Jumlah Kegiatan</th><th rowspan="2">Nilai Pagu</th><th colspan="4">REALISASI</th></tr><tr class="hd"><th>Bulan Lalu</th><th>Bulan Ini</th><th>s.d Bulan Ini</th><th>Sisa</th></tr>${nmr(9).replace('<th>(2)</th><th>(3)</th>', '<th>(2)</th><th>(3)</th>')}</thead>
+      <tbody>${body}<tr class="sm bd"><td colspan="3" style="text-align:right">JUMLAH</td><td class="c">${T[0]} Kegiatan</td>${T.slice(1).map((x) => `<td class="n">${rp2(x)}</td>`).join('')}</tr></tbody></table>`);
+  }
+  function realisasiPptk(doc, ctx) {
+    const bp = isBpBook(ctx.buku), { py, pm } = blnSub(doc);
+    const L = (doc.pptk || []).filter((p) => bp || norm(p.bidang) === norm(ctx.buku)).slice().sort((a, b) => rankBid(a.bidang) - rankBid(b.bidang) || a.nama.localeCompare(b.nama));
+    const subs = doc.subkegiatan || [];
+    const sp = (b, w, j) => Number(b.split?.[j]?.[w]) || 0;
+    return L.map((p) => {
+      const mine = subs.filter((s) => s.pptk === p.nama).sort((a, b) => String(a.kode).localeCompare(String(b.kode)));
+      const T = new Array(8).fill(0);
+      const vals = (b) => { const lalu = ['lsGaji', 'lsBarang', 'upGu', 'tu'].reduce((a, w) => a + sp(b, w, 'lalu'), 0); const ini = ['lsGaji', 'lsBarang', 'upGu', 'tu'].map((w) => sp(b, w, 'ini')); const pagu = Number(b.pagu) || 0; const sd = lalu + ini.reduce((a, x) => a + x, 0); return [pagu, lalu, ...ini, sd, pagu - sd]; };
+      const cell = (v) => `${v.slice(0, 6).map((x) => `<td class="n">${rp2(x)}</td>`).join('')}<td class="n">${rp2(v[6] ?? 0)}</td><td class="n">${pct2(v[6], v[0]).replace('%', '')}</td><td class="n">${rp2(v[0] - v[6])}</td>`;
+      const rowOf = (v) => { const o = [v[0], v[1], v[2], v[3], v[4], v[5], v[6]]; const sd = v[6], pagu = v[0]; return `${[0, 1, 2, 3, 4, 5].map((i) => `<td class="n">${rp2(o[i])}</td>`).join('')}<td class="n">${rp2(sd)}</td><td class="n">${rp2(pagu ? (sd / pagu) * 100 : 0)}</td><td class="n">${rp2(pagu - sd)}</td>`; };
+      let totalPagu = 0, totalReal = 0;
+      const body = mine.map((s) => {
+        const bl = (s.belanja || []).filter((b) => b.pagu > 0 || vals(b)[6] > 0).sort((a, b) => String(a.kode).localeCompare(String(b.kode)));
+        const sv = bl.map(vals).reduce((a, v) => a.map((x, i) => x + v[i]), new Array(7).fill(0));
+        totalPagu += sv[0]; totalReal += sv[6]; sv.forEach((x, i) => (T[i] += x));
+        return `<tr class="bd"><td class="kd">${esc(s.kode)}</td><td>${esc(s.nama)}</td>${rowOf(sv)}</tr>` + bl.map((b) => `<tr><td class="kd">${esc(b.kode)}</td><td>${esc(b.nama)}</td>${rowOf(vals(b))}</tr>`).join('');
+      }).join('');
+      return `<div class="bx bx-pg">${kop2('KARTU KENDALI REALISASI ANGGARAN PPTK', `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ${py}`).replace('<div class="j2">KARTU KENDALI REALISASI ANGGARAN PPTK</div>', '<div class="j2">KARTU KENDALI REALISASI ANGGARAN PPTK</div>')}
+        <table class="bx-hd" style="margin-top:8pt">${[['Nama PPTK', p.nama], ['NIP', p.nip || ''], ['Jumlah Kegiatan', `${mine.length} Kegiatan`], ['Total Pagu Anggaran', `Rp. ${rp2(totalPagu)}`], ['Total Realisasi', `Rp. ${rp2(totalReal)}`]].map((r) => `<tr><td style="width:110pt">${r[0]}</td><td style="width:10pt">:</td><td>${esc(r[1])}</td></tr>`).join('')}</table>
+        <table class="bx-tb" style="margin-top:8pt;font-size:5.6pt;line-height:6.8pt">${colg([62, 96, 52, 46, 42, 42, 42, 42, 50, 24, 40])}<thead><tr class="hd"><th rowspan="2">Kode DPA / Kode Rekening</th><th rowspan="2">Uraian</th><th rowspan="2">Pagu Anggaran</th><th rowspan="2">Realisasi Bulan Lalu</th><th colspan="4">Realisasi s.d Bulan Ini</th><th rowspan="2">Realisasi s/d Bulan Ini</th><th rowspan="2">% Realisasi</th><th rowspan="2">Sisa Pagu Anggaran</th></tr><tr class="hd"><th>LS Gaji dan Tunjangan</th><th>LS Barang Jasa</th><th>UP/GU</th><th>TU</th></tr>${nmr(11)}</thead>
+        <tbody>${body}<tr class="sm bd"><td colspan="2" style="text-align:right">JUMLAH</td>${rowOf(T)}</tr></tbody></table>${ttd(doc, ctx)}</div>`;
+    }).join('') || `<div class="bx">${kop2('KARTU KENDALI REALISASI ANGGARAN PPTK', `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ${py}`)}<p>Tidak ada PPTK pada akun ini.</p></div>`;
+  }
+
   const LIST = [
     { id: 'bp-01', no: '01', judul: 'BKU — Buku Kas Umum', desc: 'Buku Kas Umum bulan terpilih: saldo bulan lalu, transaksi, jumlah BP/BPP, dan rincian sisa kas', render: bku },
     { id: 'bp-02', no: '02', judul: 'Buku Pembantu Kas Tunai', desc: 'Mutasi kas tunai bulan terpilih (BP; BPP ikut akun bidang)', render: pembantu('kas') },
@@ -567,6 +810,19 @@
     { id: 'bp-17', no: '17', judul: 'Register SPM / SP2D', desc: 'Daftar SPM dan SP2D yang diterima pada bulan terpilih', render: registerSpm, o: 'landscape' },
     { id: 'bp-18', no: '18', judul: 'DTH — Daftar Transaksi Harian', desc: 'Daftar transaksi harian: SPM/SP2D, uraian, potongan pajak, NPWP, NTPN dan ID billing', render: dth, o: 'landscape' },
     { id: 'bp-19', no: '19', judul: 'Rekap Transaksi Harian (RTH)', desc: 'Rekap jumlah dan nilai SPM/SP2D serta potongan pajak per bagian/bidang', render: rth },
+    { id: 'bp-20', no: '20', judul: 'Rekap Penerimaan dan Pengeluaran NPD (Panjar)', desc: 'Rekap panjar per sub kegiatan: panjar, di-SPJ-kan, pengembalian, setoran kas daerah dan sisa', render: rekapNpd, o: 'landscape' },
+    { id: 'bp-21', no: '21', judul: 'Register Panjar dan SPJ UP/GU', desc: 'Register panjar UP/GU per rekening: bulan lalu, bulan ini, s.d. bulan ini', render: regPanjar('gu'), o: 'landscape' },
+    { id: 'bp-22', no: '22', judul: 'Register Panjar dan SPJ TU', desc: 'Register panjar TU per rekening: bulan lalu, bulan ini, s.d. bulan ini', render: regPanjar('tu'), o: 'landscape' },
+    { id: 'bp-23a', no: '23', judul: 'Saldo Bulan Lalu — Pencatatan Pajak', desc: 'Rekap pencatatan pajak: bulan lalu, bulan ini, s.d. bulan ini', render: saldoPajak, o: 'landscape' },
+    { id: 'bp-23b', no: '23', judul: 'Saldo Bulan Lalu — Pencatatan Pembukuan', desc: 'Rekap pencatatan pembukuan (BKU, buku pembantu, rekap UP/GU & TU)', render: saldoPembukuan, o: 'landscape' },
+    { id: 'bp-26', no: '26', judul: 'Rekap Perjalanan Dinas Dalam Daerah', desc: 'Rekap biaya SPPD dalam daerah (dari modul Perjalanan Dinas yang terhubung ke BKU)', render: rekapSppdDalam, o: 'landscape', sppd: true },
+    { id: 'bp-27', no: '27', judul: 'Rekap Perjalanan Dinas Luar Daerah', desc: 'Rekap biaya SPPD luar daerah termasuk hotel dan tiket pesawat', render: rekapSppdLuar, o: 'landscape', sppd: true },
+    { id: 'bp-28', no: '28', judul: 'Rekap Hotel', desc: 'Rekap biaya hotel perjalanan dinas', render: rekapHotel, o: 'landscape', sppd: true },
+    { id: 'bp-29', no: '29', judul: 'Rekap Penerimaan dan Pembayaran Pajak UP/GU/TU', desc: 'Pajak dipungut dan disetor beserta NTPN dan NPWP', render: rekapPajak, o: 'landscape' },
+    { id: 'bp-30', no: '30', judul: 'Rekap Laporan Realisasi Anggaran', desc: 'LRA per kode rekening (5, 5.1, 5.1.01, ...)', render: rekapLra },
+    { id: 'bp-31a', no: '31', judul: 'Laporan Realisasi Anggaran', desc: 'LRA format kategori A. Pendapatan, B. Belanja Daerah', render: lraDoc },
+    { id: 'bp-31b', no: '31', judul: 'Daftar Rekapitulasi Kegiatan PPTK', desc: 'Jumlah kegiatan, pagu dan realisasi per PPTK', render: rekapPptk, o: 'landscape' },
+    { id: 'bp-32', no: '32', judul: 'Kartu Kendali Realisasi Anggaran per PPTK', desc: 'Satu halaman per PPTK: pagu, realisasi bulan lalu, LS/UPGU/TU, sisa', render: realisasiPptk },
   ];
   window.LapBP = { LIST, isBpBook, tglTutupDefault, terbilang, norm, BP_NAME };
 })();

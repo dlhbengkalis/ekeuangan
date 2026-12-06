@@ -1400,7 +1400,7 @@
 
   // Laporan BP/BPP format baku (modul lapbp.js): diurutkan sesuai nomor pada paket format
   for (const r of (window.LapBP?.LIST || []).slice().reverse()) {
-    REPORTS.unshift({ id: r.id, bp: true, grp: 'Laporan BP/BPP (format baku)', judul: `${r.no}. ${r.judul}`, desc: r.desc, o: r.o || 'portrait', noKop: true, noTitle: true, cls: 'bx-paper', margin: r.o === 'landscape' ? '28pt 28pt 24pt' : '34pt 28.4pt 28pt',
+    REPORTS.unshift({ id: r.id, bp: true, grp: 'Laporan BP/BPP (format baku)', judul: `${r.no}. ${r.judul}`, desc: r.desc, o: r.o || 'portrait', noKop: true, noTitle: true, needSppd: !!r.sppd, cls: 'bx-paper', margin: r.o === 'landscape' ? '28pt 28pt 24pt' : '34pt 28.4pt 28pt',
       body: (d, ctx) => r.render(d, ctx), ttd: () => '' });
   }
 
@@ -1435,6 +1435,12 @@
     if (rep.bp) {
       ctx.buku = S.buku || 'BP';
       ctx.tgl = params.get('tgl') || window.LapBP.tglTutupDefault(d.lap?.periode || '');
+    }
+    if (rep.needSppd) {
+      try {
+        const [sp, pg] = await Promise.all([api('/api/penatausahaan/sppd'), api('/api/penatausahaan/sppd-master/pegawai')]);
+        ctx.sppd = sp.rows || []; ctx.pegawai = pg.rows || [];
+      } catch (e) { ctx.sppd = null; }
     }
     if (rep.rfk) {
       const r2 = await loadRfk2();

@@ -42,3 +42,10 @@ e('ADM SPD ini BJ',A.m.spd.ini[1],3743880397);e('ADM SPJ ini TU',A.k.spj.ini[3],
   e('RTH total pajak', Object.values(R).reduce((s, r) => s + r.pajak, 0), 54462184);
   e('DTH jumlah', doc3.lap.dth.reduce((s, r) => s + r.jumlah, 0), 54462184);
 }
+
+// --- register panjar per rekening (21–22)
+{
+  const P = doc3.lap.pjr;
+  const sum = (t, b) => Object.values(P).reduce((s, r) => s + r[t][b].reduce((a, c) => a + c, 0), 0);
+  console.log('pjr keys', Object.keys(P).length, 'gu ini', JSON.stringify(Object.values(P).reduce((a, r) => a.map((x, i) => x + r.gu.ini[i]), [0,0,0,0])), 'tu ini', JSON.stringify(Object.values(P).reduce((a, r) => a.map((x, i) => x + r.tu.ini[i]), [0,0,0,0])));
+}
