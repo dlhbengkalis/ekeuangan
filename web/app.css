@@ -965,8 +965,3 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .bx-wide .bx-ls.bx-t21 thead tr:first-child th:first-child { white-space: nowrap; padding: 0; }
 .bx-ttd.tl.tl32 { height: 100pt; break-inside: avoid; }
 .bx-l32 + .bx-l32 { break-before: page; }
-/* pratinjau layar: tiap blok halaman (mis. per PPTK) tampil sebagai lembar terpisah */
-@media screen {
-  .bx-pg:not(:last-child) { margin-bottom: 30pt; padding-bottom: 30pt; border-bottom: 2px dashed #9aa3af; }
-  .bx-l32 { min-height: 760pt; }
-}

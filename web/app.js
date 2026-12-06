@@ -1633,6 +1633,19 @@
   /** Pratinjau layar per halaman A4: tabel utama dipecah per baris (kepala tabel diulang), sama seperti hasil cetak. */
   function paginatePreview(paper, orient) {
     try {
+      // beberapa blok halaman (mis. satu PPTK per halaman, laporan 32): tiap blok dipaginasi sendiri-sendiri
+      const blks = [...paper.querySelectorAll(':scope > .bx-l32')];
+      if (blks.length > 1) {
+        let anchor = paper;
+        blks.forEach((b, k) => {
+          const sh = paper.cloneNode(true);
+          [...sh.querySelectorAll(':scope > .bx-l32')].forEach((x, i) => { if (i !== k) x.remove(); });
+          anchor.after(sh); paginatePreview(sh, orient); anchor = sh.nextElementSibling || sh;
+        });
+        paper.classList.add('pv-src');
+        const nos = [...document.querySelectorAll('.pv-pages .pv-no')]; nos.forEach((f, i) => { f.textContent = `${i + 1}/${nos.length}`; });
+        return;
+      }
       const PT = 96 / 72, pageH = (orient === 'portrait' ? 841.9 : 595.3) * PT;
       const cs = getComputedStyle(paper), padT = parseFloat(cs.paddingTop), padB = parseFloat(cs.paddingBottom);
       const H = pageH - padT - padB, pr = paper.getBoundingClientRect();
