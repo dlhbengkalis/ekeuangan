@@ -1108,7 +1108,7 @@
     const bar = (v) => `<div class="pbar${v > 100.0000001 ? ' over' : ''}"><i style="width:${Math.max(0, Math.min(100, v)).toFixed(1)}%"></i></div>`;
     const rows = reks.map((x, i) => {
       const q = calc(x);
-      const pk = (x.pekerjaan || []).map((p) => `<div class="pk">${p.selesai ? '✅' : '◻️'} ${esc(p.nama)}</div>`).join('');
+      const pk = (x.pekerjaan || []).map((p) => `<div class="pk">${p.selesai ? '✅' : '◻️'} ${esc(p.nama)}${p.cv ? ` <span class="muted">· ${esc(p.cv)}${p.nilai ? ` · Rp ${rp(p.nilai)}` : ''}</span>` : ''}</div>`).join('');
       return `<tr data-key="${esc(x.key)}"><td class="muted">${i + 1}</td>
         <td><div class="rk-nama">${esc(x.nama)}</div><div class="kode">${esc(x.kode)}${x.bm ? ' <span class="tag">Modal</span>' : ''}${x.baru ? ' <span class="tag" title="Rekening baru dari DPA">Baru DPA</span>' : ''}</div>${pk}</td>
         <td class="num">${rp(x.pagu)}</td><td class="num">${q.k ? rp(q.k) : '<span class="muted">-</span>'}</td><td class="num ${q.sisa < -0.5 ? 'warn' : ''}">${rp(q.sisa)}</td>
@@ -1165,12 +1165,24 @@
     const g = r.idx.get(key), ro = !canRfk();
     const F = Array.from({ length: 12 }, (_, i) => (g ? g.f[i] : 0)), Kv = Array.from({ length: 12 }, (_, i) => (g ? g.k[i] : 0));
     const inp = (t, i, v) => ro ? `<span>${t === 'k' ? fmtNum(v) : fmtVol(v)}</span>` : `<input class="input num" name="${t}-${i}" value="${fmtIn(v, t === 'k')}" inputmode="decimal" autocomplete="off" placeholder="-">`;
+    const pkCard = (p = {}) => `<div class="pk-card" data-vol="${p.vol ?? ''}" data-sat="${esc(p.sat || '')}" data-x="${esc(JSON.stringify(p.x || []))}">
+        <div class="pk-h"><label class="pk-chk"><input type="checkbox" class="pk-selesai" ${p.selesai ? 'checked' : ''} ${ro ? 'disabled' : ''}> Selesai</label>
+          <input class="input pk-nama" value="${esc(p.nama || '')}" placeholder="Nama pekerjaan" ${ro ? 'readonly' : ''}>
+          ${ro ? '' : `<button type="button" class="icon-btn" title="Hapus pekerjaan" data-pk-del>${ic('trash')}</button>`}</div>
+        <div class="pk-g">
+          <label>CV/PT<input class="input pk-cv" value="${esc(p.cv || '')}" placeholder="Nama CV / PT" ${ro ? 'readonly' : ''}></label>
+          <label>Nilai Kontrak (Rp)<input class="input pk-nilai num" value="${fmtIn(p.nilai, true)}" inputmode="decimal" placeholder="0" ${ro ? 'readonly' : ''}></label>
+          <label>Masa Kontrak<input class="input pk-masa" value="${esc(p.masa || '')}" placeholder="mis. 1 Agu s.d. 30 Sep 2026" ${ro ? 'readonly' : ''}></label>
+          <label>Waktu (Hari Kalender)<input class="input pk-hari num" value="${fmtIn(p.hari)}" inputmode="numeric" placeholder="0" ${ro ? 'readonly' : ''}></label>
+        </div></div>`;
     const body = `<div class="rfk-form">
       <table class="rf-t"><thead><tr><th>Bulan</th><th class="num">Realisasi Fisik${x.sat ? ` (${esc(x.sat)})` : ''}</th><th class="num">Realisasi Keuangan (Rp)</th><th class="num">Fisik kum.</th><th class="num">Keuangan kum.</th></tr></thead>
       <tbody>${BULAN.map((n, i) => `<tr><td>${n}</td><td class="in">${inp('f', i, F[i])}</td><td class="in">${inp('k', i, Kv[i])}</td><td class="num" data-c="fp-${i}"></td><td class="num" data-c="kp-${i}"></td></tr>`).join('')}</tbody>
       <tfoot><tr><td>Jumlah</td><td class="num" data-c="tf"></td><td class="num" data-c="tk"></td><td class="num" data-c="tfp"></td><td class="num" data-c="tkp"></td></tr>
         <tr class="rf-ag"><td>Anggaran</td><td class="num">${fmtVol(x.vol)} ${esc(x.sat)}</td><td class="num">${rp(x.pagu)}</td><td></td><td></td></tr>
-        <tr class="rf-ag"><td>Sisa</td><td class="num" data-c="sf"></td><td class="num" data-c="sk"></td><td></td><td></td></tr></tfoot></table></div>`;
+        <tr class="rf-ag"><td>Sisa</td><td class="num" data-c="sf"></td><td class="num" data-c="sk"></td><td></td><td></td></tr></tfoot></table>
+      <div class="pk-sec"><div class="pk-title">Pekerjaan</div><div class="pk-list">${(x.pekerjaan || []).map(pkCard).join('')}</div>
+        ${ro ? '' : `<button type="button" class="btn" data-pk-add>${ic('plus')} Tambah pekerjaan</button>`}</div></div>`;
     const bg = modal(`Realisasi Fisik dan Keuangan`, body, async (fd) => {
       if (ro) return;
       const val = (t, i) => parseNum(fd.get(`${t}-${i}`));
@@ -1178,6 +1190,15 @@
         const f = [0, 1, 2].map((j) => val('f', tw * 3 + j)), k = [0, 1, 2].map((j) => val('k', tw * 3 + j));
         await api('/api/rfk/v2/real', { method: 'PUT', body: { sub: x.sub, triwulan: tw + 1, rows: [{ key, f, k }] } });
       }
+      const pekerjaan = [...bg.querySelectorAll('.pk-card')].map((c) => {
+        const q = (n) => c.querySelector(n).value.trim();
+        const o = { nama: q('.pk-nama'), selesai: c.querySelector('.pk-selesai').checked, cv: q('.pk-cv'), nilai: parseNum(q('.pk-nilai')), masa: q('.pk-masa'), hari: parseNum(q('.pk-hari')) };
+        if (c.dataset.vol !== '') o.vol = Number(c.dataset.vol);
+        if (c.dataset.sat) o.sat = c.dataset.sat;
+        try { const xs = JSON.parse(c.dataset.x || '[]'); if (xs.length) o.x = xs; } catch { /* abaikan */ }
+        return o;
+      }).filter((p) => p.nama);
+      await api('/api/rfk/v2/pekerjaan', { method: 'PUT', body: { key, pekerjaan } });
       await loadRfk2(true); toast('Realisasi fisik dan keuangan tersimpan.'); render();
     }, ro ? 'Tutup' : 'Simpan');
     const recalc = () => {
@@ -1196,6 +1217,12 @@
     };
     bg.addEventListener('input', recalc);
     bg.addEventListener('focusout', (e) => { if (e.target.matches('input[name]')) { e.target.value = fmtIn(parseNum(e.target.value), e.target.name.startsWith('k')); } });
+    bg.addEventListener('click', (e) => {
+      if (e.target.closest('[data-pk-add]')) {
+        const l = $('.pk-list', bg); l.insertAdjacentHTML('beforeend', pkCard({}));
+        l.lastElementChild.querySelector('.pk-nama').focus();
+      } else if (e.target.closest('[data-pk-del]')) e.target.closest('.pk-card').remove();
+    });
     recalc();
   }
 

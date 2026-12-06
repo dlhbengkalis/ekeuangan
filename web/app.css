@@ -998,3 +998,16 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 #rfk-table th.sd, #rfk-table td.sd { min-width: 120px; }
 #rfk-table td.sd .pbar { min-width: 100px; }
 .rf-t tfoot tr.rf-ag td { font-weight: 500; }
+
+/* RFK form: pekerjaan (kontrak) */
+.pk-sec { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.pk-title { font-weight: 600; font-size: 13px; }
+.pk-list { display: flex; flex-direction: column; gap: 8px; }
+.pk-card { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--surface-2); }
+.pk-h { display: flex; align-items: center; gap: 8px; }
+.pk-chk { display: flex; align-items: center; gap: 5px; font-size: 12px; white-space: nowrap; }
+.pk-h .pk-nama { flex: 1; min-width: 0; height: 30px; font-size: 12.5px; font-weight: 600; }
+.pk-g { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.pk-g label { display: flex; flex-direction: column; gap: 2px; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.pk-g .input { height: 30px; font-size: 12.5px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.pk-g .input.num { text-align: right; }

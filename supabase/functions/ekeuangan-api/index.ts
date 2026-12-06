@@ -1186,7 +1186,11 @@ async function handle(req: Request): Promise<Response> {
     const loadMaster = async () => {
       const rows = await sql`select doc from ekeuangan.rfk_master where id = 1`;
       if (!rows.length) throw new HttpError(503, 'Master RFK belum dimuat.');
-      return syncRfkMaster(rows[0].doc, await buildDoc());
+      const mm = syncRfkMaster(rows[0].doc, await buildDoc());
+      // pekerjaan per rekening yang diubah/ditambah pengguna (data kontrak) menggantikan isian master
+      const ov: Any = (await sql`select value from ekeuangan.pengaturan where key = 'rfk_pk'`.catch(() => [] as Any[]))[0]?.value || {};
+      for (const it of mm.items as Any[]) if (it.lv === 'R' && Array.isArray(ov[it.key])) it.pekerjaan = ov[it.key];
+      return mm;
     };
     if (seg.length === 3 && m === 'GET') {
       const master = await loadMaster();
@@ -1205,6 +1209,24 @@ async function handle(req: Request): Promise<Response> {
         real: rows.map((r: Any) => [r.rek_key, Number(r.bulan), Number(r.fisik), Number(r.keuangan)]),
         terakhir: last ? { diubah: last.diubah, oleh: last.oleh } : null,
       });
+    }
+    if (seg[3] === 'pekerjaan' && seg.length === 4 && m === 'PUT') {
+      requireRole(me, ['admin', 'bendahara', 'pptk']);
+      const b = await body();
+      const master = await loadMaster();
+      const key = str(b.key, 80);
+      if (!(master.items || []).some((x: Any) => x.lv === 'R' && x.key === key)) throw new HttpError(400, 'Rekening tidak dikenal.');
+      const list = Array.isArray(b.pekerjaan) ? b.pekerjaan : [];
+      if (list.length > 50) throw new HttpError(400, 'Terlalu banyak pekerjaan.');
+      const num = (v: unknown, max: number) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= max ? n : 0; };
+      const clean = list.map((p: Any) => ({
+        nama: str(p.nama, 300), selesai: !!p.selesai, cv: str(p.cv, 200), nilai: num(p.nilai, 1e14), masa: str(p.masa, 200), hari: num(p.hari, 100000),
+        ...(p.vol != null ? { vol: num(p.vol, 1e12) } : {}), ...(p.sat ? { sat: str(p.sat, 40) } : {}),
+        ...(Array.isArray(p.x) ? { x: p.x.slice(0, 10).map((t: unknown) => str(t, 200)) } : {}),
+      })).filter((p: Any) => p.nama);
+      await sql`insert into ekeuangan.pengaturan (key, value, diubah, diubah_oleh) values ('rfk_pk', ${sql.json({ [key]: clean })}, now(), ${me.id})
+        on conflict (key) do update set value = ekeuangan.pengaturan.value || excluded.value, diubah = now(), diubah_oleh = excluded.diubah_oleh`;
+      return json(req, { ok: true });
     }
     if (seg[3] === 'real' && seg.length === 4 && m === 'PUT') {
       requireRole(me, ['admin', 'bendahara', 'pptk']);
