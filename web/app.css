@@ -846,3 +846,13 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-ttd.tl.tl21 { font-size: 7pt; line-height: 8.5pt; } .bx-ttd.tl.tl21 .sp { height: 42.3pt; }
 .bx-wide .bx-ls.bx-t21 tbody tr.sm { height: 11.9pt; }
 .bx-ttd.tl.tl21 .sp { height: 43.4pt; }
+
+/* 23 — Saldo Bulan Lalu (Pajak | Pembukuan) */
+.bx-l23 { width: 760.5pt !important; }
+.bx-wide .bx-ls.bx-t23 { font-size: 7pt; line-height: 8.5pt; }
+.bx-wide .bx-ls.bx-t23 th, .bx-wide .bx-ls.bx-t23 td { padding: 0 2.7pt; vertical-align: middle; }
+.bx-wide .bx-ls.bx-t23 tr.nm th { font-size: 7pt; line-height: 8.7pt; height: 8.7pt; padding: 0; white-space: nowrap; }
+.bx-wide .bx-ls.bx-t23 tbody tr { height: 14.6pt; } .bx-wide .bx-ls.bx-t23 tbody td { white-space: nowrap; }
+.bx-wide .bx-ls.bx-t23 tbody td.n { text-align: right; } .bx-wide .bx-ls.bx-t23 tbody td.c { text-align: center; }
+.bx-ttd.tl.tl23p { font-size: 7pt; line-height: 8.5pt; } .bx-ttd.tl.tl23p .sp { height: 42.5pt; }
+.bx-ttd.tl.tl23b { font-size: 8pt; line-height: 10pt; } .bx-ttd.tl.tl23b .sp { height: 48pt; }

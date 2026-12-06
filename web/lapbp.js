@@ -717,7 +717,15 @@
 
   // ------------------------------------------------------------------ 23 — Saldo bulan lalu: Pajak | Pembukuan
   const sum4 = (a) => (a || [0, 0, 0, 0]).reduce((x, y) => x + y, 0);
-  function tabelSaldo(doc, ctx, judul, rows) {
+  const SALDO_P = [17.6, 166.7, 63.8, 63.8, 63.8, 63.8, 63.8, 63.8, 63.8, 63.8, 65.8], SALDO_B = [17.6, 130.4, 68, 68.1, 68.1, 68, 68.1, 68.1, 68, 68.1, 68];
+  function saldoLS(doc, ctx, judul, body, W, tl, nomor) {
+    const { t } = blnSub(doc);
+    return `<div class="bx bx-wide bx-l12 bx-l23 ${tl}">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 10, judul], [78, 10, t]])}
+      <table class="bx-tb bx-w bx-ls bx-t23" style="margin-top:75.4pt;width:${W.reduce((x, y) => x + y, 0).toFixed(1)}pt">${colg(W)}
+      <thead><tr style="height:17pt"><th rowspan="2">No</th><th rowspan="2">Uraian</th><th colspan="3">Bulan Lalu</th><th colspan="3">Bulan Ini</th><th colspan="3">s.d Bulan Ini</th></tr>
+      <tr style="height:16.4pt">${['Penerimaan', 'Pengeluaran', 'Saldo'].map((x) => `<th>${x}</th>`).join('').repeat(3)}</tr>${nomor ? nmr([1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) : ''}</thead><tbody>${body}</tbody></table>${ttdLS(doc, ctx, 41.3, tl === 'p' ? 'tl23p' : 'tl23b')}</div>`;
+  }
+  function tabelSaldo(doc, ctx, judul, rows, W = SALDO_B, tl = 'b') {
     const { t } = blnSub(doc);
     const cell = (pen, peng, sal) => `<td class="n">${pen === null ? '' : rp2(pen)}</td><td class="n">${peng === null ? '' : rp2(peng)}</td><td class="n">${rp2(sal)}</td>`;
     const body = rows.map((r, i) => {
@@ -726,15 +734,13 @@
       const sLalu = r.only ? r.lalu[2] : lp - lg, sIni = r.only ? r.ini[2] : ip - ig, sSd = r.only ? r.sd : sdP - sdG;
       return `<tr><td class="c">${i + 1}.</td><td>${esc(r.n)}</td>${cell(r.only ? null : lp, r.only ? null : lg, sLalu)}${cell(r.only ? null : ip, r.only ? null : ig, sIni)}${cell(sdP, sdG, sSd)}</tr>`;
     }).join('');
-    return wideDoc(doc, ctx, judul, t, `<table class="bx-tb bx-w bx-l" style="margin-top:8pt">${colg([22, 170, ...Array(9).fill(66)])}
-      <thead><tr class="hd"><th rowspan="2">No</th><th rowspan="2">Uraian</th><th colspan="3">Bulan Lalu</th><th colspan="3">Bulan Ini</th><th colspan="3">s.d Bulan Ini</th></tr>
-      <tr class="hd">${['Penerimaan', 'Pengeluaran', 'Saldo'].map((x) => `<th>${x}</th>`).join('').repeat(3)}</tr>${nmr([1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])}</thead><tbody>${body}</tbody></table>`);
+    return saldoLS(doc, ctx, judul, body, W, tl, true);
   }
   function saldoPajak(doc, ctx) {
     const A = doc.lap?.adm || { m: {}, k: {} }, LJ = doc.lap?.lalu?.j || {}, bp = isBpBook(ctx.buku);
     const ini = (m, k) => [m.reduce((a, x) => a + sum4(A.m[x]?.ini), 0), k.reduce((a, x) => a + sum4(A.k[x]?.ini), 0)];
     const R = [['Setoran Kas Daerah', 'setor', [], ['setor']], ['PPN', 'ppn', ['ppn'], ['ppn']], ['PPh 21', 'pph21', ['pph21'], ['pph21']], ['PPh 22', 'pph22', ['pph22'], ['pph22']], ['PPh 23', 'pph23', ['pph23'], ['pph23']], ['PPh - Final', 'pph4', ['pph4'], ['pph4']], ['Lain-lain', 'lain', ['lain'], ['lain']], ['Iuran Wajib Pajak', 'iwp', ['iwp1', 'iwp8'], ['iwp1', 'iwp8']], ['Tabungan Perumahan Pegawai', 'tapera', ['tapera', 'zakat'], ['tapera', 'zakat']], ['Lainnya (Pajak Restoran/Retribusi Daerah)', 'pRest', ['pRest'], ['pRest']], ['Lainnya (Pajak Hotel/Retribusi Daerah)', 'pHotel', ['pHotel'], ['pHotel']], ['Lainnya (Pajak Lainnya/Retribusi Daerah)', 'pLain', ['pLain'], ['pLain']]];
-    return tabelSaldo(doc, ctx, 'REKAPITULASI PENCATATAN PAJAK', R.map(([n, k, m, kk]) => ({ n, lalu: bp ? (LJ[k] || [0, 0]) : [0, 0], ini: ini(m, kk) })));
+    return tabelSaldo(doc, ctx, 'REKAPITULASI PENCATATAN PAJAK', R.map(([n, k, m, kk]) => ({ n, lalu: bp ? (LJ[k] || [0, 0]) : [0, 0], ini: ini(m, kk) })), SALDO_P, 'p');
   }
   function saldoPembukuan(doc, ctx) {
     const lap = doc.lap || {}, LP = lap.lalu?.p || {}, L = lap.led || {}, B = lap.bku || {}, A = lap.adm || { m: {}, k: {} }, bp = isBpBook(ctx.buku);
@@ -742,8 +748,7 @@
       const sa = Number(doc.bkuSaldoAwal) || 0, bk = doc.bku || [];
       const pen = bk.reduce((a, r) => a + (r.penerimaan || 0), 0), peng = bk.reduce((a, r) => a + (r.pengeluaran || 0), 0);
       const t = blnSub(doc).t;
-      return wideDoc(doc, ctx, 'REKAPITULASI PENCATATAN PEMBUKUAN', t, `<table class="bx-tb bx-w bx-l" style="margin-top:8pt">${colg([22, 170, ...Array(9).fill(66)])}<thead><tr class="hd"><th rowspan="2">No</th><th rowspan="2">Uraian</th><th colspan="3">Bulan Lalu</th><th colspan="3">Bulan Ini</th><th colspan="3">s.d Bulan Ini</th></tr><tr class="hd">${['Penerimaan', 'Pengeluaran', 'Saldo'].map((x) => `<th>${x}</th>`).join('').repeat(3)}</tr></thead>
-        <tbody><tr><td class="c">1.</td><td>BUKU KAS UMUM BPP</td><td></td><td></td><td class="n">${rp2(sa)}</td><td class="n">${rp2(pen)}</td><td class="n">${rp2(peng)}</td><td class="n">${rp2(pen - peng)}</td><td></td><td></td><td class="n">${rp2(sa + pen - peng)}</td></tr></tbody></table>`);
+      return saldoLS(doc, ctx, 'REKAPITULASI PENCATATAN PEMBUKUAN', `<tr><td class="c">1.</td><td>BUKU KAS UMUM BPP</td><td></td><td></td><td class="n">${rp2(sa)}</td><td class="n">${rp2(pen)}</td><td class="n">${rp2(peng)}</td><td class="n">${rp2(pen - peng)}</td><td></td><td></td><td class="n">${rp2(sa + pen - peng)}</td></tr>`, SALDO_B, 'b', true);
     }
     const lb = (k) => LP[k] || [0, 0];
     const bppOpen = (kd) => Object.entries(lap.books || {}).filter(([n]) => !isBpBook(n)).reduce((a, [, b]) => a + (Number(b[kd]?.lalu) || 0), 0);
