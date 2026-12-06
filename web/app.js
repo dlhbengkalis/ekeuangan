@@ -366,9 +366,16 @@
   const findRek = (k, r) => findSub(k)?.belanja.find((x) => x.kode === r);
   const dpaDone = async (msg) => { toast(msg); await loadApp(true); render(); };
   function dpaEditSub(k) {
-    const sub = findSub(k);
-    modal(`Ubah Sub Kegiatan — ${k}`, `<div class="field"><label>Nama sub kegiatan</label><input class="input" name="nama" value="${esc(sub.nama)}" required></div>`,
-      async (fd) => { await api(dpaUrl(k), { method: 'PUT', body: { nama: fd.get('nama') } }); await dpaDone('Sub kegiatan diubah.'); });
+    const sub = findSub(k), d = S.app;
+    modal(`Ubah Sub Kegiatan — ${k}`, `
+      <div class="field"><label>Program</label><select class="input" name="programKode">${d.programs.map((p) => `<option value="${esc(p.kode)}" ${p.kode === sub.programKode ? 'selected' : ''}>${esc(p.kode)} — ${esc(p.nama)}</option>`).join('')}</select></div>
+      <div class="field"><label>Kode sub kegiatan</label><input class="input" value="${esc(k)}" disabled></div>
+      <div class="field"><label>Nama sub kegiatan</label><input class="input" name="nama" value="${esc(sub.nama)}" required></div>
+      <div class="form-grid"><div class="field"><label>Bidang</label><input class="input" name="bidang" list="dl-bidang" value="${esc(sub.bidang || '')}" required></div>
+      <div class="field"><label>PPTK</label><input class="input" name="pptk" list="dl-pptk" value="${esc(sub.pptk || '')}" required></div></div>
+      <datalist id="dl-bidang">${d.bidang.map((b) => `<option value="${esc(b.nama)}">`).join('')}</datalist>
+      <datalist id="dl-pptk">${d.pptk.map((p) => `<option value="${esc(p.nama)}">`).join('')}</datalist>`,
+      async (fd) => { await api(dpaUrl(k), { method: 'PUT', body: { nama: fd.get('nama'), bidang: fd.get('bidang'), pptk: fd.get('pptk'), programKode: fd.get('programKode') } }); await dpaDone('Sub kegiatan diubah.'); });
   }
   function dpaEditRek(k, r) {
     const b = findRek(k, r);

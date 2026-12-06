@@ -39,7 +39,7 @@ export interface ManualState {
   bkuNextNo?: number | null;
   ibku?: { lines: IbkuLine[]; opts?: IbkuOpts } | null;
   /** Perubahan DPA (nama/pagu/hapus) atas sub kegiatan & rekening dokumen dasar. rek: kunci "sub|rek". */
-  overrides?: { sub: Record<string, { nama?: string | null; hapus?: boolean }>; rek: Record<string, { nama?: string | null; pagu?: number | null; hapus?: boolean }> };
+  overrides?: { sub: Record<string, { nama?: string | null; hapus?: boolean; bidang?: string | null; pptk?: string | null; programKode?: string | null }>; rek: Record<string, { nama?: string | null; pagu?: number | null; hapus?: boolean }> };
   /** Program yang ditambah/diubah/dihapus lewat menu DPA (kode -> nama/hapus). */
   programs?: Record<string, { nama?: string | null; hapus?: boolean }>;
   /** Rincian objek belanja per rekening: koefisien × harga satuan = total. */
@@ -139,6 +139,9 @@ export function compose(base: Any, manual: ManualState): Any {
     for (const s of doc.subkegiatan) {
       const so = ov.sub[s.kode];
       if (so?.nama) s.nama = so.nama;
+      if (so?.bidang) s.bidang = so.bidang;
+      if (so?.pptk) s.pptk = so.pptk;
+      if (so?.programKode) s.programKode = so.programKode;
       const before = s.belanja.length;
       s.belanja = s.belanja.filter((b: Any) => !ov.rek[`${s.kode}|${b.kode}`]?.hapus);
       let changed = s.belanja.length !== before;
@@ -846,7 +849,7 @@ async function loadManual(ta: number, isBase: boolean): Promise<ManualState> {
   for (const g of prg as Any[]) programs[g.kode] = { nama: g.nama, hapus: g.dihapus };
   const overrides: NonNullable<ManualState['overrides']> = { sub: {}, rek: {} };
   for (const o of ovr as Any[]) {
-    if (o.rek_kode === '') overrides.sub[o.sub_kode] = { nama: o.nama, hapus: o.dihapus };
+    if (o.rek_kode === '') overrides.sub[o.sub_kode] = { nama: o.nama, hapus: o.dihapus, bidang: o.bidang, pptk: o.pptk, programKode: o.program_kode };
     else overrides.rek[`${o.sub_kode}|${o.rek_kode}`] = { nama: o.nama, pagu: o.pagu == null ? null : Number(o.pagu), hapus: o.dihapus };
   }
   const manualSubKodes = new Set(subs.map((s: Any) => s.kode));
@@ -1382,11 +1385,19 @@ async function handle(req: Request): Promise<Response> {
       const b = await body();
       const nama = str(b.nama, 300);
       if (!nama) throw new HttpError(400, 'Nama sub kegiatan wajib diisi.');
-      const upd = await sql`update ekeuangan.dpa_sub set nama = ${nama} where tahun = ${ta} and kode = ${kode} returning kode`;
+      const bidang = str(b.bidang, 200), pptk = str(b.pptk, 200), prog = str(b.programKode, 40);
+      const upd = await sql`update ekeuangan.dpa_sub set nama = ${nama},
+          bidang = case when ${bidang} <> '' then ${bidang} else bidang end,
+          pptk = case when ${pptk} <> '' then ${pptk} else pptk end,
+          program_kode = case when ${prog} <> '' then ${prog} else program_kode end
+        where tahun = ${ta} and kode = ${kode} returning kode`;
       if (!upd.length) {
         if (!baseKodes.has(kode)) throw new HttpError(404, 'Sub kegiatan tidak ditemukan.');
-        await sql`insert into ekeuangan.dpa_override (tahun, sub_kode, rek_kode, nama) values (${ta}, ${kode}, '', ${nama})
-          on conflict (tahun, sub_kode, rek_kode) do update set nama = excluded.nama, diubah = now()`;
+        await sql`insert into ekeuangan.dpa_override (tahun, sub_kode, rek_kode, nama, bidang, pptk, program_kode)
+          values (${ta}, ${kode}, '', ${nama}, ${bidang || null}, ${pptk || null}, ${prog || null})
+          on conflict (tahun, sub_kode, rek_kode) do update set nama = excluded.nama,
+            bidang = coalesce(excluded.bidang, ekeuangan.dpa_override.bidang), pptk = coalesce(excluded.pptk, ekeuangan.dpa_override.pptk),
+            program_kode = coalesce(excluded.program_kode, ekeuangan.dpa_override.program_kode), diubah = now()`;
       }
       return json(req, { ok: true });
     }
