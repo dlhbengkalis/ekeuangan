@@ -111,7 +111,7 @@
   const taNow = () => (location.hash.startsWith('#/dpa') && S.ta) ? String(S.ta) : '';
   const setTa = (v) => { S.ta = v ? String(v) : null; try { v ? localStorage.setItem('efinance.ta', String(v)) : localStorage.removeItem('efinance.ta'); } catch { /* abaikan */ } S.app = null; };
   const loadApp = async (force) => {
-    if (force) S.rfk2 = null; // RFK mengikuti DPA: muat ulang setelah DPA berubah
+    if (force) { S.rfk2 = null; S.ibku = null; } // RFK dan BKU mengikuti DPA: muat ulang setelah DPA berubah
     if (!S.app || force || (S.appTa || '') !== taNow()) {
       const q = new URLSearchParams({ buku: S.buku || 'BP' }); if (S.bulan) q.set('bulan', S.bulan); if (taNow()) q.set('ta', taNow());
       S.app = await api(`/api/app?${q}`); S.appTa = taNow();
