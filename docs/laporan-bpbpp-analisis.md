@@ -12,3 +12,7 @@ Sumber: `BP_BPP.zip` (31 PDF, A4 tegak, font Inter) dan `BP_Oktober_2026_DLH_APB
 
 ## Urutan pengerjaan
 01 BKU → 02 BP Kas Tunai → 03 BP Bank → 04 BP Panjar → 05 BP Pajak → 06 Rincian Objek → 07 LPJ … 32 (lihat nama file PDF).
+
+## Keputusan (6 Des 2026)
+- Zakat 1520–1521: pakai nilai IBKU (10.874.723); sheet BKU Excel dianggap belum disegarkan.
+- Pencatat "…Limbah B4"/"…B5" (IM-10-00244, IM-10-00245) dibetulkan menjadi "…Limbah B3" di database.
