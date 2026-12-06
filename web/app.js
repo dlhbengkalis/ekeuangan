@@ -1409,7 +1409,8 @@
     const d = await loadApp();
     let r2 = null;
     if (rfkMode) r2 = await loadRfk2();
-    const list = REPORTS.filter((r) => !!r.rfk === !!rfkMode);
+    const HIDE_GRP = ['Penatausahaan & Pembukuan', 'Jurnal & Laporan Keuangan'];
+    const list = REPORTS.filter((r) => !!r.rfk === !!rfkMode && !HIDE_GRP.includes(r.grp));
     const groups = [...new Set(list.map((r) => r.grp))];
     const saved = new Set((r2?.real || []).filter((x) => x[2] || x[3]).map((x) => x[1]));
     const defBulan = r2 ? (S.rfkCetakBulan || lastBulan(r2)) : 0;
