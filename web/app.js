@@ -325,7 +325,7 @@
     const openRek = S.dpaOpenRek || (S.dpaOpenRek = new Set());
     const rows = [], hit = [];
     for (const p of d.programs) {
-      const subs = d.subkegiatan.filter((s) => s.programKode === p.kode && (!q || (`${s.kode} ${s.nama} ${s.pptk || ''}`).toLowerCase().includes(q)));
+      const subs = d.subkegiatan.filter((s) => s.programKode === p.kode && (!q || (`${s.kode} ${s.nama} ${s.pptk || ''} ${s.bidang || ''}`).toLowerCase().includes(q)));
       if (!subs.length && q) continue;
       hit.push(...subs);
       const pClosed = (S.dpaClosedProg || (S.dpaClosedProg = new Set())).has(p.kode);
@@ -359,7 +359,7 @@
     }
     const rk = q ? (() => { const pagu = hit.reduce((t, x) => t + (x.pagu || 0), 0), realSd = hit.reduce((t, x) => t + (x.realSpj || 0), 0); return { pagu, realSd, persen: pct(realSd, pagu) }; })() : d.ringkasan;
     $('#app').innerHTML = shell('dpa', dpaNamaLengkap(dpaJenis()), `${esc(d.meta.jenisDokumen || '')}`, `
-      <div class="toolbar tb-sm"><div class="search">${ic('search')}<input class="input" id="dpa-q" placeholder="Cari kode, sub kegiatan, atau PPTK…" value="${esc(S.dpaQ || '')}"></div>
+      <div class="toolbar tb-sm"><div class="search">${ic('search')}<input class="input" id="dpa-q" placeholder="Cari kode, sub kegiatan, PPTK, atau bidang…" value="${esc(S.dpaQ || '')}"></div>
         <div class="grow"></div>${canWrite() ? `<button class="btn primary btn-xs" data-act="add-prog">${ic('plus')} Program</button>` : ''}</div>
       <div class="table-wrap"><table class="data" id="dpa-table"><thead><tr><th>Kode</th><th>Program / Sub Kegiatan / Rekening/Rincian Belanja</th><th class="num">Pagu (Rp)</th><th class="num">Realisasi SPJ (Rp)</th><th class="num">Sisa (Rp)</th><th class="num">%</th><th class="act-col"></th></tr></thead>
       <tbody>${rows.join('') || '<tr><td colspan="7" class="empty">Tidak ada data.</td></tr>'}</tbody>
