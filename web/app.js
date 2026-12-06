@@ -1644,6 +1644,7 @@
       const left = document.createElement('div'); left.className = 'pb-left';
       left.append(bar.querySelector('a.btn'), bar.querySelector('b')); bar.prepend(left);
       bar.querySelector('.grow')?.remove();
+      ['pb-la', 'pb-lb', 'pb-lt'].forEach((c, i) => lb[i].classList.add(c));
       const wrap = (label, sel, cls) => { const w = document.createElement('div'); w.className = `pb-f ${cls}`; sel.before(w); w.append(label, sel); };
       wrap(lb[3], $('#pp-sub'), 'pb-sub'); wrap(lb[4], $('#pp-rek'), 'pb-rek');
       $('#pp-sub').style.width = ''; $('#pp-rek').style.width = '';
