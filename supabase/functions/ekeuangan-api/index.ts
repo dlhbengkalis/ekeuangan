@@ -968,6 +968,82 @@ async function buildDoc(q?: URLSearchParams) {
   return out;
 }
 
+// ---------------------------------------------------------------- RFK ⇄ DPA
+/* Master RFK mengikuti DPA (dokumen efektif setelah perubahan DPA): daftar sub kegiatan, rekening, nama, pagu, dan PPTK
+ * diambil dari DPA; volume/satuan, uraian pekerjaan, PA/KPA, lokasi, dan nama kegiatan diambil dari master RFK (Excel)
+ * bila kodenya cocok. Kunci rekening lama dipertahankan agar realisasi yang sudah diinput tetap terbaca. */
+const kn = (k: unknown) => String(k ?? '').split('.').map((x) => (/^\d+$/.test(x) ? String(Number(x)) : x.trim())).join('.');
+const tn = (v: unknown) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+function syncRfkMaster(rfk: Any, doc: Any): Any {
+  const items: Any[] = rfk?.items || [];
+  const rekBy = new Map<string, Any>(), rekOfSub = new Map<string, Any[]>(), subBy = new Map<string, Any>(), subByName = new Map<string, Any>();
+  const kegBy = new Map<string, Any>(), progBy = new Map<string, Any>();
+  let P: Any = null, K: Any = null, S: Any = null;
+  for (const it of items) {
+    if (it.lv === 'P') P = it;
+    else if (it.lv === 'K') K = it;
+    else if (it.lv === 'S') { S = it; subByName.set(tn(it.nama), it); }
+    else if (it.lv === 'R' && S) {
+      const seg = String(it.kodePenuh || it.key || '').split('.');
+      const sk = kn(seg.slice(0, 6).join('.'));
+      rekBy.set(`${sk}|${kn(it.kode)}`, it);
+      if (!rekOfSub.has(sk)) rekOfSub.set(sk, []);
+      rekOfSub.get(sk)!.push(it);
+      if (!subBy.has(sk)) subBy.set(sk, S);
+      if (K) kegBy.set(kn(seg.slice(0, 5).join('.')), K);
+      if (P) progBy.set(kn(seg.slice(0, 3).join('.')), P);
+    }
+  }
+  const progNama = new Map<string, string>((doc.programs || []).map((g: Any) => [kn(g.kode), g.nama]));
+  const out: Any[] = [];
+  let lastP = '', lastK = '', no = 0;
+  const subs = [...(doc.subkegiatan || [])].sort((a: Any, b: Any) => String(a.kode).localeCompare(String(b.kode), 'en', { numeric: true }));
+  for (const s of subs) {
+    const sk = kn(s.kode), seg = String(s.kode).split('.');
+    const pk = kn(seg.slice(0, 3).join('.')), kk = kn(seg.slice(0, 5).join('.'));
+    if (pk !== lastP) {
+      const o = progBy.get(pk);
+      out.push({ lv: 'P', no: ++no, nama: progNama.get(pk) || o?.nama || `Program ${seg.slice(0, 3).join('.')}`, vol: o?.vol ?? 100, sat: o?.sat ?? '%', kode: seg.slice(0, 3).join('.') });
+      lastP = pk; lastK = '';
+    }
+    if (kk !== lastK) {
+      const o = kegBy.get(kk);
+      out.push({ lv: 'K', nama: o?.nama || `Kegiatan ${seg.slice(0, 5).join('.')}`, vol: o?.vol ?? 1, sat: o?.sat ?? '', kode: seg.slice(0, 5).join('.') });
+      lastK = kk;
+    }
+    const o = subBy.get(sk) || subByName.get(tn(s.nama));
+    out.push({
+      lv: 'S', key: s.kode, kode: s.kode, nama: s.nama, pptk: s.pptk || o?.pptk || '', pa: o?.pa || { label: 'PA', nama: rfk?.kepala?.nama || '' },
+      lokasi: o?.lokasi || 'Kab. Bengkalis', vol: o?.vol ?? 0, sat: o?.sat ?? '', baru: !o,
+    });
+    // cocokkan rekening: kode sama; bila tidak ada, nomor rincian terakhir yang sama dalam sub kegiatan yang sama
+    // (kode rekening Excel RFK kadang berbeda jenis/objeknya dengan DPA, mis. 5.1.02.03.02.0405 ↔ 5.1.02.01.004.00405)
+    const bel: Any[] = s.belanja || [];
+    const hit = new Map<Any, Any>(), used = new Set<Any>();
+    for (const b of bel) { const r = rekBy.get(`${sk}|${kn(b.kode)}`); if (r) { hit.set(b, r); used.add(r); } }
+    const last = (k: unknown) => kn(k).split('.').pop();
+    for (const b of bel) {
+      if (hit.has(b)) continue;
+      const c = (rekOfSub.get(sk) || []).filter((r) => !used.has(r) && last(r.kode) === last(b.kode));
+      if (c.length === 1) { hit.set(b, c[0]); used.add(c[0]); }
+    }
+    for (const b of bel) {
+      const r = hit.get(b);
+      let vol = r?.vol ?? 0, sat = r?.sat ?? '';
+      // rekening baru (belum ada di master RFK): volume diambil dari rincian objek belanja DPA bila satuannya seragam
+      if (!r && Array.isArray(b.rincian) && b.rincian.length) {
+        const sats = [...new Set(b.rincian.map((x: Any) => String(x.satuan || '').trim()))];
+        if (sats.length === 1) { vol = b.rincian.reduce((a: number, x: Any) => a + (Number(x.koefisien) || 0), 0); sat = sats[0]; }
+      }
+      out.push({
+        lv: 'R', key: r?.key || `${s.kode}.${b.kode}`, sub: s.kode, kode: b.kode, kodePenuh: `${s.kode}.${b.kode}`, nama: b.nama,
+        pagu: Number(b.pagu) || 0, vol, sat, bm: String(b.kode).startsWith('5.2.'), pekerjaan: r?.pekerjaan || [], baru: !r,
+      });
+    }
+  }
+  return { ...rfk, items: out, sumber: 'DPA' };
+}
+
 // ---------------------------------------------------------------- handler
 async function handle(req: Request): Promise<Response> {
   const url = new URL(req.url);
@@ -1066,7 +1142,7 @@ async function handle(req: Request): Promise<Response> {
     const loadMaster = async () => {
       const rows = await sql`select doc from ekeuangan.rfk_master where id = 1`;
       if (!rows.length) throw new HttpError(503, 'Master RFK belum dimuat.');
-      return rows[0].doc;
+      return syncRfkMaster(rows[0].doc, await buildDoc());
     };
     if (seg.length === 3 && m === 'GET') {
       const master = await loadMaster();
