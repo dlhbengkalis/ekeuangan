@@ -803,6 +803,7 @@ function userJson(u: Any) {
     id: Number(u.id), nama: u.nama, username: u.username, nip: u.nip || '', jabatan: u.jabatan || '',
     role: u.role, roleLabel: ROLES[u.role] || u.role, opd: u.opd || '', aktif: !!u.aktif,
     dibuat: u.dibuat, terakhirMasuk: u.terakhir_masuk,
+    pangkat: u.pangkat || '', email: u.email || '', telepon: u.telepon || '', foto: u.foto || '',
   };
 }
 
@@ -908,6 +909,39 @@ async function loadIbku(): Promise<{ lines: IbkuLine[]; opening: Any | null; ext
   return { lines: rows.map(lineRow), opening: st[0]?.ibku_opening ?? null, extra: (per as Any[]).map((r) => r.ym as string) };
 }
 const allBulan = (ib: { lines: IbkuLine[]; extra: string[] }) => [...new Set([...ib.lines.map((l) => String(l.tanggal).slice(0, 7)), ...ib.extra])].sort();
+
+// ---------------------------------------------------------------- pengaturan data (PA/KPA, BP/BPP, PPTK, Bidang)
+const BP_BAGIAN = 'Bendahara Pengeluaran';
+const nrm = (v: unknown) => String(v ?? '').trim().toLowerCase();
+async function loadCfg(): Promise<Any | null> {
+  try {
+    const r = await sql`select value from ekeuangan.pengaturan where key = 'referensi'`;
+    return r[0]?.value || null;
+  } catch { return null; }
+}
+const cleanPj = (x: Any) => ({
+  bagian: str(x?.bagian, 200), paNama: str(x?.paNama, 200), paNip: str(x?.paNip, 40), paJab: str(x?.paJab, 100),
+  bpNama: str(x?.bpNama, 200), bpNip: str(x?.bpNip, 40), bpJab: str(x?.bpJab, 100),
+});
+/** Gabungkan dokumen dasar dengan pengaturan: pejabat, PPTK, serta PA/BP pada meta. */
+function withCfg(base: Any, cfg: Any | null): Any {
+  if (!cfg) return base;
+  const pejabat = Array.isArray(cfg.pejabat) && cfg.pejabat.length ? cfg.pejabat : base.pejabat;
+  const pptk = Array.isArray(cfg.pptk) && cfg.pptk.length ? cfg.pptk : base.pptk;
+  const bp = (pejabat || []).find((x: Any) => nrm(x.bagian) === nrm(BP_BAGIAN));
+  const meta = { ...base.meta };
+  if (cfg.pa?.nama) meta.pa = { ...(base.meta?.pa || {}), ...cfg.pa };
+  if (bp?.bpNama) meta.bp = { ...(base.meta?.bp || {}), nama: bp.bpNama, nip: bp.bpNip || '', jabatan: bp.bpJab || base.meta?.bp?.jabatan };
+  return { ...base, meta, pejabat, pptk };
+}
+/** Nilai efektif untuk halaman Pengaturan Data dan untuk cetak. */
+function refsOf(doc: Any, cfg?: Any | null) {
+  const pptk = (doc.pptk || []).map((p: Any) => ({ nama: p.nama, nip: p.nip || '', bidang: p.bidang || '' }));
+  for (const x of (cfg?.pptk || [])) if (!pptk.some((p: Any) => nrm(p.nama) === nrm(x.nama))) pptk.push({ nama: x.nama, nip: x.nip || '', bidang: x.bidang || '' });
+  const bidang = [...new Set([...(doc.pejabat || []).map((x: Any) => x.bagian), ...(doc.subkegiatan || []).map((x: Any) => x.bidang)].filter(Boolean))];
+  return { pa: doc.meta?.pa || {}, pejabat: doc.pejabat || [], pptk, bidang };
+}
+
 async function buildDoc(q?: URLSearchParams) {
   const { base, ta, baseTa, isBase } = await baseFor(q);
   const [manual, ib0] = await Promise.all([loadManual(ta, isBase), loadIbku().catch(() => ({ lines: [] as IbkuLine[], opening: null, extra: [] as string[] }))]);
@@ -915,7 +949,9 @@ async function buildDoc(q?: URLSearchParams) {
   if (ib.lines.length) {
     manual.ibku = { lines: ib.lines, opts: { bulan: q?.get('bulan') || allBulan(ib).pop() || null, buku: q?.get('buku') || 'BP', opening: ib.opening, extraBulan: ib.extra } };
   }
-  const out = compose(base, manual);
+  const cfg = await loadCfg();
+  const out = compose(withCfg(base, cfg), manual);
+  out.refs = refsOf(out, cfg);
   const extra = await sql`select tahun, jenis from ekeuangan.dpa_tahun order by tahun`.catch(() => [] as Any[]);
   out.tahunList = [{ tahun: baseTa, jenis: String((await loadBase()).meta?.jenisDokumen || ''), dasar: true }, ...extra.map((r: Any) => ({ tahun: Number(r.tahun), jenis: r.jenis, dasar: false }))]
     .sort((a, b) => a.tahun - b.tahun);
@@ -966,6 +1002,44 @@ async function handle(req: Request): Promise<Response> {
 
   if (path === '/api/app' && m === 'GET') return json(req, await buildDoc(url.searchParams));
 
+
+  // ----- profil akun aktif
+  if (path === '/api/auth/profile' && m === 'PATCH') {
+    const b = await body();
+    const foto = b.foto === undefined ? me.foto : String(b.foto || '');
+    if (foto && (!/^data:image\/(png|jpe?g|webp);base64,/.test(foto) || foto.length > 300_000)) throw new HttpError(400, 'Foto harus PNG/JPG/WEBP dan berukuran maksimal sekitar 200 KB.');
+    const nama = b.nama !== undefined ? str(b.nama, 200) : me.nama;
+    if (!nama) throw new HttpError(400, 'Nama wajib diisi.');
+    const rows = await sql`update ekeuangan.users set nama = ${nama},
+      nip = ${b.nip !== undefined ? str(b.nip, 40) : me.nip}, jabatan = ${b.jabatan !== undefined ? str(b.jabatan, 200) : me.jabatan},
+      pangkat = ${b.pangkat !== undefined ? str(b.pangkat, 100) : (me.pangkat || '')}, email = ${b.email !== undefined ? str(b.email, 200) : (me.email || '')},
+      telepon = ${b.telepon !== undefined ? str(b.telepon, 40) : (me.telepon || '')}, foto = ${foto || ''} where id = ${me.id} returning *`;
+    return json(req, { user: userJson(rows[0]) });
+  }
+  if (path === '/api/auth/password' && m === 'POST') {
+    const b = await body();
+    const baru = String(b.baru ?? '');
+    if (baru.length < 8) throw new HttpError(400, 'Kata sandi baru minimal 8 karakter.');
+    const ok = await sql`select 1 from ekeuangan.users where id = ${me.id} and pass_hash = extensions.crypt(${String(b.lama ?? '')}, pass_hash)`;
+    if (!ok.length) throw new HttpError(400, 'Kata sandi saat ini salah.');
+    await sql`update ekeuangan.users set pass_hash = extensions.crypt(${baru}, extensions.gen_salt('bf', 10)) where id = ${me.id}`;
+    return json(req, { ok: true });
+  }
+
+  // ----- pengaturan data referensi (PA/KPA, BP/BPP, PPTK, Bidang) — hanya administrator
+  if (path === '/api/admin/pengaturan' && m === 'PUT') {
+    requireRole(me, ['admin']);
+    const b = await body();
+    const pejabat = (Array.isArray(b.pejabat) ? b.pejabat : []).map(cleanPj).filter((x: Any) => x.bagian);
+    const pptk = (Array.isArray(b.pptk) ? b.pptk : []).map((x: Any) => ({ nama: str(x?.nama, 200), nip: str(x?.nip, 40), bidang: str(x?.bidang, 200) })).filter((x: Any) => x.nama);
+    const pa = { nama: str(b.pa?.nama, 200), nip: str(b.pa?.nip, 40), pangkat: str(b.pa?.pangkat, 100), jabatan: str(b.pa?.jabatan, 200), jabatan1: str(b.pa?.jabatan1, 200), jabatan2: str(b.pa?.jabatan2, 200) };
+    if (!pa.nama) throw new HttpError(400, 'Nama Pengguna Anggaran wajib diisi.');
+    const value = { pa, pejabat, pptk };
+    await sql`insert into ekeuangan.pengaturan (key, value, diubah, diubah_oleh) values ('referensi', ${sql.json(value)}, now(), ${me.id})
+      on conflict (key) do update set value = excluded.value, diubah = now(), diubah_oleh = excluded.diubah_oleh`;
+    return json(req, { ok: true });
+  }
+
   // ----- RFK (Laporan Realisasi Fisik dan Keuangan) — hanya baca
   if (path === '/api/rfk' && m === 'GET') {
     const rows = await sql`select doc from ekeuangan.rfk_doc where id = 1`;
@@ -987,6 +1061,12 @@ async function handle(req: Request): Promise<Response> {
     };
     if (seg.length === 3 && m === 'GET') {
       const master = await loadMaster();
+      const cfgK = await loadCfg();
+      if (cfgK?.pa?.nama) {
+        const k: Any = { ...(master.kepala || {}) };
+        for (const f of ['nama', 'nip', 'pangkat', 'jabatan1', 'jabatan2']) if (cfgK.pa[f]) k[f] = cfgK.pa[f];
+        master.kepala = k;
+      }
       const rows = await sql`select r.rek_key, r.bulan, r.fisik, r.keuangan, r.diubah, u.nama as oleh
         from ekeuangan.rfk_real r left join ekeuangan.users u on u.id = r.diubah_oleh order by r.rek_key, r.bulan`;
       let last: Any = null;

@@ -48,6 +48,7 @@
     rfk: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     report: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
     rfkrep: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 16v-4M12 16V8M17 16v-6"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
     logout: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/>',
     cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -106,7 +107,7 @@
     if (!res.ok) throw new Error((data && data.error) || `Gagal (${res.status})`);
     return data;
   }
-  const resetData = () => { S.app = null; S.rfk2 = null; S.rfkDrafts = {}; S.users = null; S.ibku = null; S.sppd = null; S.bulan = null; S.buku = 'BP'; };
+  const resetData = () => { S.app = null; S.rfk2 = null; S.rfkDrafts = {}; S.users = null; S.ibku = null; S.sppd = null; S.setM = null; S.bulan = null; S.buku = 'BP'; };
   const taNow = () => (location.hash.startsWith('#/dpa') && S.ta) ? String(S.ta) : '';
   const setTa = (v) => { S.ta = v ? String(v) : null; try { v ? localStorage.setItem('efinance.ta', String(v)) : localStorage.removeItem('efinance.ta'); } catch { /* abaikan */ } S.app = null; };
   const loadApp = async (force) => {
@@ -175,8 +176,9 @@
     ['rfk', 'RFK', 'rfk'],
     ['laporan', 'Laporan BP/BPP', 'clipcheck'],
     ['laporan-rfk', 'Laporan RFK', 'rfkrep'],
-    ['pengguna', 'Pengguna', 'users'],
   ];
+  const NAV_BAWAH = [['pengaturan', 'Pengaturan Data', 'settings'], ['pengguna', 'Pengguna', 'users']];
+  const avatarHtml = (u) => `<div class="avatar">${u?.foto ? `<img src="${esc(u.foto)}" alt="">` : esc(initials(u?.nama))}</div>`;
   const taPicker = () => {
     const L = S.app.tahunList, cur = S.app.taAktif, c = L.find((x) => x.tahun === cur);
     return `<span class="ta-pick">${ic('cal')}<select class="input" id="ta-sel" title="Tahun anggaran / periode DPA">${L.map((x) => `<option value="${x.tahun}" ${x.tahun === cur ? 'selected' : ''}>TA ${x.tahun} — ${x.dasar ? 'Dokumen dasar' : esc(x.jenis)}</option>`).join('')}</select>
@@ -189,11 +191,13 @@
       <aside class="sidebar">
         <div class="brand"><img src="/logo-bengkalis.png" alt=""><div><b>e-keuangan</b><span>DLH Kab. Bengkalis</span></div></div>
         <div class="menu-label"><span>Menu</span><button class="icon-btn collapse-btn" data-act="toggle-nav" title="${S.collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}">${ic(S.collapsed ? 'chevR' : 'chevL')}</button></div>
-        <nav class="nav">${NAV.filter(([id]) => id !== 'pengguna' || isAdmin()).map(([id, label, icon]) =>
+        <nav class="nav">${NAV.map(([id, label, icon]) =>
           `<a href="#/${id}" class="${id === active ? 'active' : ''}" title="${label}">${ic(icon)}<span>${label}</span></a>`).join('')}</nav>
+        <nav class="nav nav-bottom">${isAdmin() ? NAV_BAWAH.map(([id, label, icon]) =>
+          `<a href="#/${id}" class="${id === active ? 'active' : ''}" title="${label}">${ic(icon)}<span>${label}</span></a>`).join('') : ''}</nav>
         <div class="side-foot">
-          <div class="avatar">${esc(initials(u.nama))}</div>
-          <div class="who"><b>${esc(u.nama || '')}</b><span>${esc(u.roleLabel || u.role || '')}</span></div>
+          <a class="who-link${active === 'profil' ? ' active' : ''}" href="#/profil" title="Lihat dan ubah profil">${avatarHtml(u)}
+            <div class="who"><b>${esc(u.nama || '')}</b><span>${esc(u.roleLabel || u.role || '')}</span></div></a>
           <button class="icon-btn" title="Keluar" data-act="logout">${ic('logout')}</button>
         </div>
       </aside>
@@ -1198,6 +1202,131 @@
     });
   }
 
+
+  // ------------------------------------------------------------------ halaman: pengaturan data
+  const TAB_SET = [['bidang', 'Bidang'], ['pa', 'PA / KPA'], ['bp', 'BP / BPP'], ['pptk', 'PPTK']];
+  const BP_BAGIAN = 'Bendahara Pengeluaran';
+  const normS = (v) => String(v || '').trim().toLowerCase();
+  async function pagePengaturan() {
+    if (!isAdmin()) { location.hash = '#/dashboard'; return; }
+    await loadApp(!S.setM);
+    const r = S.app.refs;
+    if (!S.setM) {
+      const pej = r.pejabat.map((x) => ({ bagian: x.bagian, paNama: x.paNama || '', paNip: x.paNip || '', paJab: x.paJab || 'Kuasa Pengguna Anggaran', bpNama: x.bpNama || '', bpNip: x.bpNip || '', bpJab: x.bpJab || 'Bendahara Pengeluaran Pembantu' }));
+      for (const b of r.bidang) if (!pej.some((x) => normS(x.bagian) === normS(b))) pej.push({ bagian: b, paNama: '', paNip: '', paJab: 'Kuasa Pengguna Anggaran', bpNama: '', bpNip: '', bpJab: 'Bendahara Pengeluaran Pembantu' });
+      S.setM = { pa: { nama: '', nip: '', pangkat: '', jabatan: 'Kepala Dinas Lingkungan Hidup', jabatan1: '', jabatan2: '', ...r.pa }, pejabat: pej, pptk: r.pptk.map((x) => ({ ...x })) };
+      S.setTab = S.setTab || 'bidang';
+    }
+    const M = S.setM, tab = S.setTab;
+    const isBp = (x) => normS(x.bagian) === normS(BP_BAGIAN);
+    const inp = (path, val, ph = '', cls = '') => `<input class="input ${cls}" data-p="${path}" value="${esc(val)}" placeholder="${esc(ph)}">`;
+    const bidangOpts = (cur) => M.pejabat.map((x) => `<option ${normS(x.bagian) === normS(cur) ? 'selected' : ''}>${esc(x.bagian)}</option>`).join('') + (cur && !M.pejabat.some((x) => normS(x.bagian) === normS(cur)) ? `<option selected>${esc(cur)}</option>` : '');
+    let body = '';
+    if (tab === 'bidang') {
+      body = `<div class="muted small" style="margin-bottom:10px">Daftar bagian/bidang yang dipakai pada Laporan BP/BPP. Nama harus sama dengan nama bidang pada BKU dan DPA agar BPP bidang terhubung ke pejabatnya. Bagian “${BP_BAGIAN}” bersifat tetap.</div>
+        <div class="table-wrap"><table class="data"><thead><tr><th style="width:48px">No</th><th>Nama bidang / bagian</th><th>PA / KPA</th><th>BP / BPP</th><th style="width:60px"></th></tr></thead><tbody>
+        ${M.pejabat.map((x, i) => `<tr><td>${i + 1}</td><td>${isBp(x) ? `<b>${esc(x.bagian)}</b>` : inp(`pejabat.${i}.bagian`, x.bagian)}</td><td class="small">${esc(isBp(x) ? M.pa.nama : x.paNama) || '—'}</td><td class="small">${esc(x.bpNama) || '—'}</td>
+          <td>${isBp(x) ? '' : `<button class="icon-btn" title="Hapus" data-act="set-del" data-kind="pejabat" data-i="${i}">${ic('trash')}</button>`}</td></tr>`).join('')}</tbody></table></div>
+        <div style="margin-top:12px"><button class="btn" data-act="set-add" data-kind="pejabat">${ic('plus')} Tambah bidang</button></div>`;
+    } else if (tab === 'pa') {
+      body = `<div class="card-h"><h2>Pengguna Anggaran (Kepala Dinas)</h2></div>
+        <div class="form-grid"><div class="field"><label>Nama</label>${inp('pa.nama', M.pa.nama)}</div><div class="field"><label>NIP</label>${inp('pa.nip', M.pa.nip)}</div>
+        <div class="field"><label>Pangkat / golongan</label>${inp('pa.pangkat', M.pa.pangkat, 'mis. Pembina Utama Muda / IV.c')}</div><div class="field"><label>Jabatan</label>${inp('pa.jabatan', M.pa.jabatan)}</div>
+        <div class="field"><label>Jabatan baris 1 (tanda tangan SPPD/RFK)</label>${inp('pa.jabatan1', M.pa.jabatan1, 'KEPALA DINAS LINGKUNGAN HIDUP')}</div><div class="field"><label>Jabatan baris 2</label>${inp('pa.jabatan2', M.pa.jabatan2, 'KABUPATEN BENGKALIS')}</div></div>
+        <div class="card-h" style="margin-top:22px"><h2>Kuasa Pengguna Anggaran (KPA) per bidang</h2></div>
+        <div class="table-wrap"><table class="data"><thead><tr><th>Bidang</th><th>Jabatan</th><th>Nama</th><th>NIP</th></tr></thead><tbody>
+        ${M.pejabat.map((x, i) => isBp(x) ? '' : `<tr><td class="small">${esc(x.bagian)}</td><td><select class="input" data-p="pejabat.${i}.paJab"><option ${x.paJab === 'Kuasa Pengguna Anggaran' ? 'selected' : ''}>Kuasa Pengguna Anggaran</option><option ${x.paJab === 'Pengguna Anggaran' ? 'selected' : ''}>Pengguna Anggaran</option></select></td><td>${inp(`pejabat.${i}.paNama`, x.paNama)}</td><td>${inp(`pejabat.${i}.paNip`, x.paNip)}</td></tr>`).join('')}</tbody></table></div>`;
+    } else if (tab === 'bp') {
+      body = `<div class="table-wrap"><table class="data"><thead><tr><th>Bagian / bidang</th><th>Jabatan</th><th>Nama</th><th>NIP</th></tr></thead><tbody>
+        ${M.pejabat.map((x, i) => `<tr><td class="small">${esc(x.bagian)}</td><td class="small">${isBp(x) ? 'Bendahara Pengeluaran (BP)' : 'Bendahara Pengeluaran Pembantu (BPP)'}</td><td>${inp(`pejabat.${i}.bpNama`, x.bpNama)}</td><td>${inp(`pejabat.${i}.bpNip`, x.bpNip)}</td></tr>`).join('')}</tbody></table></div>`;
+    } else {
+      body = `<div class="muted small" style="margin-bottom:10px">PPTK yang sudah ada di DPA dipakai sebagai kunci, jadi namanya tidak diubah di sini. Lengkapi NIP dan bidangnya, atau tambahkan PPTK baru.</div>
+        <div class="table-wrap"><table class="data"><thead><tr><th style="width:48px">No</th><th>Nama PPTK</th><th>NIP</th><th>Bidang</th><th style="width:60px"></th></tr></thead><tbody>
+        ${M.pptk.map((x, i) => `<tr><td>${i + 1}</td><td>${x.baru ? inp(`pptk.${i}.nama`, x.nama) : `<b>${esc(x.nama)}</b>`}</td><td>${inp(`pptk.${i}.nip`, x.nip)}</td><td><select class="input" data-p="pptk.${i}.bidang"><option value="">—</option>${bidangOpts(x.bidang)}</select></td>
+          <td>${x.baru ? `<button class="icon-btn" title="Hapus" data-act="set-del" data-kind="pptk" data-i="${i}">${ic('trash')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+        <div style="margin-top:12px"><button class="btn" data-act="set-add" data-kind="pptk">${ic('plus')} Tambah PPTK</button></div>`;
+    }
+    $('#app').innerHTML = shell('pengaturan', 'Pengaturan Data', 'Bidang, PA/KPA, BP/BPP, dan PPTK yang dipakai pada laporan/cetak keuangan, SPPD, dan RFK', `
+      <div class="toolbar"><div class="seg">${TAB_SET.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="set-tab" data-tab="${k}">${l}</button>`).join('')}</div><div class="grow"></div>
+        <button class="btn" data-act="set-reset">${ic('refresh')} Batalkan perubahan</button><button class="btn primary" data-act="set-save">${ic('check')} Simpan pengaturan</button></div>
+      <div class="card">${body}</div>`);
+    $$('[data-p]').forEach((el) => el.addEventListener('input', () => {
+      const path = el.dataset.p.split('.'); let o = S.setM;
+      for (let i = 0; i < path.length - 1; i++) o = o[path[i]];
+      const old = o[path[path.length - 1]], val = el.value;
+      o[path[path.length - 1]] = val;
+      // ganti nama bidang -> ikut ubah rujukan pada daftar PPTK
+      if (path[0] === 'pejabat' && path[2] === 'bagian') for (const p of S.setM.pptk) if (normS(p.bidang) === normS(old)) p.bidang = val;
+    }));
+  }
+  async function simpanPengaturan() {
+    const M = S.setM;
+    const bp = M.pejabat.find((x) => normS(x.bagian) === normS(BP_BAGIAN));
+    if (bp) { bp.paNama = M.pa.nama; bp.paNip = M.pa.nip; bp.paJab = 'Pengguna Anggaran'; bp.bpJab = 'Bendahara Pengeluaran'; }
+    for (const x of M.pejabat) if (!bp || x !== bp) x.bpJab = 'Bendahara Pengeluaran Pembantu';
+    await api('/api/admin/pengaturan', { method: 'PUT', body: M });
+    S.setM = null; resetData(); toast('Pengaturan disimpan dan diterapkan ke laporan.'); render();
+  }
+
+  // ------------------------------------------------------------------ halaman: profil akun aktif
+  const fotoDariFile = (file) => new Promise((ok, no) => {
+    if (!file || !/^image\//.test(file.type)) return no(new Error('Pilih berkas gambar (PNG/JPG/WEBP).'));
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const n = 256, c = document.createElement('canvas'); c.width = c.height = n;
+      const sz = Math.min(img.width, img.height), sx = (img.width - sz) / 2, sy = (img.height - sz) / 2;
+      c.getContext('2d').drawImage(img, sx, sy, sz, sz, 0, 0, n, n);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => no(new Error('Gambar tidak dapat dibaca.'));
+    img.src = url;
+  });
+  async function pageProfil() {
+    const u = S.session?.user || {};
+    S.fotoBaru = undefined;
+    $('#app').innerHTML = shell('profil', 'Profil Saya', 'Foto dan data akun yang sedang masuk', `
+      <div class="profil-grid">
+        <div class="card profil-foto"><div class="avatar xl" id="pf-av">${u.foto ? `<img src="${esc(u.foto)}" alt="">` : esc(initials(u.nama))}</div>
+          <b>${esc(u.nama)}</b><span class="muted small">${esc(u.roleLabel || u.role || '')}</span><span class="muted small">@${esc(u.username || '')}</span>
+          <input type="file" id="pf-file" accept="image/png,image/jpeg,image/webp" hidden>
+          <button class="btn" type="button" id="pf-pick">${ic('plus')} ${u.foto ? 'Ganti foto' : 'Tambah foto'}</button>
+          <button class="btn" type="button" id="pf-del" ${u.foto ? '' : 'hidden'}>${ic('trash')} Hapus foto</button></div>
+        <div class="card"><div class="card-h"><h2>Data profil</h2></div>
+          <form id="f-profil" novalidate><div class="form-grid">
+            <div class="field full"><label>Nama lengkap</label><input class="input" name="nama" value="${esc(u.nama)}" required></div>
+            <div class="field"><label>NIP</label><input class="input" name="nip" value="${esc(u.nip)}"></div>
+            <div class="field"><label>Pangkat / golongan</label><input class="input" name="pangkat" value="${esc(u.pangkat)}"></div>
+            <div class="field full"><label>Jabatan</label><input class="input" name="jabatan" value="${esc(u.jabatan)}"></div>
+            <div class="field"><label>Email</label><input class="input" type="email" name="email" value="${esc(u.email)}"></div>
+            <div class="field"><label>Telepon / WhatsApp</label><input class="input" name="telepon" value="${esc(u.telepon)}"></div>
+          </div><div style="margin-top:16px"><button class="btn primary" type="submit">${ic('check')} Simpan profil</button></div></form></div>
+        <div class="card"><div class="card-h"><h2>Ubah kata sandi</h2></div>
+          <form id="f-sandi" novalidate><div class="form-grid">
+            <div class="field full"><label>Kata sandi saat ini</label><input class="input" type="password" name="lama" autocomplete="current-password"></div>
+            <div class="field"><label>Kata sandi baru (min. 8 karakter)</label><input class="input" type="password" name="baru" autocomplete="new-password"></div>
+            <div class="field"><label>Ulangi kata sandi baru</label><input class="input" type="password" name="ulang" autocomplete="new-password"></div>
+          </div><div style="margin-top:16px"><button class="btn" type="submit">${ic('key')} Ubah kata sandi</button></div></form></div>
+      </div>`);
+    const av = () => { const f = S.fotoBaru === undefined ? u.foto : S.fotoBaru; $('#pf-av').innerHTML = f ? `<img src="${esc(f)}" alt="">` : esc(initials(u.nama)); $('#pf-del').hidden = !f; };
+    $('#pf-pick').addEventListener('click', () => $('#pf-file').click());
+    $('#pf-file').addEventListener('change', async (e) => {
+      try { S.fotoBaru = await fotoDariFile(e.target.files[0]); av(); toast('Foto dipilih. Klik “Simpan profil” untuk menyimpan.'); } catch (err) { toast(err.message, true); }
+    });
+    $('#pf-del').addEventListener('click', () => { S.fotoBaru = ''; av(); });
+    $('#f-profil').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target), body = { nama: fd.get('nama'), nip: fd.get('nip'), pangkat: fd.get('pangkat'), jabatan: fd.get('jabatan'), email: fd.get('email'), telepon: fd.get('telepon') };
+      if (S.fotoBaru !== undefined) body.foto = S.fotoBaru;
+      try { const r = await api('/api/auth/profile', { method: 'PATCH', body }); saveSession({ ...S.session, user: r.user }); toast('Profil disimpan.'); render(); } catch (err) { toast(err.message, true); }
+    });
+    $('#f-sandi').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      if (fd.get('baru') !== fd.get('ulang')) return toast('Kata sandi baru dan ulangannya tidak sama.', true);
+      try { await api('/api/auth/password', { method: 'POST', body: { lama: fd.get('lama'), baru: fd.get('baru') } }); e.target.reset(); toast('Kata sandi diperbarui.'); } catch (err) { toast(err.message, true); }
+    });
+  }
+
   // ------------------------------------------------------------------ laporan: definisi
   const KOP = () => `<div class="kop"><img src="/logo-bengkalis.png" alt=""><div><div class="l1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="l2">DINAS LINGKUNGAN HIDUP</div><div class="l3">Tahun Anggaran ${esc(S.app?.meta?.tahun || '')}</div></div><div style="width:58px"></div></div>`;
   const ttd = (left, right, tgl) => `<div class="ttd">
@@ -1222,6 +1351,15 @@
     <tr><th colspan="3">Fisik</th><th rowspan="2">Tertim-<br>bang<br>(%)</th><th colspan="2">Keuangan</th></tr>
     <tr><th>%</th><th colspan="2">Output</th><th>%</th><th>Rp.</th><th>Fisik (%)</th><th>Keu (%)</th></tr>
     <tr class="nums"><th>1</th><th>2</th><th>3</th><th colspan="2">4</th><th>5</th><th>6</th><th colspan="2">7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th>${withX ? '<th>13</th>' : ''}<th>14</th></tr></thead>`;
+  /** PA/KPA sub kegiatan menurut Pengaturan Data: PPTK -> bidang -> KPA (atau PA bila bagian Bendahara Pengeluaran). */
+  const paOf = (s) => {
+    const r = S.app?.refs; if (!r) return s.pa;
+    const n = (v) => String(v || '').trim().toLowerCase();
+    const pk = r.pptk.find((p) => n(p.nama) === n(s.pptk));
+    const pj = pk && r.pejabat.find((x) => n(x.bagian) === n(pk.bidang));
+    if (pj?.paNama) return { label: /kuasa/i.test(pj.paJab) ? 'KPA' : 'PA', nama: pj.paNama };
+    return s.pa;
+  };
   const xlLabel = (lbl, text) => lbl ? `<div class="lk"><span>${esc(lbl)}</span><span>:</span><span>${esc(text)}</span></div>` : `<div class="lr">${esc(text)}</div>`;
   // baris angka lengkap (kolom 1–14)
   const xlRow = (n, label, o = {}) => `<tr class="xl-${o.lv || 'R'}"><td class="c">${o.no ?? ''}</td><td>${label}</td><td class="num">${fmtNum(n.pagu)}</td>
@@ -1247,7 +1385,7 @@
             rows.push(xlRow(r, xlLabel(null, r.nama), { vol: r.vol, sat: r.sat, out: r.output, bobot: r.bobot, withX }));
             for (const pk of r.pekerjaan || []) rows.push(xlInfo(`<div class="lr pk">${pk.selesai ? '✅' : '◻️'}&nbsp; ${esc(pk.nama)}</div>`, withX, { vol: pk.vol, sat: pk.sat, x: (pk.x || []).map(esc).join('<br>') }));
           }
-          if (s.pa?.nama) rows.push(xlInfo(xlLabel(s.pa.label || 'PA', s.pa.nama), withX));
+          { const pa = paOf(s); if (pa?.nama) rows.push(xlInfo(xlLabel(pa.label || 'PA', pa.nama), withX)); }
           rows.push(xlInfo(xlLabel('PPTK', s.pptk || ''), withX));
           rows.push(`<tr class="xl-gap"><td colspan="${withX ? 16 : 15}"></td></tr>`);
         }
@@ -1494,6 +1632,15 @@
     const act = a.dataset.act;
     const tr = a.closest('tr');
     try {
+      if (act === 'set-tab') { S.setTab = a.dataset.tab; render(); return; }
+      if (act === 'set-add') {
+        if (a.dataset.kind === 'pejabat') S.setM.pejabat.push({ bagian: 'Bidang baru', paNama: '', paNip: '', paJab: 'Kuasa Pengguna Anggaran', bpNama: '', bpNip: '', bpJab: 'Bendahara Pengeluaran Pembantu' });
+        else S.setM.pptk.push({ nama: '', nip: '', bidang: '', baru: true });
+        render(); return;
+      }
+      if (act === 'set-del') { if (!confirm('Hapus baris ini?')) return; S.setM[a.dataset.kind].splice(Number(a.dataset.i), 1); render(); return; }
+      if (act === 'set-reset') { S.setM = null; render(); return; }
+      if (act === 'set-save') { a.disabled = true; await simpanPengaturan(); return; }
       if (act === 'toggle-nav') {
         S.collapsed = !S.collapsed;
         try { localStorage.setItem('efinance.nav.collapsed', S.collapsed ? '1' : '0'); } catch { /* abaikan */ }
@@ -1628,6 +1775,8 @@
       else if (page === 'laporan') await pageCatalog(false);
       else if (page === 'laporan-rfk') await pageCatalog(true);
       else if (page === 'pengguna') await pageUsers();
+      else if (page === 'pengaturan') await pagePengaturan();
+      else if (page === 'profil') await pageProfil();
       else if (page === 'cetak') await pageCetak(arg, new URLSearchParams(qs || ''));
       else if (page === 'cetak-sppd') await pageCetakSppd(arg, new URLSearchParams(qs || ''));
       else location.hash = '#/dashboard';
