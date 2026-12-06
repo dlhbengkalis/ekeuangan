@@ -1095,3 +1095,6 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .rf-t th:nth-child(3), .rf-t td:nth-child(3) { width: 31%; }
 .rf-t th:nth-child(4), .rf-t td:nth-child(4), .rf-t th:nth-child(5), .rf-t td:nth-child(5) { width: 15%; }
 .rf-t th, .rf-t td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* RFK: pilihan sub kegiatan dan bulan terpilih — tebal, teks biru, latar biru muda */
+.rfk-tools #rfk-dd .dd-btn, .rfk-tools #rfk-bln { font-weight: 700; color: #0B63E5; background-color: #E8F1FF; border-color: #C9DDFB; }
+.rfk-tools #rfk-bln option { font-weight: 400; color: var(--text); background: #fff; }
