@@ -1151,3 +1151,6 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
   .xl-paper.rs-paper { padding: 0 !important; width: auto !important; box-shadow: none; margin: 0; }
   .rs-paper { break-after: avoid; page-break-after: avoid; }
 }
+
+/* baris Sub Kegiatan pada tabel RFK: latar putih */
+table.xl tr.xl-S td { background: #fff; }
