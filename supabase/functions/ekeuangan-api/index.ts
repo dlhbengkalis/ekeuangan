@@ -507,6 +507,39 @@ export function ledgerBooks(lines: IbkuLine[], base: Any, periode: string, buku:
   return out;
 }
 
+
+/** Blok Penerimaan/Pengeluaran SPJ Administratif: per baris × [LS Gaji, LS Barang/Jasa, UP/GU, TU]; lalu = saldo awal (Excel) + bulan-bulan sebelumnya. */
+const ADM_KAT: Record<string, string> = { spd: 'S P 2 D', pelUpgu: 'Pelimpahan UP/GU', pelKas: 'Pelimpahan Kas', ppn: 'PPN', pph21: 'PPh 21', pph22: 'PPh 22', pph23: 'PPh 23', pph4: 'PPh Final',
+  iwp1: 'Iuran Wajib Pajak (IWP 1%)', iwp8: 'Iuran Wajib Pajak (IWP 8%)', zakat: 'Zakat', pRest: 'Pajak Restoran/Daerah', pHotel: 'Pajak Hotel/Daerah', jg: 'JASA GIRO' };
+const ADM_COL: Record<string, number> = { LSG: 0, LSB: 1, 'LSB SKPD': 1, 'UP/GU': 2, TU: 3 };
+export function admBlock(lines: IbkuLine[], base: Any, periode: string, buku: string) {
+  const op = base.admLalu || { asOf: periode, m: {}, k: {} };
+  const bpView = buku === 'BP' || buku === 'ALL';
+  const scoped = lines.filter((l) => num(l.jumlah) > 0 && (bpView || inBook(l, buku)));
+  const asOf = op.asOf || periode;
+  const calc = (side: 'm' | 'k', key: string) => {
+    const pred = (l: IbkuLine) => {
+      if (l.mk !== (side === 'm' ? 'M' : 'K')) return false;
+      if (key === 'spj') return isBelanja(l);
+      return ADM_KAT[key] ? l.kategori === ADM_KAT[key] : false;
+    };
+    const sum = (f: (l: IbkuLine) => boolean) => { const a = [0, 0, 0, 0]; for (const l of scoped) { const c = ADM_COL[l.jenisDana]; if (c != null && pred(l) && f(l)) a[c] += num(l.jumlah); } return a; };
+    const ini = sum((l) => ym(l) === periode);
+    const lalu = bpView ? ((op[side] || {})[key] || [0, 0, 0, 0]).map(num) : [0, 0, 0, 0];
+    if (bpView) {
+      const f = periode >= asOf ? 1 : -1;
+      const mid = sum((l) => (periode >= asOf ? ym(l) >= asOf && ym(l) < periode : ym(l) >= periode && ym(l) < asOf));
+      for (let i = 0; i < 4; i++) lalu[i] += f * mid[i];
+    }
+    return { lalu, ini };
+  };
+  const keys = ['spd', 'pelUpgu', 'pelKas', 'temuan', 'ppn', 'pph21', 'pph22', 'pph23', 'pph4', 'lain', 'iwp1', 'iwp4', 'iwp8', 'zakat', 'pRest', 'pHotel', 'pLain', 'jg'];
+  const out: Any = { m: {}, k: {} };
+  for (const k of keys) out.m[k] = calc('m', k);
+  for (const k of ['spj', ...keys.filter((x) => x !== 'spd'), 'setor']) out.k[k] = calc('k', k);
+  return out;
+}
+
 /** Terapkan baris IBKU ke dokumen (hasil structuredClone dokumen dasar). Mengembalikan ringkasan peringatan. */
 export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts = {}) {
   const periode = ibkuPeriode(lines, opts.bulan);
@@ -662,7 +695,7 @@ export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts
       if (mine) { const b = BKS[mine]; let sd = b.kas.lalu + b.bank.lalu + b.pgu.lalu + b.ptu.lalu; doc.bkuSaldoAwal = sd; for (const r of doc.bku) { sd += r.penerimaan - r.pengeluaran; r.saldo = sd; } }
     }
     doc.lap = {
-      periode, buku, books: BKS, pejabat: base.pejabat || [], led: ledgerBooks(lines, base, periode, buku, BKS),
+      periode, buku, books: BKS, pejabat: base.pejabat || [], led: ledgerBooks(lines, base, periode, buku, BKS), adm: admBlock(lines, base, periode, buku),
       bel: lines.filter((l) => ym(l) === periode && isBelanja(l) && num(l.jumlah) > 0 && (buku === 'BP' || buku === 'ALL' || inBook(l, buku)))
         .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.noBku.localeCompare(b.noBku, 'en', { numeric: true }))
         .map((l) => ({ noBku: l.noBku, tanggal: dmy(l.tanggal), uraian: l.uraian, jd: l.jenisDana || '', kl: [l.kodeDpa, l.kodeBelanja], jumlah: num(l.jumlah), pencatat: l.pencatat })),

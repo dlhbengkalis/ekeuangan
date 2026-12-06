@@ -236,6 +236,54 @@
     return mk('TAMBAHAN UANG (TU)', null, ['TU'], 'TU') + mk('UANG PERSEDIAAN / GANTI UANG (UP/GU)', null, ['UP/GU'], 'UP/GU') + mk('LANGSUNG (LS)', null, ['LSG', 'LSB', 'LSB SKPD'], 'LS');
   }
 
+  // ------------------------------------------------------------------ 08 — SPJ Belanja Administratif (landscape)
+  const nf0 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+  const r0 = (v) => { const n = Math.round(Number(v) || 0); return n === 0 ? '-' : n < 0 ? `(${nf0.format(-n)})` : nf0.format(n); };
+  const J4 = ['lsGaji', 'lsBarang', 'upGu', 'tu'];
+  function spjAdm(doc, ctx) {
+    const lap = doc.lap || {};
+    const bpView = isBpBook(ctx.buku);
+    const subs = (doc.subkegiatan || []).filter((s) => (s.pagu || 0) > 0 && (bpView || norm(s.bidang) === norm(ctx.buku))).sort((a, b) => String(a.kode).localeCompare(String(b.kode)));
+    const tot = { pagu: 0, c: Array(12).fill(0) };
+    const body = subs.map((s, i) => {
+      const c = [];
+      for (const j of J4) {
+        const lalu = (s.belanja || []).reduce((a, b) => a + (Number(b.split?.lalu?.[j]) || 0), 0), ini = (s.belanja || []).reduce((a, b) => a + (Number(b.split?.ini?.[j]) || 0), 0);
+        c.push(lalu, ini, lalu + ini);
+      }
+      c.forEach((v, k) => { tot.c[k] += v; });
+      tot.pagu += s.pagu;
+      const sd = c[2] + c[5] + c[8] + c[11];
+      return `<tr><td class="c">${i + 1}</td><td class="c kd">${esc(s.kode)}</td><td>${esc(s.nama)}</td><td class="n">${r0(s.pagu)}</td>${c.map((v) => `<td class="n">${r0(v)}</td>`).join('')}<td class="n">${r0(sd)}</td><td class="n">${r0(s.pagu - sd)}</td><td class="n">${s.pagu ? Math.round((sd / s.pagu) * 100) : 0}</td><td class="n">${s.pagu ? 100 - Math.round((sd / s.pagu) * 100) : 0}</td></tr>`;
+    }).join('');
+    const tsd = tot.c[2] + tot.c[5] + tot.c[8] + tot.c[11];
+    const A = lap.adm || { m: {}, k: {} };
+    const cells = (x) => { const o = []; for (let i = 0; i < 4; i++) o.push(x.lalu[i], x.ini[i], x.lalu[i] + x.ini[i]); return o; };
+    const zero = { lalu: [0, 0, 0, 0], ini: [0, 0, 0, 0] };
+    const add = (...xs) => { const r = { lalu: [0, 0, 0, 0], ini: [0, 0, 0, 0] }; for (const x of xs) for (let i = 0; i < 4; i++) { r.lalu[i] += x.lalu[i]; r.ini[i] += x.ini[i]; } return r; };
+    const blk = (lbl, x, bold, ind = 1) => { const c = x ? cells(x) : Array(12).fill(null); return `<tr class="${bold ? 'bd' : ''}"><td></td><td></td><td style="padding-left:${ind * 8}pt">${lbl}</td><td></td>${c.map((v) => `<td class="n">${v == null ? '' : r0(v)}</td>`).join('')}<td class="n">${x ? r0(c[2] + c[5] + c[8] + c[11]) : ''}</td><td></td><td></td><td></td></tr>`; };
+    const pjk = ['ppn', 'pph21', 'pph22', 'pph23', 'pph4', 'lain', 'iwp1', 'iwp4', 'iwp8', 'zakat', 'pRest', 'pHotel', 'pLain'];
+    const NM = { ppn: 'PPN', pph21: 'PPh 21', pph22: 'PPh 22', pph23: 'PPh 23', pph4: 'PPh Pasal 4 ( 2 )', lain: 'Lain-lain', iwp1: 'Iuran Wajib Pajak (IWP 1%)', iwp4: 'Iuran Wajib Pajak (IWP 4%)', iwp8: 'Iuran Wajib Pajak (IWP 8%)', zakat: 'Zakat', pRest: 'Lainnya (Pajak Restoran/Retribusi Daerah)', pHotel: 'Lainnya (Pajak Hotel/Retribusi Daerah)', pLain: 'Lainnya (Pajak Lainnya/Retribusi Daerah)' };
+    const side = (S, spdKey, spdLbl, ttl, pjLbl, extra) => {
+      const g = (k) => S[k] || zero;
+      const pajak = add(...pjk.map(g));
+      const total = add(g(spdKey), g('pelUpgu'), g('pelKas'), g('temuan'), pajak, g('jg'), ...(extra ? [g('setor')] : []));
+      return { total, html: `${blk(ttl.toUpperCase(), null, 1, 0)}${blk(spdLbl, g(spdKey))}${blk('PELIMPAHAN UP/GU', g('pelUpgu'))}${blk('PELIMPAHAN KAS', g('pelKas'))}${blk('Temuan Pemeriksaan Tahun Lalu/Berjalan', g('temuan'))}${blk('PFK', null)}${blk(pjLbl, pajak, 1)}${pjk.map((k) => blk(NM[k], g(k))).join('')}${blk('JASA GIRO', g('jg'))}${extra ? blk('Setoran Ke Kas Daerah', g('setor')) : ''}${blk('Total ' + (extra ? 'Pengeluaran' : 'Penerimaan'), total, 1)}` };
+    };
+    const pen = side(A.m, 'spd', 'S P 2 D ( LS Gaji + LS Barang dan Jasa + UP/GU + TU)', 'Penerimaan', 'Penerimaan Pajak', false);
+    const pgl = side(A.k, 'spj', 'SPJ ( LS Gaji + LS Barang dan Jasa + UP/GU + TU)', 'Pengeluaran', 'Pengeluaran Pajak', true);
+    const saldo = { lalu: pen.total.lalu.map((v, i) => v - pgl.total.lalu[i]), ini: pen.total.ini.map((v, i) => v - pgl.total.ini[i]) };
+    const th = (t, cs) => `<th colspan="${cs}">${t}</th>`;
+    const sub3 = ['s.d. bulan lalu', 'bulan ini', 's.d. bulan ini'].map((t) => `<th>${t}</th>`).join('');
+    return `<div class="bx bx-wide">${kop(doc, ctx, 'LAPORAN PERTANGGUNG JAWABAN BENDAHARA PENGELUARAN', '(SPJ BELANJA – ADMINISTRATIF)')}
+      <table class="bx-tb bx-w"><colgroup><col style="width:14pt"><col style="width:48pt"><col style="width:76pt"><col style="width:46pt">${'<col style="width:44pt">'.repeat(12)}<col style="width:46pt"><col style="width:44pt"><col style="width:13pt"><col style="width:14pt"></colgroup>
+        <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Kode Kegiatan</th><th rowspan="2">Uraian Belanja</th><th rowspan="2">Jumlah Anggaran (Rp.)</th>${th('SPJ - LS Gaji (Rp.)', 3)}${th('SPJ - LS Barang dan Jasa (Rp.)', 3)}${th('SPJ - UP/GU (Rp.)', 3)}${th('SPJ - TU (Rp.)', 3)}<th rowspan="2">Jumlah SPJ s.d. bulan ini</th><th rowspan="2">Sisa Pagu Anggaran</th><th rowspan="2">%<br>Real.</th><th rowspan="2">%<br>Sisa</th></tr>
+          <tr class="hd">${sub3.repeat(4)}</tr></thead>
+        <tbody>${body}<tr class="sm bd"><td colspan="3">JUMLAH</td><td class="n">${r0(tot.pagu)}</td>${tot.c.map((v) => `<td class="n">${r0(v)}</td>`).join('')}<td class="n">${r0(tsd)}</td><td class="n">${r0(tot.pagu - tsd)}</td><td class="n">${tot.pagu ? Math.round((tsd / tot.pagu) * 100) : 0}</td><td class="n">${tot.pagu ? 100 - Math.round((tsd / tot.pagu) * 100) : 0}</td></tr>
+          ${bpView ? `${pen.html}<tr><td colspan="19">&nbsp;</td></tr>${pgl.html}${blk('SALDO KAS', saldo, 1, 0)}` : ''}</tbody></table>
+      ${ttd(doc, ctx)}</div>`;
+  }
+
   const LIST = [
     { id: 'bp-01', no: '01', judul: 'BKU — Buku Kas Umum', desc: 'Buku Kas Umum bulan terpilih: saldo bulan lalu, transaksi, jumlah BP/BPP, dan rincian sisa kas', render: bku },
     { id: 'bp-02', no: '02', judul: 'Buku Pembantu Kas Tunai', desc: 'Mutasi kas tunai bulan terpilih (BP; BPP ikut akun bidang)', render: pembantu('kas') },
@@ -244,6 +292,7 @@
     { id: 'bp-05', no: '05', judul: 'Buku Pembantu Pajak', desc: 'Pemotongan dan penyetoran pajak (gabungan BP + BPP)', render: pembantu('pajak') },
     { id: 'bp-06', no: '06', judul: 'Rekap Pengeluaran per Rincian Objek', desc: 'Satu halaman per rekening belanja: LS-GJ, LS-BJ, UP/GU, TU, pagu dan sisa pagu', render: rincianObjek },
     { id: 'bp-07', no: '07', judul: 'LPJ Bendahara (TU / GU / LS)', desc: 'Laporan pertanggungjawaban per jenis dana: TU, UP/GU, LS', render: lpjBuku },
+    { id: 'bp-08', no: '08', judul: 'SPJ Belanja – Administratif', desc: 'SPJ per sub kegiatan (LS Gaji, LS Barang/Jasa, UP/GU, TU) dan blok penerimaan/pengeluaran', render: spjAdm, o: 'landscape' },
   ];
   window.LapBP = { LIST, isBpBook, tglTutupDefault, terbilang, norm, BP_NAME };
 })();

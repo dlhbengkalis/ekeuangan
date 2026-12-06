@@ -1400,7 +1400,7 @@
 
   // Laporan BP/BPP format baku (modul lapbp.js): diurutkan sesuai nomor pada paket format
   for (const r of (window.LapBP?.LIST || []).slice().reverse()) {
-    REPORTS.unshift({ id: r.id, bp: true, grp: 'Laporan BP/BPP (format baku)', judul: `${r.no}. ${r.judul}`, desc: r.desc, o: 'portrait', noKop: true, noTitle: true, cls: 'bx-paper', margin: '34pt 28.4pt 28pt',
+    REPORTS.unshift({ id: r.id, bp: true, grp: 'Laporan BP/BPP (format baku)', judul: `${r.no}. ${r.judul}`, desc: r.desc, o: r.o || 'portrait', noKop: true, noTitle: true, cls: 'bx-paper', margin: r.o === 'landscape' ? '28pt 28pt 24pt' : '34pt 28.4pt 28pt',
       body: (d, ctx) => r.render(d, ctx), ttd: () => '' });
   }
 
