@@ -1636,6 +1636,17 @@
         <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button>`}</div>
       <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} ${orient}; margin: ${rep.margin || (rep.noKop ? '10mm 8mm' : '12mm 10mm')}; @top-left{content:none} @top-center{content:none} @top-right{content:none} @bottom-left{content:none} @bottom-center{content:none} @bottom-right{content:"Halaman " counter(page); font:8pt Arial,sans-serif; color:#000} }</style>
       <div class="paper ${orient} ${paper}${rep.noKop ? ' xl-paper' : ''}${rep.cls ? ' ' + rep.cls : ''}">${rep.noKop ? '' : KOP()}${title}${rep.body(d, ctx)}${rep.ttd ? rep.ttd(ctx) : ''}</div></div>`;
+    if (rep.id === 'bp-06') {
+      // tata letak dua baris: ujung kolom Sub kegiatan sejajar ujung Akun, ujung Kode rekening di tengah Tanggal tutup, tombol cetak di kanan
+      const bar = $('.print-bar'), lb = [...bar.querySelectorAll('label')];
+      bar.classList.add('pb06');
+      const left = document.createElement('div'); left.className = 'pb-left';
+      left.append(bar.querySelector('a.btn'), bar.querySelector('b')); bar.prepend(left);
+      bar.querySelector('.grow')?.remove();
+      const wrap = (label, sel, cls) => { const w = document.createElement('div'); w.className = `pb-f ${cls}`; sel.before(w); w.append(label, sel); };
+      wrap(lb[3], $('#pp-sub'), 'pb-sub'); wrap(lb[4], $('#pp-rek'), 'pb-rek');
+      $('#pp-sub').style.width = ''; $('#pp-rek').style.width = '';
+    }
     const upd = () => {
       const q = new URLSearchParams(params); q.set('kertas', $('#pp-paper').value); q.set('o', $('#pp-o').value); q.delete('auto');
       if (rep.rfk) {
