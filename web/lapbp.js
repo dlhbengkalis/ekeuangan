@@ -702,14 +702,16 @@
         const pagu = bl.reduce((a, b) => a + (Number(b.pagu) || 0), 0); TP += pagu;
         for (let i = 0; i < 4; i++) { T.lalu[i] += so.lalu[i]; T.ini[i] += so.ini[i]; }
         n += 1;
-        return `<tr class="bd"><td class="c">${String(n).padStart(2, '0')}.</td><td class="kd">${esc(s.kode)}</td><td>${esc(s.nama)}</td>${cells(pagu, so)}</tr>`
+        return `<tr class="bd"><td class="c">${String(n).padStart(2, '0')}.</td><td class="kd c">${esc(s.kode)}</td><td>${esc(s.nama)}</td>${cells(pagu, so)}</tr>`
           + bl.map((b) => `<tr><td></td><td class="kd">${esc(b.kode)}</td><td>${esc(b.nama)}</td>${cells(Number(b.pagu) || 0, calc(s.kode, b.kode))}</tr>`).join('');
       }).join('');
       const sdT = T.lalu.map((x, i) => x + T.ini[i]);
-      return wideDoc(doc, ctx, tp === 'gu' ? 'REGISTER PANJAR DAN SPJ UP/GU' : 'REGISTER PANJAR DAN SPJ TU', t, `<table class="bx-tb bx-w" style="margin-top:8pt">${colg([14, 58, 78, 48, ...Array(15).fill(39)])}
-        <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Kode Kegiatan/<br>Rekening</th><th rowspan="2">Uraian</th><th rowspan="2">Anggaran</th><th colspan="5">SPJ - ${tp === 'gu' ? 'UP/GU' : 'TU'} BULAN LALU</th><th colspan="5">SPJ - ${tp === 'gu' ? 'UP/GU' : 'TU'} BULAN INI</th><th colspan="5">SPJ - ${tp === 'gu' ? 'UP/GU' : 'TU'} s.d. BULAN INI</th></tr>
-        <tr class="hd">${['Panjar', 'Di SPJ Kan', 'Pengembalian Panjar', 'Setoran Kas Daerah', 'Sisa'].map((x) => `<th>${x}</th>`).join('').repeat(3)}</tr>${nmr(19)}</thead>
-        <tbody>${body}<tr class="sm bd"><td colspan="3" style="text-align:right">JUMLAH</td><td class="n">${rp2(TP)}</td>${[T.lalu, T.ini, sdT].map((v) => blk(v).map((x) => `<td class="n">${rp2(x)}</td>`).join('')).join('')}</tr></tbody></table>`);
+      const nm = tp === 'gu' ? 'UP/GU' : 'TU';
+      return `<div class="bx bx-wide bx-l12 bx-l21">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 10, `REGISTER PANJAR DAN SPJ ${nm}`], [78, 10, t]])}
+        <table class="bx-tb bx-w bx-ls bx-t21" style="margin-top:76.4pt">${colg([17.6, 53.2, 130.4, 49.6, 35.5, 35.4, 35.5, 35.5, 28.4, 35.3, 35.5, 35.4, 35.6, 28.3, 35.5, 35.4, 42.5, 35.5, 28.3])}
+        <thead><tr style="height:9.9pt"><th rowspan="2">No.</th><th rowspan="2">Kode Kegiatan/<br>Rekening</th><th rowspan="2">Uraian</th><th rowspan="2">Anggaran</th><th colspan="5">SPJ - ${nm} BULAN LALU</th><th colspan="5">SPJ - ${nm} BULAN INI</th><th colspan="5">SPJ - ${nm} s.d. BULAN INI</th></tr>
+        <tr style="height:17.9pt">${['Panjar Di SPJ Kan', 'Pengembalian Panjar', 'Setoran Kas Daerah', 'Sisa'].length ? ['Panjar', 'Di SPJ Kan', 'Pengembalian Panjar', 'Setoran Kas Daerah', 'Sisa'].map((x) => `<th>${x}</th>`).join('').repeat(3) : ''}</tr>${nmr(19)}</thead>
+        <tbody>${body}<tr class="sm bd"><td colspan="3" style="text-align:right">JUMLAH</td><td class="n">${rp2(TP)}</td>${[T.lalu, T.ini, sdT].map((v) => blk(v).map((x) => `<td class="n">${rp2(x)}</td>`).join('')).join('')}</tr></tbody></table>${ttdLS(doc, ctx, 41.4, 'tl21')}</div>`;
     };
   }
 

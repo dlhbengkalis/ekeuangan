@@ -833,3 +833,16 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .ttd16 .kiri { left: 51pt; } .ttd16 .kanan { left: 296.4pt; }
 .bx-t19 tbody tr.r1 td { padding-top: 2.4pt; } .bx-t19 tbody tr.sm td:nth-child(2) { text-align: center; }
 .bx-l20 { width: 758.5pt !important; }
+
+/* 21/22 — Register Panjar (mengikuti PDF contoh) */
+.bx-l21 { width: 768.4pt !important; }
+.bx-wide .bx-ls.bx-t21 { font-size: 5pt; line-height: 5.9pt; }
+.bx-wide .bx-ls.bx-t21 th, .bx-wide .bx-ls.bx-t21 td { padding: 0 2.7pt; }
+.bx-wide .bx-ls.bx-t21 th { vertical-align: middle; }
+.bx-wide .bx-ls.bx-t21 tr.nm th { font-size: 5pt; line-height: 6.3pt; height: 6.3pt; padding: 0; white-space: nowrap; }
+.bx-wide .bx-ls.bx-t21 tbody tr { height: 17.5pt; } .bx-wide .bx-ls.bx-t21 tbody td { vertical-align: top; padding-top: 0; padding-bottom: 0; }
+.bx-wide .bx-ls.bx-t21 tbody td.n { text-align: right; } .bx-wide .bx-ls.bx-t21 tbody td.c, .bx-wide .bx-ls.bx-t21 tbody td.kd { text-align: center; }
+.bx-wide .bx-ls.bx-t21 tbody tr.sm td { height: 11.9pt; vertical-align: middle; padding-top: 0; }
+.bx-ttd.tl.tl21 { font-size: 7pt; line-height: 8.5pt; } .bx-ttd.tl.tl21 .sp { height: 42.3pt; }
+.bx-wide .bx-ls.bx-t21 tbody tr.sm { height: 11.9pt; }
+.bx-ttd.tl.tl21 .sp { height: 43.4pt; }
