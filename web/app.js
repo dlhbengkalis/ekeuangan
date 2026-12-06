@@ -1236,6 +1236,7 @@
     bg.addEventListener('input', (e) => {
       const t = e.target;
       if (t.classList.contains('pk-nama')) fit(t);
+      else if (t.classList.contains('pk-nilai')) { const d = t.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''); t.value = d ? Number(d).toLocaleString('id-ID') : ''; }
       else if (t.classList.contains('pk-mulai') || t.classList.contains('pk-akhir')) {
         const d = t.value.replace(/\D/g, '').slice(0, 8);
         t.value = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
