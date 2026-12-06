@@ -1111,9 +1111,9 @@
       return `<tr data-key="${esc(x.key)}"><td class="muted">${i + 1}</td>
         <td><div class="rk-nama">${esc(x.nama)}</div><div class="kode">${esc(x.kode)}${x.bm ? ' <span class="tag">Modal</span>' : ''}${x.baru ? ' <span class="tag" title="Rekening baru dari DPA">Baru DPA</span>' : ''}</div></td>
         <td class="num">${rp(x.pagu)}</td><td class="num">${q.k ? rp(q.k) : '<span class="muted">-</span>'}</td><td class="num ${q.sisa < -0.5 ? 'warn' : ''}">${rp(q.sisa)}</td>
-        <td class="num nowrap">${fmtVol(x.vol)} <span class="muted">${esc(x.sat)}</span></td>
-        <td class="num nowrap">${q.f ? `${fmtVol(q.f)} <span class="muted">${esc(x.sat)}</span>` : '<span class="muted">-</span>'}</td>
-        <td class="num nowrap ${x.vol > 0 && q.f > x.vol + 1e-9 ? 'warn' : ''}">${x.vol > 0 ? `${fmtVol(x.vol - q.f)} <span class="muted">${esc(x.sat)}</span>` : '<span class="muted">-</span>'}</td>
+        <td class="num nowrap">${fmtVol(x.vol)}<div class="sat2">${esc(x.sat)}</div></td>
+        <td class="num nowrap">${q.f ? `${fmtVol(q.f)}<div class="sat2">${esc(x.sat)}</div>` : '<span class="muted">-</span>'}</td>
+        <td class="num nowrap ${x.vol > 0 && q.f > x.vol + 1e-9 ? 'warn' : ''}">${x.vol > 0 ? `${fmtVol(x.vol - q.f)}<div class="sat2">${esc(x.sat)}</div>` : '<span class="muted">-</span>'}</td>
         <td class="num sd"><b class="${q.fp > 100.0000001 ? 'warn' : ''}">${pc(q.fp)}%</b>${bar(q.fp)}</td>
         <td class="num sd"><b class="${q.kp > 100.0000001 ? 'warn' : ''}">${pc(q.kp)}%</b>${bar(q.kp)}</td>
         <td class="act-col"><div class="kode-act"><button class="icon-btn rfk-eb${(x.pekerjaan || []).length ? ' has-pk' : ''}" title="${ro ? 'Lihat' : 'Ubah'} realisasi fisik dan keuangan${(x.pekerjaan || []).length ? ` (${x.pekerjaan.length} pekerjaan)` : ''}" data-act="rfk-edit">${ic('edit')}</button></div></td></tr>`;
