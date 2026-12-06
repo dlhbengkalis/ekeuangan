@@ -1078,17 +1078,16 @@
     let opts = '', lastK = null;
     for (const s of subs) {
       const k = ctx[s.key].K;
-      if (k !== lastK) { if (lastK) opts += '</optgroup>'; opts += `<optgroup label="${esc(k?.nama || '')}">`; lastK = k; }
-      opts += `<option value="${esc(s.key)}" ${s.key === sub.key ? 'selected' : ''}>${esc(s.nama)}${hasRek(s) ? '' : ' (tanpa rekening)'}</option>`;
+      if (k !== lastK) { opts += `<div class="dd-grp">${esc(k?.nama || '')}</div>`; lastK = k; }
+      opts += `<div class="dd-opt${s.key === sub.key ? ' on' : ''}" role="option" data-v="${esc(s.key)}">${esc(s.nama)}${hasRek(s) ? '' : ' <span class="muted">(tanpa rekening)</span>'}</div>`;
     }
-    opts += '</optgroup>';
     const pagu = sum(reks, (x) => x.pagu);
     const mHead = (n) => String(n).padStart(2, '0');
     const sd = BULAN[months[2] - 1];
     $('#app').innerHTML = shell('rfk', 'Realisasi Fisik dan Keuangan', '', `
       <div class="toolbar rfk-tools">
         <button class="icon-btn" data-act="rfk-prev" title="Sub kegiatan sebelumnya" ${si <= 0 ? 'disabled' : ''}>${ic('back')}</button>
-        <select class="input" id="rfk-sub" style="flex:1 1 0;min-width:220px">${opts}</select>
+        <div class="dd" id="rfk-dd" style="flex:1 1 0;min-width:220px"><button type="button" class="input dd-btn" title="${esc(sub.nama)}">${esc(sub.nama)}</button><div class="dd-list" role="listbox">${opts}</div></div>
         <button class="icon-btn" data-act="rfk-next" title="Sub kegiatan berikutnya" ${si >= subs.length - 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
         <div class="seg">${ROMAWI.map((n, i) => `<button class="${i + 1 === tw ? 'on' : ''}" data-act="rfk-tw" data-tw="${i + 1}">Triwulan ${n}</button>`).join('')}</div>
         <span class="muted small" id="rfk-state">${S.rfkDrafts[dk] ? '<span class="pill warn">Belum disimpan</span>' : ''}</span>
@@ -1113,7 +1112,21 @@
         <p class="muted small">Isi realisasi <b>per bulan</b> (bukan kumulatif): fisik dalam satuan volume rekening, keuangan dalam rupiah. Angka desimal memakai koma, misalnya 5,1. Kolom kumulatif dihitung otomatis termasuk triwulan sebelumnya.</p>`
       : '<div class="notice">Sub kegiatan ini belum memiliki rekening belanja pada master RFK.</div>'}`);
     if (reks.length) rfkRecalc();
-    $('#rfk-sub').addEventListener('change', (e) => { S.rfkSub = e.target.value; render(); });
+    const dd = $('#rfk-dd');
+    $('.dd-btn', dd).addEventListener('click', () => {
+      dd.classList.toggle('open');
+      if (dd.classList.contains('open')) $('.dd-opt.on', dd)?.scrollIntoView({ block: 'center' });
+    });
+    $('.dd-list', dd).addEventListener('click', (e) => {
+      const o = e.target.closest('.dd-opt'); if (!o) return;
+      dd.classList.remove('open');
+      if (o.dataset.v !== S.rfkSub) { S.rfkSub = o.dataset.v; render(); }
+    });
+    if (!S.rfkDdInit) {
+      S.rfkDdInit = true;
+      document.addEventListener('mousedown', (e) => { const d = $('#rfk-dd'); if (d && !d.contains(e.target)) d.classList.remove('open'); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#rfk-dd')?.classList.remove('open'); });
+    }
     $('#rfk-table')?.addEventListener('input', (e) => {
       const tr = e.target.closest('tr[data-key]'); if (!tr) return;
       const v = S.rfkCur.vals[tr.dataset.key];
@@ -1132,7 +1145,7 @@
   function rfkInRow(x, i, ro) {
     const v = S.rfkCur.vals[x.key];
     const cell = (t, j) => ro ? `<td class="num">${t === 'k' ? fmtNum(v[t][j]) : fmtVol(v[t][j])}</td>`
-      : `<td class="in in-${t}"><input class="input num" name="${t}-${j}" value="${fmtIn(v[t][j], t === 'k')}" inputmode="decimal" placeholder="-"></td>`;
+      : `<td class="in in-${t}"><input class="input num" name="${t}-${j}" value="${fmtIn(v[t][j], t === 'k')}" inputmode="decimal" autocomplete="off" placeholder="-"></td>`;
     const pk = (x.pekerjaan || []).map((p) => `<div class="pk">${p.selesai ? '✅' : '◻️'} ${esc(p.nama)}</div>`).join('');
     return `<tr data-key="${esc(x.key)}"><td class="muted">${i + 1}</td>
       <td><div class="kode">${esc(x.kode)}${x.bm ? ' <span class="tag">Modal</span>' : ''}</div>${esc(x.nama)}${pk}</td>

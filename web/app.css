@@ -880,3 +880,16 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 #rfk-table td.in-f .input { min-width: 0; width: 56px; }
 #rfk-table td.in-k .input { min-width: 98px; }
 #rfk-table td.sd [data-f="fp"], #rfk-table td.sd [data-f="kp"] { font-size: 12px; }
+
+/* ---------- Realisasi Fisik dan Keuangan: dropdown sub kegiatan selebar kolom filter */
+.dd { position: relative; min-width: 0; }
+.dd-btn { text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 34px;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A94A6' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 16px; font: inherit; color: var(--text); }
+.dd.open .dd-btn { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(0,110,255,.12); }
+.dd-list { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 50; max-height: 60vh; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 8px 24px rgba(16,24,40,.12); padding: 6px 0; }
+.dd.open .dd-list { display: block; }
+.dd-grp { padding: 8px 12px 4px; font-size: 12px; font-weight: 700; color: var(--text-2); }
+.dd-opt { padding: 7px 12px 7px 22px; font-size: 13px; cursor: pointer; line-height: 1.35; }
+.dd-opt:hover { background: var(--surface-2); }
+.dd-opt.on { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
