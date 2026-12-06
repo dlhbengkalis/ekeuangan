@@ -323,10 +323,11 @@
     const q = (S.dpaQ || '').toLowerCase();
     const open = S.dpaOpen || (S.dpaOpen = new Set());
     const openRek = S.dpaOpenRek || (S.dpaOpenRek = new Set());
-    const rows = [];
+    const rows = [], hit = [];
     for (const p of d.programs) {
       const subs = d.subkegiatan.filter((s) => s.programKode === p.kode && (!q || (`${s.kode} ${s.nama} ${s.pptk || ''}`).toLowerCase().includes(q)));
       if (!subs.length && q) continue;
+      hit.push(...subs);
       const pClosed = (S.dpaClosedProg || (S.dpaClosedProg = new Set())).has(p.kode);
       if (!q) rows.push(`<tr class="lv-P"><td><div class="kode-cell"><button class="arr" data-act="toggle-prog" data-prog="${esc(p.kode)}" title="${pClosed ? 'Buka' : 'Tutup'} sub kegiatan">${pClosed ? '▸' : '▾'}</button><span>${esc(p.kode)}</span></div></td><td>${esc(p.nama)}</td><td class="num">${rp(p.pagu)}</td><td class="num">${rp(p.sd)}</td><td class="num">${rp(p.pagu - p.sd)}</td><td class="num">${pc(p.persen)}</td>${actCell(abtn('Tambah sub kegiatan', 'add-sub', 'plus', `data-prog="${esc(p.kode)}"`) + abtn('Ubah program', 'edit-prog', 'edit', `data-prog="${esc(p.kode)}"`) + abtn('Hapus program', 'del-prog', 'trash', `data-prog="${esc(p.kode)}"`))}</tr>`);
       if (pClosed && !q) continue;
@@ -356,7 +357,7 @@
         }
       }
     }
-    const rk = d.ringkasan;
+    const rk = q ? (() => { const pagu = hit.reduce((t, x) => t + (x.pagu || 0), 0), realSd = hit.reduce((t, x) => t + (x.realSpj || 0), 0); return { pagu, realSd, persen: pct(realSd, pagu) }; })() : d.ringkasan;
     $('#app').innerHTML = shell('dpa', dpaNamaLengkap(dpaJenis()), `${esc(d.meta.jenisDokumen || '')}`, `
       <div class="toolbar tb-sm"><div class="search">${ic('search')}<input class="input" id="dpa-q" placeholder="Cari kode, sub kegiatan, atau PPTK…" value="${esc(S.dpaQ || '')}"></div>
         <div class="grow"></div>${canWrite() ? `<button class="btn primary btn-xs" data-act="add-prog">${ic('plus')} Program</button>` : ''}</div>
