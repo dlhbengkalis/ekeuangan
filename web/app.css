@@ -1106,3 +1106,6 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .rfk-tools #rfk-bln .dd-btn { width: 100%; text-align: left; }
 .rfk-tools div#rfk-bln { background: none; border: 0; }
 .rfk-tools #rfk-bln .dd-btn { font-weight: 700; color: #0B63E5; background-color: #E8F1FF; border-color: #C9DDFB; }
+/* daftar rekening RFK: tanpa gulir sendiri (halaman yang menggulir) */
+.table-wrap:has(#rfk-table) { max-height: none; overflow: visible; }
+#rfk-table thead { position: static; }
