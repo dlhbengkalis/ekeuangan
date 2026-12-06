@@ -1507,7 +1507,7 @@
   const xlTot = (t, withX) => `<tr class="xl-tot"><td></td><td>JUMLAH</td><td class="num">${fmtNum(t.pagu)}</td><td></td><td></td><td></td><td class="num">${fmtNum(t.fisik, 2)}</td><td></td><td></td><td></td>
     <td class="num">${fmtNum(t.keu, 2)}</td><td class="num">${fmtNum(t.rp)}</td><td class="num">${fmtNum(t.tFisik, 2)}</td><td class="num">${fmtNum(t.tKeu, 2)}</td>${withX ? '<td></td>' : ''}<td class="num">${fmtNum(t.sisa)}</td></tr>`;
   function rfkXlTable(t, { detail, withX }) {
-    const rows = [];
+    const rows = []; let grpStart = 0;
     t.programs.forEach((p, pi) => {
       rows.push(xlRow(p, detail ? xlLabel('Program', p.nama) : xlLabel(null, `Program ${p.nama}`), { lv: 'P', no: pi + 1, vol: p.vol, sat: p.sat, bobot: p.bobot, withX }));
       for (const k of p.kids) {
@@ -1524,6 +1524,9 @@
           { const pa = paOf(s); if (pa?.nama) rows.push(xlInfo(xlLabel(pa.label || 'PA', pa.nama), withX)); }
           rows.push(xlInfo(xlLabel('PPTK', pptkNama(s.pptk)), withX));
           rows.push(`<tr class="xl-gap">${'<td></td>'.repeat(withX ? 16 : 15)}</tr>`);
+          // baris satu sub kegiatan (beserta judul Program/Kegiatan di atasnya) dijaga satu halaman: semua baris kecuali terakhir diberi kelas "kt"
+          for (let q = grpStart; q < rows.length - 1; q++) rows[q] = rows[q].replace('<tr class="xl-', '<tr class="kt xl-');
+          grpStart = rows.length;
         }
       }
     });
@@ -1768,6 +1771,7 @@
           const lim = ranges.length ? rb[i][0] - headH + H : top0 + H;
           while (i < rows.length && rb[i][1] <= lim + 0.5) i++;
           if (i === s) i++;
+          { let j = i; while (j > s + 1 && j < rows.length && rows[j - 1].classList.contains('kt')) j--; if (j > s + 1 || (j === s + 1 && !rows[s].classList.contains('kt'))) i = j; }
           ranges.push([s, i]);
         }
         const last = ranges[ranges.length - 1], lastBottom = rb[last[1] - 1][1], lastTop = ranges.length > 1 ? rb[last[0]][0] - headH : top0;
