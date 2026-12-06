@@ -331,7 +331,8 @@
     const sdOf = (c) => c[2] + c[5] + c[8] + c[11];
     const zero = () => ({ pagu: 0, c: Array(12).fill(0) });
     const addTo = (a, pagu, c) => { a.pagu += pagu; c.forEach((v, k) => { a.c[k] += v; }); };
-    const row = (no, kode, uraian, a, cls) => `<tr class="${cls || ''}"><td class="c">${no}</td><td class="c kd">${esc(kode)}</td><td>${esc(uraian)}</td><td class="n">${r0(a.pagu)}</td>${a.c.map((v) => `<td class="n">${r0(v)}</td>`).join('')}<td class="n">${r0(sdOf(a.c))}</td><td class="n">${r0(a.pagu - sdOf(a.c))}</td></tr>`;
+    const r2 = (v) => (Math.round((Number(v) || 0) * 100) === 0 ? '-' : rp2(v));
+    const row = (no, kode, uraian, a, cls) => `<tr class="${cls || ''}"><td class="c">${no}</td><td class="c kd">${esc(kode)}</td><td>${esc(uraian)}</td><td class="n">${r2(a.pagu)}</td>${a.c.map((v) => `<td class="n">${r2(v)}</td>`).join('')}<td class="n">${r2(sdOf(a.c))}</td><td class="n">${r2(a.pagu - sdOf(a.c))}</td></tr>`;
     const hier = new Map(), all = zero(), bid = new Map();
     for (const s of subs) for (const b of s.belanja || []) {
       if (!(b.pagu > 0)) continue;
@@ -342,7 +343,7 @@
       const bn = s.bidang || '-'; if (!bid.has(bn)) bid.set(bn, zero()); addTo(bid.get(bn), b.pagu, c);
     }
     let html = [...hier.entries()].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true })).map(([k, a]) => row('', k, NM_REK[k] || '', a)).join('');
-    html += row('', '', 'JUMLAH', all, 'sm bd');
+    html += row('', 'JUMLAH', '', all, 'sm bd');
     html += row('', '', 'Dinas Lingkungan Hidup', all);
     const order = [...bid.keys()].sort((a, b) => (norm(a) === norm(BP_NAME) ? -1 : norm(b) === norm(BP_NAME) ? 1 : a.localeCompare(b)));
     for (const k of order) html += row('', '', k, bid.get(k));
@@ -353,12 +354,19 @@
       html += row(String(i + 1).padStart(2, '0') + '.', s.kode, s.nama, a, 'bd');
       for (const b of bl.sort((x, y) => String(x.kode).localeCompare(String(y.kode)))) { const z = zero(); addTo(z, b.pagu, vec(b)); html += row('', b.kode, b.nama, z); }
     });
-    const th = (t, cs) => `<th colspan="${cs}">${t}</th>`;
     const sub3 = ['s.d. bulan lalu', 'bulan ini', 's.d. bulan ini'].map((t) => `<th>${t}</th>`).join('');
-    return `<div class="bx bx-wide">${kop(doc, ctx, 'LAPORAN PERTANGGUNG JAWABAN BENDAHARA PENGELUARAN', '(SPJ BELANJA – FUNGSIONAL)')}
-      <table class="bx-tb bx-w"><colgroup><col style="width:14pt"><col style="width:52pt"><col style="width:96pt"><col style="width:47pt">${'<col style="width:42pt">'.repeat(12)}<col style="width:46pt"><col style="width:44pt"></colgroup>
-        <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Kode Kegiatan</th><th rowspan="2">Uraian</th><th rowspan="2">Jumlah Anggaran (Rp.)</th>${th('SPJ - LS Gaji (Rp.)', 3)}${th('SPJ - LS Barang dan Jasa (Rp.)', 3)}${th('SPJ - UP/GU (Rp.)', 3)}${th('SPJ - TU (Rp.)', 3)}<th rowspan="2">Jumlah SPJ (LS + UP/GU + TU) s.d. bulan ini</th><th rowspan="2">Sisa Pagu Anggaran</th></tr><tr class="hd">${sub3.repeat(4)}</tr></thead>
-        <tbody>${html}</tbody></table>${ttd(doc, ctx)}</div>`;
+    const sp = (t) => `<th colspan="3">${t}</th>`;
+    const W = [17.7, 32, 85, 44.3, 43, 39.1, 41.7, 45.1, 39.2, 45, 42.4, 38.7, 41.8, 41.7, 42.5, 42.3, 45.6, 42.9];
+    const NUM = [1, 2, 4, 5, ...Array.from({ length: 14 }, (_, i) => i + 6)];
+    const pjd = pejabat(doc, ctx.buku);
+    const idn = (y, a2, b2) => atLS(y, 41.4, a2, 6) + atLS(y, 147.5, ':', 6) + atLS(y, 156, b2, 6);
+    return `<div class="bx bx-wide bx-l12 bx-l09">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [51, 11, 'LAPORAN PERTANGGUNG JAWABAN BENDAHARA PENGELUARAN'], [64, 10, '(SPJ BELANJA – FUNGSIONAL)']], 456.4)}
+      ${idn(102, 'Perangkat Daerah', esc((doc.meta?.opd || 'DINAS LINGKUNGAN HIDUP').toUpperCase()))}${idn(109.5, 'Pengguna Anggaran', esc(pjd.pa))}${idn(117, pjd.bpp ? 'Bendahara Pengeluaran Pembantu' : 'Bendahara Pengeluaran', esc(pjd.bp))}${idn(124.5, 'Bulan', esc(blnTxt(doc).toUpperCase()))}
+      <table class="bx-tb bx-w bx-ls bx-t4" style="margin-top:117.4pt"><colgroup>${W.map((w) => `<col style="width:${w}pt">`).join('')}</colgroup>
+        <thead><tr style="height:12.6pt"><th rowspan="2">No.</th><th rowspan="2">Kode<br>Kegiatan</th><th rowspan="2">Uraian</th><th rowspan="2">Jumlah Anggaran<br>(Rp.)</th>${sp('SPJ - LS Gaji (Rp.)')}${sp('SPJ - LS Barang dan Jasa (Rp.)')}${sp('SPJ - UP/GU (Uang Persediaan/Ganti Uang) (Rp.)')}${sp('SPJ - TU (Tambahan Uang) (Rp.)')}<th rowspan="2">Jumlah SPJ (LS +<br>UP/GU + TU) s.d.<br>bulan ini (Rp.)</th><th rowspan="2">Sisa Pagu<br>Anggaran (Rp.)</th></tr>
+          <tr style="height:9.9pt">${sub3.repeat(4)}</tr>
+          <tr class="nm" style="height:5.4pt">${NUM.map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
+        <tbody>${html}</tbody></table>${ttdLS(doc, ctx, 40, 'tl8')}</div>`;
   }
 
   // ------------------------------------------------------------------ 11 & 15 — Register Penutupan Kas / Berita Acara Opname Cash

@@ -754,3 +754,14 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-wide .bx-ls.bx-t5 tr.sb td[colspan] { white-space: nowrap; overflow: visible; }
 .bx-wide .bx-ls.bx-t5 thead tr:nth-child(1) th { height: 12.6pt; } .bx-wide .bx-ls.bx-t5 thead tr:nth-child(2) th { height: 9.9pt; }
 .bx-wide .bx-ls.bx-t5 tr.nm th { white-space: nowrap; padding: 0; }
+
+/* Laporan 09 (SPJ Fungsional): font 4pt sesuai PDF contoh */
+.bx-l09 { width: 770pt !important; }
+.bx-wide .bx-ls.bx-t4 { font-size: 4pt; line-height: 5.3pt; }
+.bx-wide .bx-ls.bx-t4 th, .bx-wide .bx-ls.bx-t4 td { padding: 0 1pt; }
+.bx-wide .bx-ls.bx-t4 tr.nm th { font-size: 4pt; line-height: 5.4pt; height: 5.4pt; white-space: nowrap; padding: 0; }
+.bx-wide .bx-ls.bx-t4 tbody tr { height: auto; }
+.bx-wide .bx-ls.bx-t4 tbody td { height: auto; vertical-align: top; }
+.bx-wide .bx-ls.bx-t4 thead tr:nth-child(1) th { height: 12.6pt; } .bx-wide .bx-ls.bx-t4 thead tr:nth-child(2) th { height: 9.9pt; }
+.bx-wide .bx-ls.bx-t4 td.n { text-align: right; } .bx-wide .bx-ls.bx-t4 td.c { text-align: center; }
+.bx-wide .bx-ls.bx-t4 td.kd { padding: 0 .3pt; }
