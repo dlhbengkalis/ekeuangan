@@ -1398,6 +1398,12 @@
       }, ttd: (ctx) => xlTtd(ctx, true) },
   ];
 
+  // Laporan BP/BPP format baku (modul lapbp.js): diurutkan sesuai nomor pada paket format
+  for (const r of (window.LapBP?.LIST || []).slice().reverse()) {
+    REPORTS.unshift({ id: r.id, bp: true, grp: 'Laporan BP/BPP (format baku)', judul: `${r.no}. ${r.judul}`, desc: r.desc, o: 'portrait', noKop: true, noTitle: true, cls: 'bx-paper', margin: '34pt 28.4pt 28pt',
+      body: (d, ctx) => r.render(d, ctx), ttd: () => '' });
+  }
+
   // ------------------------------------------------------------------ halaman: katalog laporan & laporan RFK
   async function pageCatalog(rfkMode) {
     const d = await loadApp();
@@ -1426,6 +1432,10 @@
     if (!rep) { location.hash = '#/laporan'; return; }
     const d = await loadApp();
     const ctx = {};
+    if (rep.bp) {
+      ctx.buku = S.buku || 'BP';
+      ctx.tgl = params.get('tgl') || window.LapBP.tglTutupDefault(d.lap?.periode || '');
+    }
     if (rep.rfk) {
       const r2 = await loadRfk2();
       ctx.bulan = Math.min(12, Math.max(1, Number(params.get('bulan')) || lastBulan(r2)));
@@ -1438,13 +1448,16 @@
     const title = rep.noTitle || rep.noKop ? '' : `<div class="doc-title">${esc(rep.title ? rep.title() : rep.judul)}</div><div class="doc-sub">${esc(d.meta.opd.toUpperCase())} — Periode ${esc(d.meta.periode)}</div>`;
     $('#app').innerHTML = `<div class="print-page">
       <div class="print-bar"><a class="btn" href="${back}">${ic('back')} Kembali</a><b>${esc(rep.judul)}</b><div class="grow"></div>
+        ${rep.bp ? `<label class="small muted">Akun</label><select class="input" id="pp-akun" style="width:250px;height:36px">${['BP', ...(d.ibku?.pencatat || []).filter((p) => !window.LapBP.isBpBook(p)).sort()].map((b) => `<option value="${esc(b)}" ${b === ctx.buku ? 'selected' : ''}>${esc(b === 'BP' ? 'Bendahara Pengeluaran (BP)' : b)}</option>`).join('')}</select>
+          <label class="small muted">Bulan</label><select class="input" id="pp-bln" style="width:150px;height:36px">${(d.ibku?.bulan || []).map((m) => `<option value="${m}" ${m === d.lap?.periode ? 'selected' : ''}>${BULAN[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}</option>`).join('')}</select>
+          <label class="small muted">Tanggal tutup</label><input class="input" id="pp-tgl-bp" type="date" style="width:150px;height:36px" value="${esc(ctx.tgl)}">` : ''}
         ${rep.rfk ? `<label class="small muted">s.d. bulan</label><select class="input" id="pp-bulan" style="width:130px;height:36px">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === ctx.bulan ? 'selected' : ''}>${n}</option>`).join('')}</select>
           <label class="small muted">Tanggal kondisi</label><input class="input" id="pp-tgl" style="width:170px;height:36px" value="${esc(ctx.tgl)}">` : ''}
         <label class="small muted">Kertas</label><select class="input" id="pp-paper" style="width:90px;height:36px"><option ${paper === 'A4' ? 'selected' : ''}>A4</option><option ${paper === 'F4' ? 'selected' : ''}>F4</option></select>
         <select class="input" id="pp-o" style="width:130px;height:36px"><option value="landscape" ${orient === 'landscape' ? 'selected' : ''}>Mendatar</option><option value="portrait" ${orient === 'portrait' ? 'selected' : ''}>Tegak</option></select>
         <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button></div>
-      <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} ${orient}; margin: ${rep.noKop ? '10mm 8mm' : '12mm 10mm'}; }</style>
-      <div class="paper ${orient} ${paper}${rep.noKop ? ' xl-paper' : ''}">${rep.noKop ? '' : KOP()}${title}${rep.body(d, ctx)}${rep.ttd ? rep.ttd(ctx) : ''}
+      <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} ${orient}; margin: ${rep.margin || (rep.noKop ? '10mm 8mm' : '12mm 10mm')}; }</style>
+      <div class="paper ${orient} ${paper}${rep.noKop ? ' xl-paper' : ''}${rep.cls ? ' ' + rep.cls : ''}">${rep.noKop ? '' : KOP()}${title}${rep.body(d, ctx)}${rep.ttd ? rep.ttd(ctx) : ''}
         ${rep.noKop ? '' : `<div class="page-note">Dicetak dari e-keuangan DLH Kabupaten Bengkalis · ${new Date().toLocaleString('id-ID')}</div>`}</div></div>`;
     const upd = () => {
       const q = new URLSearchParams(params); q.set('kertas', $('#pp-paper').value); q.set('o', $('#pp-o').value); q.delete('auto');
@@ -1457,6 +1470,10 @@
       location.hash = `#/cetak/${id}?${q}`;
     };
     $('#pp-paper').addEventListener('change', upd); $('#pp-o').addEventListener('change', upd);
+    if (rep.bp) {
+      const reload = async () => { S.buku = $('#pp-akun').value; S.bulan = $('#pp-bln').value; S.app = null; const q = new URLSearchParams(params); q.delete('auto'); q.delete('tgl'); const t = $('#pp-tgl-bp').value; if (t && t.slice(0, 7) === S.bulan) q.set('tgl', t); const h = `#/cetak/${id}?${q}`; if (location.hash === h) render(); else location.hash = h; };
+      $('#pp-akun').addEventListener('change', reload); $('#pp-bln').addEventListener('change', reload); $('#pp-tgl-bp').addEventListener('change', reload);
+    }
     if (rep.rfk) { $('#pp-bulan').addEventListener('change', upd); $('#pp-tgl').addEventListener('change', upd); }
     if (params.get('auto')) setTimeout(() => window.print(), 400);
   }

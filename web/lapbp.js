@@ -1,0 +1,118 @@
+/* Laporan BP/BPP — format baku (tata letak mengikuti file PDF "BP_BPP"; angka dari mesin IBKU: doc.bku + doc.lap).
+ * Dipakai app.js lewat window.LapBP. Semua fungsi murni: (doc, ctx) -> HTML. */
+(function () {
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', "Jum'at", 'Sabtu'];
+  const BP_NAME = 'Bendahara Pengeluaran';
+  const nfmt = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const rp2 = (v) => nfmt.format(Math.round((Number(v) || 0) * 100) / 100);
+  const money = (v) => ((Number(v) || 0) < 0 ? `(${rp2(-v)})` : rp2(v));
+  const dash = (v) => (Math.abs(Number(v) || 0) < 0.005 ? '-' : rp2(v));
+
+  const SATUAN = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+  function terbilang(n) {
+    n = Math.floor(Number(n) || 0);
+    if (n < 12) return SATUAN[n] || 'Nol';
+    if (n < 20) return `${terbilang(n - 10)} Belas`;
+    if (n < 100) return `${terbilang(Math.floor(n / 10))} Puluh${n % 10 ? ' ' + terbilang(n % 10) : ''}`;
+    if (n < 200) return `Seratus${n - 100 ? ' ' + terbilang(n - 100) : ''}`;
+    if (n < 1000) return `${terbilang(Math.floor(n / 100))} Ratus${n % 100 ? ' ' + terbilang(n % 100) : ''}`;
+    if (n < 2000) return `Seribu${n - 1000 ? ' ' + terbilang(n - 1000) : ''}`;
+    if (n < 1e6) return `${terbilang(Math.floor(n / 1000))} Ribu${n % 1000 ? ' ' + terbilang(n % 1000) : ''}`;
+    return String(n);
+  }
+  /** Hari kerja terakhir bulan itu (Sen–Jum), sama seperti tanggal penutupan buku di Excel. */
+  function tglTutupDefault(periode) {
+    const [y, m] = String(periode).split('-').map(Number);
+    const d = new Date(y, m, 0);
+    while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
+    return `${y}-${String(m).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  const parseIso = (iso) => { const [y, m, d] = String(iso).split('-').map(Number); return { y, m, d, dow: new Date(y, m - 1, d).getDay() }; };
+  const tglPanjang = (iso) => { const t = parseIso(iso); return `${t.d} ${BLN[t.m - 1]} ${t.y}`; };
+  /** "05/10/2026" -> "05 Oktober 2026" */
+  const tglBaris = (dmy) => { const m = String(dmy || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${m[1]} ${BLN[+m[2] - 1]} ${m[3]}` : esc(dmy); };
+
+  const norm = (s) => String(s || '').trim().toLowerCase();
+  const isBpBook = (buku) => !buku || buku === 'BP' || buku === 'ALL' || norm(buku) === norm(BP_NAME);
+
+  /** Penandatangan menurut buku: BP -> baris "Bendahara Pengeluaran"; BPP -> baris bidangnya. */
+  function pejabat(doc, buku) {
+    const list = doc.lap?.pejabat || [];
+    const want = isBpBook(buku) ? BP_NAME : buku;
+    const p = list.find((x) => norm(x.bagian) === norm(want)) || {};
+    const bpp = !isBpBook(buku);
+    return {
+      pa: p.paNama || doc.meta?.pa?.nama || '', paNip: p.paNip || doc.meta?.pa?.nip || '', paJab: bpp ? 'KUASA PENGGUNA ANGGARAN' : 'PENGGUNA ANGGARAN',
+      bp: p.bpNama || doc.meta?.bp?.nama || '', bpNip: p.bpNip || doc.meta?.bp?.nip || '', bpJab: bpp ? 'BENDAHARA PENGELUARAN PEMBANTU' : 'BENDAHARA PENGELUARAN',
+      bpp,
+    };
+  }
+
+  /** Kop (logo + judul) dan blok identitas, sama untuk semua laporan. */
+  function kop(doc, ctx, judul, sub) {
+    const pj = pejabat(doc, ctx.buku);
+    const bln = (doc.meta?.periode || '').split(' ')[0].toUpperCase();
+    return `<div class="bx-kop"><img src="/logo-bengkalis.png" alt=""><div class="bx-judul"><div class="j1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="j2">${esc(judul)}</div>${sub ? `<div class="j3">${esc(sub)}</div>` : ''}</div></div>
+      <div class="bx-idn"><table><tr><td>SKPD</td><td>:</td><td>${esc((doc.meta?.opd || 'DINAS LINGKUNGAN HIDUP').toUpperCase())}</td></tr>
+        <tr><td>Pengguna Anggaran</td><td>:</td><td>${esc(pj.pa)}</td></tr>
+        <tr><td>${pj.bpp ? 'Bendahara Pengeluaran Pembantu' : 'Bendahara Pengeluaran'}</td><td>:</td><td>${esc(pj.bp)}</td></tr></table><div class="bx-bln">${esc(bln)}</div></div>`;
+  }
+  function ttd(doc, ctx) {
+    const pj = pejabat(doc, ctx.buku);
+    return `<div class="bx-ttd"><div class="kiri">MENGETAHUI :<br>${esc(pj.paJab)}<div class="sp"></div>${esc(pj.pa)}<br>NIP. ${esc(pj.paNip)}</div>
+      <div class="kanan">Bengkalis, ${esc(tglPanjang(ctx.tgl))}<br>${esc(pj.bpJab)}<div class="sp"></div>${esc(pj.bp)}<br>NIP. ${esc(pj.bpNip)}</div></div>`;
+  }
+
+  // ------------------------------------------------------------------ 01 — Buku Kas Umum
+  function bku(doc, ctx) {
+    const lap = doc.lap || {};
+    const b = lap.bku || {};
+    const bpView = isBpBook(ctx.buku);
+    const rows = (doc.bku || []).filter((r) => r.penerimaan || r.pengeluaran);
+    const [py, pm] = String(lap.periode || '').split('-').map(Number);
+    const prev = pm === 1 ? `Desember ${py - 1}` : `${BLN[(pm || 1) - 2]} ${py}`;
+    const awal = Number(doc.bkuSaldoAwal) || 0;
+    // jumlah bulan lalu: BP = kumulatif gabungan BP+BPP (seperti Excel); BPP = saldo awal buku bidang
+    const laluM = bpView ? b.laluM : awal, laluK = bpView ? b.laluK : 0;
+    const iniM = Number(b.iniBpM) || 0, iniK = Number(b.iniBpK) || 0;
+    const sdM = laluM + iniM, sdK = laluK + iniK;
+    const sisa = (doc.bku?.length ? doc.bku[doc.bku.length - 1].saldo : awal);
+    const bppM = Number(b.iniBppM) || 0, bppK = Number(b.iniBppK) || 0;
+    const total = sdM + (bpView ? bppM : 0) - (sdK + (bpView ? bppK : 0));
+    const kodeCell = (r) => esc((r.kl && r.kl.length ? r.kl : [r.kode || '']).join('\n')).replace(/\n/g, '<br>');
+    const body = rows.map((r) => `<tr><td class="c">${esc(r.noBku)}</td><td class="c">${tglBaris(r.tanggal)}</td><td>${esc(r.uraian)}</td><td class="c kd">${kodeCell(r)}</td><td class="n">${dash(r.penerimaan)}</td><td class="n">${dash(r.pengeluaran)}</td><td class="n">${rp2(r.saldo)}</td></tr>`).join('');
+    const sm = (lbl, m, k, s, bold) => `<tr class="sm${bold ? ' bd' : ''}"><td colspan="4">${lbl}</td><td class="n">${money(m)}</td><td class="n">${money(k)}</td><td class="n">${money(s)}</td></tr>`;
+    const s = lap.sisa || {};
+    const tutup = parseIso(ctx.tgl);
+    const amt = (lbl, v, sub, bold) => `<tr class="${sub ? 'sb' : ''}"><td>${lbl}</td><td class="cl">:</td><td class="rpx">Rp.</td><td class="am">${rp2(v)}</td></tr>`;
+    const kasTotal = (s.kasBp || 0) + (s.kasBpp || 0), bankTotal = (s.bankBp || 0) + (s.bankBpp || 0), pjTotal = (s.panjarBp || 0) + (s.panjarBpp || 0);
+    const rincian = bpView
+      ? `${amt('a. Kas Tunai', kasTotal)}${amt('Kas Tunai BP', s.kasBp, 1)}${amt('Kas Tunai BPP', s.kasBpp, 1)}
+         ${amt('b. Saldo Bank', bankTotal)}${amt('Saldo Bank BP', s.bankBp, 1)}${amt('Saldo Bank BPP', s.bankBpp, 1)}
+         ${amt('c. Surat Berharga/panjar', pjTotal)}${amt('Panjar BP', s.panjarBp, 1)}${amt('Panjar BPP', s.panjarBpp, 1)}${amt('d. Pajak yang belum disetorkan', s.pajak)}`
+      : (() => { const bk = (lap.books || {}); const k = Object.keys(bk).find((n) => norm(n) === norm(ctx.buku)); const x = bk[k] || { kas: {}, bank: {}, pgu: {}, ptu: {} };
+        return `${amt('a. Kas Tunai', x.kas.saldo)}${amt('b. Saldo Bank', x.bank.saldo)}${amt('c. Surat Berharga/panjar', Math.abs((x.pgu.saldo || 0) + (x.ptu.saldo || 0)))}${amt('d. Pajak yang belum disetorkan', 0)}`; })();
+    const kasAkhir = bpView ? total : sisa;
+    const saldoBlokAwal = laluM - laluK;
+    return `<div class="bx">${kop(doc, ctx, 'BUKU KAS UMUM', pejabat(doc, ctx.buku).bpp ? 'BENDAHARA PENGELUARAN PEMBANTU' : 'BENDAHARA PENGELUARAN')}
+      <table class="bx-tb"><colgroup><col style="width:54pt"><col style="width:64pt"><col style="width:144pt"><col style="width:64pt"><col style="width:70.5pt"><col style="width:71pt"><col style="width:71pt"></colgroup>
+        <thead><tr class="hd"><th>No. BKU</th><th>Tanggal</th><th>Uraian</th><th>Kode Rekening</th><th>Penerimaan (Rp.)</th><th>Pengeluaran (Rp.)</th><th>Saldo (Rp.)</th></tr>
+          <tr class="nm"><th>(1)</th><th>(2)</th><th>(3)</th><th>(4)</th><th>(5)</th><th>(6)</th><th>(7)</th></tr><tr class="kosong"><th colspan="7"></th></tr></thead>
+        <tbody><tr class="sl"><td></td><td></td><td class="bd">SALDO BULAN ${esc(prev.toUpperCase())}</td><td></td><td class="n bd">${rp2(laluM)}</td><td class="n bd">${rp2(laluK)}</td><td class="n bd">${rp2(saldoBlokAwal)}</td></tr>
+          ${body}
+          ${sm('Jumlah Bulan Ini', iniM, iniK, iniM - iniK)}${sm('Jumlah Bulan Lalu', laluM, laluK, laluM - laluK)}${sm('Jumlah s/d Bulan Ini', sdM, sdK, sdM - sdK, 1)}
+          ${bpView ? `${sm('Jumlah Bulan Ini BPP', bppM, bppK, bppM - bppK)}${sm('Jumlah s/d Bulan Ini BP + BPP', sdM + bppM, sdK + bppK, sdM + bppM - sdK - bppK, 1)}` : ''}
+          <tr class="sm bd"><td colspan="6">Sisa Kas</td><td class="n">${rp2(kasAkhir)}</td></tr></tbody></table>
+      <div class="bx-tutup"><div>Pada hari ini ${HARI[tutup.dow]} tanggal ${terbilang(tutup.d)} ${BLN[tutup.m - 1]} ${terbilang(tutup.y)} . Buku Kas Umum ditutup</div>
+        <div>oleh Kami didapat Kas sebesar Rp. ${rp2(kasAkhir)}</div><div>terdiri dari</div>
+        <table class="bx-rc"><colgroup><col style="width:100pt"><col style="width:13.4pt"><col style="width:12pt"><col style="width:60.5pt"></colgroup><tbody>${rincian}</tbody></table></div>
+      ${ttd(doc, ctx)}</div>`;
+  }
+
+  const LIST = [
+    { id: 'bp-01', no: '01', judul: 'BKU — Buku Kas Umum', desc: 'Buku Kas Umum bulan terpilih: saldo bulan lalu, transaksi, jumlah BP/BPP, dan rincian sisa kas', render: bku },
+  ];
+  window.LapBP = { LIST, isBpBook, tglTutupDefault, terbilang, norm, BP_NAME };
+})();

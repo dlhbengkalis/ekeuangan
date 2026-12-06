@@ -594,3 +594,39 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .sp-doc .sp-kop-img { display: block; width: 100%; height: auto; margin: 0 0 14px; }
 
 .seg.sp-tabs button { font-size: 12px; height: 34px; padding: 0 12px; }
+
+/* ---- Laporan BP/BPP format baku (A4 tegak, Inter; ukuran dalam pt mengikuti PDF contoh) ---- */
+.paper.bx-paper { width: 595.3pt; padding: 34pt 28.4pt 28pt; font-family: InterLocal, Inter, Arial, sans-serif; color: #000; font-size: 7pt; line-height: 8.5pt; }
+.bx { width: 538.5pt; }
+.bx-kop { display: flex; align-items: flex-start; height: 57pt; position: relative; }
+.bx-kop img { position: absolute; left: 8pt; top: 0; width: 41pt; height: 57pt; object-fit: contain; }
+.bx-judul { margin-left: 64pt; width: 474.5pt; text-align: center; font-weight: 700; }
+.bx-judul .j1 { font-size: 14pt; line-height: 16.9pt; margin-top: 2pt; }
+.bx-judul .j2 { font-size: 12pt; line-height: 14.5pt; margin-top: 6pt; }
+.bx-judul .j3 { font-size: 11pt; line-height: 13.3pt; }
+.bx-idn { position: relative; margin-top: 26.5pt; height: 25.5pt; }
+.bx-idn table { border-collapse: collapse; }
+.bx-idn td { padding: 0; font-size: 7pt; line-height: 8.5pt; vertical-align: top; }
+.bx-idn td:nth-child(1) { width: 107pt; } .bx-idn td:nth-child(2) { width: 13pt; }
+.bx-bln { position: absolute; right: 20pt; top: 6pt; font-size: 10pt; font-weight: 700; line-height: 12pt; }
+table.bx-tb { width: 538.5pt; border-collapse: collapse; table-layout: fixed; margin-top: 13pt; font-size: 6pt; line-height: 7.3pt; }
+.bx-tb th, .bx-tb td { border: .6pt solid #000; padding: .3pt 2pt; vertical-align: top; word-wrap: break-word; font-weight: 400; }
+.bx-tb thead { display: table-header-group; }
+.bx-tb tr { page-break-inside: avoid; }
+.bx-tb tr.hd th { height: 23.5pt; vertical-align: middle; text-align: center; padding: 0 2pt; }
+.bx-tb tr.nm th { height: 7.5pt; text-align: center; padding: 0; line-height: 7.3pt; }
+.bx-tb tr.kosong th { height: 8pt; padding: 0; }
+.bx-tb td.c { text-align: center; } .bx-tb td.n { text-align: right; white-space: nowrap; } .bx-tb td.bd, .bx-tb tr.bd td { font-weight: 700; }
+.bx-tb td.kd { white-space: normal; }
+.bx-tb tr.sl td { padding-top: .2pt; padding-bottom: .2pt; }
+.bx-tb tr.sm td { height: 14.5pt; vertical-align: middle; padding: 0 3pt; }
+.bx-tutup { margin-top: 9pt; font-size: 7pt; line-height: 8.5pt; page-break-inside: avoid; }
+table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
+.bx-rc td { padding: 0; font-size: 7pt; line-height: 8.5pt; vertical-align: top; }
+.bx-rc td.cl { text-align: center; } .bx-rc td.am { text-align: right; } .bx-rc tr.sb td:first-child { padding-left: 14.2pt; }
+.bx-ttd { position: relative; height: 100pt; margin-top: 42pt; font-size: 8pt; line-height: 9.7pt; text-align: center; page-break-inside: avoid; }
+.bx-ttd .kiri, .bx-ttd .kanan { position: absolute; top: 0; }
+.bx-ttd .kiri { left: 46.6pt; width: 200pt; } .bx-ttd .kanan { left: 284.6pt; width: 220pt; }
+.bx-ttd .sp { height: 38.8pt; }
+@media print { .paper.bx-paper { padding: 0 !important; width: auto !important; } }
+.bx-rc td:first-child { white-space: nowrap; overflow: visible; }
