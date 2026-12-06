@@ -50,13 +50,12 @@
     };
   }
 
-  /** Bulan/tahun di sudut kanan atas: dropdown (layar) yang tampil sebagai teks saat dicetak. */
+  /** Bulan/tahun di sudut kanan atas: teks biasa (bulan dipilih lewat filter di panel pratinjau). */
   function blnSel(doc, fallback) {
-    const have = new Set(doc.ibku?.bulan || []), cur = doc.lap?.periode;
+    const cur = doc.lap?.periode;
     if (!cur) return esc(fallback);
-    const yr = cur.slice(0, 4);
-    const opts = BLN.map((n, i) => { const m = `${yr}-${String(i + 1).padStart(2, '0')}`; return `<option value="${m}" ${m === cur ? 'selected' : ''}>${n.toUpperCase()} ${yr}${have.has(m) ? '' : ' (belum ada data)'}</option>`; }).join('');
-    return `<select class="bx-bln-sel" data-bln-sel title="Pilih bulan">${opts}</select>`;
+    const yr = cur.slice(0, 4), i = parseInt(cur.slice(5, 7), 10) - 1;
+    return esc(`${BLN[i].toUpperCase()} ${yr}`);
   }
 
   /** Kop (logo + judul) dan blok identitas, sama untuk semua laporan. */

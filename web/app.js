@@ -1478,7 +1478,6 @@
     $('#pp-paper').addEventListener('change', upd); $('#pp-o').addEventListener('change', upd);
     if (rep.bp) {
       const reload = async () => { S.buku = $('#pp-akun').value; S.bulan = $('#pp-bln').value; S.app = null; const q = new URLSearchParams(params); q.delete('auto'); q.delete('tgl'); const t = $('#pp-tgl-bp').value; if (t && t.slice(0, 7) === S.bulan) q.set('tgl', t); const h = `#/cetak/${id}?${q}`; if (location.hash === h) render(); else location.hash = h; };
-      document.querySelectorAll('[data-bln-sel]').forEach((el) => el.addEventListener('change', () => { const sb = $('#pp-bln'); if (![...sb.options].some((o) => o.value === el.value)) sb.add(new Option(el.value, el.value)); sb.value = el.value; sb.dispatchEvent(new Event('change')); }));
       $('#pp-akun').addEventListener('change', reload); $('#pp-bln').addEventListener('change', reload); $('#pp-tgl-bp').addEventListener('change', reload);
     }
     if (rep.rfk) { $('#pp-bulan').addEventListener('change', upd); $('#pp-tgl').addEventListener('change', upd); }

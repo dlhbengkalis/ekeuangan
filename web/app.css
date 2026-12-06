@@ -638,8 +638,6 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-wide .bx-judul{width:auto;margin-left:0}.bx-wide .bx-w.bx-l{font-size:6pt;line-height:7.3pt}
 .bx-rs td{font-size:7.5pt;line-height:10pt;padding:0 3pt}.bx-rs tr.hd th{font-size:7.5pt;font-weight:700;border:0;border-top:.5pt solid #000;border-bottom:.5pt solid #000;text-align:center}.bx-rs tr.bd td{font-weight:700}
 
-.bx-bln-sel{font:inherit;font-weight:700;color:inherit;border:0;background:transparent;appearance:none;-webkit-appearance:none;text-align:right;text-align-last:right;cursor:pointer;padding:0;border-bottom:1px dotted #888}
-@media print{.bx-bln-sel{border-bottom:0}}
 .rep .ic.clk{cursor:pointer}.rep .ic.clk:hover{background:var(--blue);color:#fff}
 
 .rep.nb{grid-template-columns:48px minmax(0,1fr)}
