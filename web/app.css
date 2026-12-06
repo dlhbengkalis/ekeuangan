@@ -642,3 +642,4 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 
 .rep.nb{grid-template-columns:48px minmax(0,1fr)}
 .rep.nb{padding:4px 20px}.rep.nb .ic{width:36px;height:36px;border-radius:10px}.rep.nb .ic svg{width:18px;height:18px}
+.print-bar b{font-size:12px}

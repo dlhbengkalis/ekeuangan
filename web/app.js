@@ -1457,12 +1457,14 @@
       <div class="print-bar"><a class="btn" href="${back}">${ic('back')} Kembali</a><b>${esc(rep.judul)}</b><div class="grow"></div>
         ${rep.bp ? `<label class="small muted">Akun</label><select class="input" id="pp-akun" style="width:250px;height:36px">${['BP', ...(d.ibku?.pencatat || []).filter((p) => !window.LapBP.isBpBook(p)).sort()].map((b) => `<option value="${esc(b)}" ${b === ctx.buku ? 'selected' : ''}>${esc(b === 'BP' ? 'Bendahara Pengeluaran (BP)' : b)}</option>`).join('')}</select>
           <label class="small muted">Bulan</label><select class="input" id="pp-bln" style="width:150px;height:36px">${(d.ibku?.bulan || []).map((m) => `<option value="${m}" ${m === d.lap?.periode ? 'selected' : ''}>${BULAN[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}</option>`).join('')}</select>
-          <label class="small muted">Tanggal tutup</label><input class="input" id="pp-tgl-bp" type="date" style="width:150px;height:36px" value="${esc(ctx.tgl)}">` : ''}
+          <label class="small muted">Tanggal tutup</label><input class="input" id="pp-tgl-bp" type="date" style="width:150px;height:36px" value="${esc(ctx.tgl)}">
+          <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button>
+          <input type="hidden" id="pp-paper" value="${paper}"><input type="hidden" id="pp-o" value="${orient}">` : ''}
         ${rep.rfk ? `<label class="small muted">s.d. bulan</label><select class="input" id="pp-bulan" style="width:130px;height:36px">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === ctx.bulan ? 'selected' : ''}>${n}</option>`).join('')}</select>
           <label class="small muted">Tanggal kondisi</label><input class="input" id="pp-tgl" style="width:170px;height:36px" value="${esc(ctx.tgl)}">` : ''}
-        <label class="small muted">Kertas</label><select class="input" id="pp-paper" style="width:90px;height:36px"><option ${paper === 'A4' ? 'selected' : ''}>A4</option><option ${paper === 'F4' ? 'selected' : ''}>F4</option></select>
+        ${rep.bp ? '' : `<label class="small muted">Kertas</label><select class="input" id="pp-paper" style="width:90px;height:36px"><option ${paper === 'A4' ? 'selected' : ''}>A4</option><option ${paper === 'F4' ? 'selected' : ''}>F4</option></select>
         <select class="input" id="pp-o" style="width:130px;height:36px"><option value="landscape" ${orient === 'landscape' ? 'selected' : ''}>Mendatar</option><option value="portrait" ${orient === 'portrait' ? 'selected' : ''}>Tegak</option></select>
-        <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button></div>
+        <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button>`}</div>
       <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} ${orient}; margin: ${rep.margin || (rep.noKop ? '10mm 8mm' : '12mm 10mm')}; }</style>
       <div class="paper ${orient} ${paper}${rep.noKop ? ' xl-paper' : ''}${rep.cls ? ' ' + rep.cls : ''}">${rep.noKop ? '' : KOP()}${title}${rep.body(d, ctx)}${rep.ttd ? rep.ttd(ctx) : ''}
         ${rep.noKop ? '' : `<div class="page-note">Dicetak dari e-keuangan DLH Kabupaten Bengkalis · ${new Date().toLocaleString('id-ID')}</div>`}</div></div>`;
