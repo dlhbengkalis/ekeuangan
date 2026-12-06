@@ -1516,16 +1516,18 @@
           rows.push(xlRow(s, detail ? xlLabel('Sub Kegiatan', s.nama) : xlLabel(null, s.nama), { lv: 'S', vol: s.vol, sat: s.sat, bobot: s.bobot, withX }));
           if (!detail) continue;
           rows.push(xlInfo(xlLabel('Lokasi', s.lokasi || ''), withX));
+          const nameIdx = rows.length; let paIdx = -1;
           rows.push(xlInfo('<div class="lr">Nama Pekerjaan</div>', withX));
           for (const r of s.kids) {
             rows.push(xlRow(r, xlLabel(null, r.nama), { vol: r.vol, sat: r.sat, out: r.output, bobot: r.bobot, withX }));
             for (const pk of r.pekerjaan || []) rows.push(xlInfo(`<div class="lr pk">${pk.selesai ? '☑' : '☐'}&nbsp; ${esc(pk.nama)}</div>`, withX, { vol: pk.vol, sat: pk.sat, x: (pk.x || []).map(esc).join('<br>') }));
           }
-          { const pa = paOf(s); if (pa?.nama) rows.push(xlInfo(xlLabel(pa.label || 'PA', pa.nama), withX)); }
+          { const pa = paOf(s); if (pa?.nama) { paIdx = rows.length; rows.push(xlInfo(xlLabel(pa.label || 'PA', pa.nama), withX)); } }
           rows.push(xlInfo(xlLabel('PPTK', pptkNama(s.pptk)), withX));
           rows.push(`<tr class="xl-gap">${'<td></td>'.repeat(withX ? 16 : 15)}</tr>`);
-          // baris satu sub kegiatan (beserta judul Program/Kegiatan di atasnya) dijaga satu halaman: semua baris kecuali terakhir diberi kelas "kt"
-          for (let q = grpStart; q < rows.length - 1; q++) rows[q] = rows[q].replace('<tr class="xl-', '<tr class="kt xl-');
+          // dijaga bersama: judul Program/Kegiatan + nama sub kegiatan + lokasi + "Nama Pekerjaan" bersama rincian pertama; baris PA bersama PPTK
+          for (let q = grpStart; q <= nameIdx; q++) rows[q] = rows[q].replace('<tr class="xl-', '<tr class="kt xl-');
+          if (paIdx >= 0) rows[paIdx] = rows[paIdx].replace('<tr class="xl-', '<tr class="kt xl-');
           grpStart = rows.length;
         }
       }
