@@ -745,3 +745,12 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-wide .bx-ls.bx-t8 tr.nm th { font-size: 8pt; line-height: 9.7pt; height: 9.7pt; }
 .bx-l13 { width: 754.3pt !important; }
 .bx-ttd.tl.tl9 { font-size: 9pt; line-height: 11pt; } .bx-ttd.tl.tl9 .sp { height: 54pt; }
+.bx-wide .bx-ls.bx-t5 { font-size: 5pt; line-height: 6.1pt; }
+.bx-wide .bx-ls.bx-t5 th, .bx-wide .bx-ls.bx-t5 td { padding: 0 1.5pt; }
+.bx-wide .bx-ls.bx-t5 tr.nm th { font-size: 5pt; line-height: 6.1pt; height: 6.6pt; }
+.bx-wide .bx-ls.bx-t5 tbody tr { height: auto; } .bx-wide .bx-ls.bx-t5 tbody tr.sb td, .bx-wide .bx-ls.bx-t5 tbody tr.sm td { height: 9pt; vertical-align: middle; padding: 0 1.5pt; }
+.bx-l08 { width: 765.6pt !important; }
+.bx-ttd.tl.tl8 { font-size: 7pt; line-height: 9pt; }
+.bx-wide .bx-ls.bx-t5 tr.sb td[colspan] { white-space: nowrap; overflow: visible; }
+.bx-wide .bx-ls.bx-t5 thead tr:nth-child(1) th { height: 12.6pt; } .bx-wide .bx-ls.bx-t5 thead tr:nth-child(2) th { height: 9.9pt; }
+.bx-wide .bx-ls.bx-t5 tr.nm th { white-space: nowrap; padding: 0; }

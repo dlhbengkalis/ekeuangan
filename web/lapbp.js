@@ -284,14 +284,14 @@
       c.forEach((v, k) => { tot.c[k] += v; });
       tot.pagu += s.pagu;
       const sd = c[2] + c[5] + c[8] + c[11];
-      return `<tr><td class="c">${i + 1}</td><td class="c kd">${esc(s.kode)}</td><td>${esc(s.nama)}</td><td class="n">${r0(s.pagu)}</td>${c.map((v) => `<td class="n">${r0(v)}</td>`).join('')}<td class="n">${r0(sd)}</td><td class="n">${r0(s.pagu - sd)}</td><td class="n">${s.pagu ? Math.round((sd / s.pagu) * 100) : 0}</td><td class="n">${s.pagu ? 100 - Math.round((sd / s.pagu) * 100) : 0}</td></tr>`;
+      return `<tr><td class="c">${i + 1}</td><td class="c kd">${esc(s.kode).replace(/^(\d+\.\d+\.\d+\.)/, '$1<br>')}</td><td>${esc(s.nama)}</td><td class="n">${r0(s.pagu)}</td>${c.map((v) => `<td class="n">${r0(v)}</td>`).join('')}<td class="n">${r0(sd)}</td><td class="n">${r0(s.pagu - sd)}</td><td class="n">${s.pagu ? Math.round((sd / s.pagu) * 100) : 0}</td><td class="n">${s.pagu ? 100 - Math.round((sd / s.pagu) * 100) : 0}</td></tr>`;
     }).join('');
     const tsd = tot.c[2] + tot.c[5] + tot.c[8] + tot.c[11];
     const A = lap.adm || { m: {}, k: {} };
     const cells = (x) => { const o = []; for (let i = 0; i < 4; i++) o.push(x.lalu[i], x.ini[i], x.lalu[i] + x.ini[i]); return o; };
     const zero = { lalu: [0, 0, 0, 0], ini: [0, 0, 0, 0] };
     const add = (...xs) => { const r = { lalu: [0, 0, 0, 0], ini: [0, 0, 0, 0] }; for (const x of xs) for (let i = 0; i < 4; i++) { r.lalu[i] += x.lalu[i]; r.ini[i] += x.ini[i]; } return r; };
-    const blk = (lbl, x, bold, ind = 1) => { const c = x ? cells(x) : Array(12).fill(null); return `<tr class="${bold ? 'bd' : ''}"><td></td><td></td><td style="padding-left:${ind * 8}pt">${lbl}</td><td></td>${c.map((v) => `<td class="n">${v == null ? '' : r0(v)}</td>`).join('')}<td class="n">${x ? r0(c[2] + c[5] + c[8] + c[11]) : ''}</td><td></td><td></td><td></td></tr>`; };
+    const blk = (lbl, x, bold, ind = 1) => { const c = x ? cells(x) : Array(12).fill(null); return `<tr class="sb ${bold ? 'bd' : ''}"><td></td><td colspan="2" style="padding-left:${ind ? 18.5 : 2.7}pt">${lbl}</td><td></td>${c.map((v) => `<td class="n">${v == null ? '' : r0(v)}</td>`).join('')}<td class="n">${x ? r0(c[2] + c[5] + c[8] + c[11]) : ''}</td><td></td><td></td><td></td></tr>`; };
     const pjk = ['ppn', 'pph21', 'pph22', 'pph23', 'pph4', 'lain', 'iwp1', 'iwp4', 'iwp8', 'zakat', 'pRest', 'pHotel', 'pLain'];
     const NM = { ppn: 'PPN', pph21: 'PPh 21', pph22: 'PPh 22', pph23: 'PPh 23', pph4: 'PPh Pasal 4 ( 2 )', lain: 'Lain-lain', iwp1: 'Iuran Wajib Pajak (IWP 1%)', iwp4: 'Iuran Wajib Pajak (IWP 4%)', iwp8: 'Iuran Wajib Pajak (IWP 8%)', zakat: 'Zakat', pRest: 'Lainnya (Pajak Restoran/Retribusi Daerah)', pHotel: 'Lainnya (Pajak Hotel/Retribusi Daerah)', pLain: 'Lainnya (Pajak Lainnya/Retribusi Daerah)' };
     const side = (S, spdKey, spdLbl, ttl, pjLbl, extra) => {
@@ -305,13 +305,19 @@
     const saldo = { lalu: pen.total.lalu.map((v, i) => v - pgl.total.lalu[i]), ini: pen.total.ini.map((v, i) => v - pgl.total.ini[i]) };
     const th = (t, cs) => `<th colspan="${cs}">${t}</th>`;
     const sub3 = ['s.d. bulan lalu', 'bulan ini', 's.d. bulan ini'].map((t) => `<th>${t}</th>`).join('');
-    return `<div class="bx bx-wide">${kop(doc, ctx, 'LAPORAN PERTANGGUNG JAWABAN BENDAHARA PENGELUARAN', '(SPJ BELANJA – ADMINISTRATIF)')}
-      <table class="bx-tb bx-w"><colgroup><col style="width:12pt"><col style="width:44pt"><col style="width:66pt"><col style="width:46pt">${'<col style="width:41.5pt">'.repeat(12)}<col style="width:46pt"><col style="width:44pt"><col style="width:13pt"><col style="width:14pt"></colgroup>
-        <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Kode Kegiatan</th><th rowspan="2">Uraian Belanja</th><th rowspan="2">Jumlah Anggaran (Rp.)</th>${th('SPJ - LS Gaji (Rp.)', 3)}${th('SPJ - LS Barang dan Jasa (Rp.)', 3)}${th('SPJ - UP/GU (Rp.)', 3)}${th('SPJ - TU (Rp.)', 3)}<th rowspan="2">Jumlah SPJ s.d. bulan ini</th><th rowspan="2">Sisa Pagu Anggaran</th><th rowspan="2">%<br>Real.</th><th rowspan="2">%<br>Sisa</th></tr>
-          <tr class="hd">${sub3.repeat(4)}</tr></thead>
+    const sp = (t) => `<th colspan="3">${t}</th>`;
+    const W = [14, 30, 77.6, 46, ...Array(12).fill(39.5), 46, 46, 16, 16];
+    const NUM = [1, 2, 4, 5, ...Array.from({ length: 16 }, (_, i) => i + 6)];
+    const pjd = pejabat(doc, ctx.buku);
+    const idn = (y, a2, b2) => atLS(y, 41.4, a2, 6) + atLS(y, 147.5, ':', 6) + atLS(y, 156, b2, 6);
+    return `<div class="bx bx-wide bx-l12 bx-l08">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [51, 11, 'LAPORAN PERTANGGUNG JAWABAN BENDAHARA PENGELUARAN'], [64, 10, '(SPJ BELANJA – ADMINISTRATIF)']], 456.4)}
+      ${idn(102, 'Perangkat Daerah', esc((doc.meta?.opd || 'DINAS LINGKUNGAN HIDUP').toUpperCase()))}${idn(109.5, 'Pengguna Anggaran', esc(pjd.pa))}${idn(117, pjd.bpp ? 'Bendahara Pengeluaran Pembantu' : 'Bendahara Pengeluaran', esc(pjd.bp))}${idn(124.5, 'Bulan', esc(blnTxt(doc).toUpperCase()))}
+      <table class="bx-tb bx-w bx-ls bx-t5" style="margin-top:117.4pt"><colgroup>${W.map((w) => `<col style="width:${w}pt">`).join('')}</colgroup>
+        <thead><tr style="height:12.6pt"><th rowspan="2">No.</th><th rowspan="2">Kode<br>Kegiatan</th><th rowspan="2">Uraian</th><th rowspan="2">Jumlah Anggaran<br>(Rp.)</th>${sp('SPJ - LS Gaji (Rp.)')}${sp('SPJ - LS Barang dan Jasa (Rp.)')}${sp('SPJ - UP/GU (Uang Persediaan/Ganti Uang) (Rp.)')}${sp('SPJ - TU (Tambahan Uang) (Rp.)')}<th rowspan="2">Jumlah SPJ s.d.<br>bulan ini (Rp.)</th><th rowspan="2">Sisa Pagu<br>Anggaran (Rp.)</th><th rowspan="2">%<br>Real.</th><th rowspan="2">%<br>Sisa</th></tr>
+          <tr style="height:9.9pt">${sub3.repeat(4)}</tr>
+          <tr class="nm" style="height:6.6pt">${NUM.map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
         <tbody>${body}<tr class="sm bd"><td colspan="3">JUMLAH</td><td class="n">${r0(tot.pagu)}</td>${tot.c.map((v) => `<td class="n">${r0(v)}</td>`).join('')}<td class="n">${r0(tsd)}</td><td class="n">${r0(tot.pagu - tsd)}</td><td class="n">${tot.pagu ? Math.round((tsd / tot.pagu) * 100) : 0}</td><td class="n">${tot.pagu ? 100 - Math.round((tsd / tot.pagu) * 100) : 0}</td></tr>
-          ${bpView ? `${pen.html}<tr><td colspan="19">&nbsp;</td></tr>${pgl.html}${blk('SALDO KAS', saldo, 1, 0)}` : ''}</tbody></table>
-      ${ttd(doc, ctx)}</div>`;
+          ${bpView ? `${pen.html}<tr><td colspan="19">&nbsp;</td></tr>${pgl.html}${blk('SALDO KAS', saldo, 1, 0)}` : ''}</tbody></table>${ttdLS(doc, ctx, 40, 'tl8')}</div>`;
   }
 
   // ------------------------------------------------------------------ 09 — SPJ Belanja Fungsional (B18)
