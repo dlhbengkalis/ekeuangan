@@ -1018,3 +1018,9 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .pk-r1 .pk-nama { height: auto; min-height: 52px; padding: 6px 10px; font-size: 12.5px; font-weight: 600; line-height: 1.35; resize: none; }
 .pk-r1 .pk-nilai, .pk-r2 .input { height: 32px; font-size: 12.5px; }
 .pk-r1 .pk-selesai { width: 18px; height: 18px; margin: 0; }
+
+/* pekerjaan: kolom sejajar antar baris (nama meliputi 2 kolom; centang di ujung baris 2) */
+.pk-r1, .pk-r2 { display: grid; grid-template-columns: 1.4fr 1fr .7fr 44px; gap: 8px; align-items: center; }
+.pk-r1 .pk-nama { grid-column: span 2; }
+.pk-r1 .icon-btn { justify-self: center; }
+.pk-r2 .pk-selesai { justify-self: center; width: 18px; height: 18px; margin: 0; }

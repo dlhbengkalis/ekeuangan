@@ -1167,11 +1167,11 @@
     const pkCard = (p = {}) => `<div class="pk-card" data-vol="${p.vol ?? ''}" data-sat="${esc(p.sat || '')}" data-x="${esc(JSON.stringify(p.x || []))}">
         <div class="pk-r1"><textarea class="input pk-nama" rows="2" placeholder="Nama pekerjaan" ${ro ? 'readonly' : ''}>${esc(p.nama || '')}</textarea>
           <input class="input pk-nilai num" value="${fmtIn(p.nilai, true)}" inputmode="decimal" placeholder="Nilai Kontrak (Rp)" title="Nilai Kontrak (Rp)" ${ro ? 'readonly' : ''}>
-          <input type="checkbox" class="pk-selesai" title="Selesai" ${p.selesai ? 'checked' : ''} ${ro ? 'disabled' : ''}>
           ${ro ? '' : `<button type="button" class="icon-btn" title="Hapus pekerjaan" data-pk-del>${ic('trash')}</button>`}</div>
         <div class="pk-r2"><input class="input pk-cv" value="${esc(p.cv || '')}" placeholder="Nama CV/PT" title="CV/PT" ${ro ? 'readonly' : ''}>
           <input class="input pk-masa" value="${esc(p.masa || '')}" placeholder="Masa Kontrak" title="Masa Kontrak" ${ro ? 'readonly' : ''}>
-          <input class="input pk-hari num" value="${fmtIn(p.hari)}" inputmode="numeric" placeholder="Waktu (Hari Kalender)" title="Waktu (Hari Kalender)" ${ro ? 'readonly' : ''}></div></div>`;
+          <input class="input pk-hari num" value="${fmtIn(p.hari)}" inputmode="numeric" placeholder="Waktu (Hari Kalender)" title="Waktu (Hari Kalender)" ${ro ? 'readonly' : ''}>
+          <input type="checkbox" class="pk-selesai" title="Selesai" ${p.selesai ? 'checked' : ''} ${ro ? 'disabled' : ''}></div></div>`;
     const body = `<div class="rfk-form">
       <table class="rf-t"><thead><tr><th>Bulan</th><th class="num">Realisasi Fisik${x.sat ? ` (${esc(x.sat)})` : ''}</th><th class="num">Realisasi Keuangan (Rp)</th><th class="num">Fisik kum.</th><th class="num">Keuangan kum.</th></tr></thead>
       <tbody>${BULAN.map((n, i) => `<tr><td>${n}</td><td class="in">${inp('f', i, F[i])}</td><td class="in">${inp('k', i, Kv[i])}</td><td class="num" data-c="fp-${i}"></td><td class="num" data-c="kp-${i}"></td></tr>`).join('')}</tbody>
