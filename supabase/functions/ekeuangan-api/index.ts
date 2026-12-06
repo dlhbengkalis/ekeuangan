@@ -590,7 +590,7 @@ export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts
   doc.bku = bookLines.filter((l) => ym(l) === periode).map((l) => {
     saldo += (l.mk === 'M' ? 1 : -1) * num(l.jumlah);
     return {
-      id: l.id, noBku: l.noBku, tanggal: dmy(l.tanggal), uraian: l.uraian, source: 'ibku', mk: l.mk, kategori: l.kategori, pencatat: l.pencatat,
+      id: l.id, noBku: l.noBku, tanggal: dmy(l.tanggal), uraian: l.uraian, source: 'ibku', mk: l.mk, kategori: l.kategori, pencatat: l.pencatat, jd: l.jenisDana || '', bel: isBelanja(l),
       kode: isBelanja(l) ? `${l.kodeDpa} ${l.kodeBelanja}` : [l.kategori, l.jenisDana, l.kodeDpa].filter(Boolean).join(' '),
       kl: isBelanja(l) ? [l.kodeDpa, l.kodeBelanja] : [l.kategori, l.jenisDana, l.kodeDpa].filter(Boolean),
       penerimaan: l.mk === 'M' ? num(l.jumlah) : 0, pengeluaran: l.mk === 'K' ? num(l.jumlah) : 0, saldo,

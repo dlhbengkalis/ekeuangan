@@ -630,3 +630,5 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-ttd .sp { height: 38.8pt; }
 @media print { .paper.bx-paper { padding: 0 !important; width: auto !important; } }
 .bx-rc td:first-child { white-space: nowrap; overflow: visible; }
+.bx-pg{break-after:page}.bx-pg:last-child{break-after:auto}
+.bx-hd td{padding:0 2pt;font-size:7pt;line-height:8.5pt;border:0}
