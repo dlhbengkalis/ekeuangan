@@ -1423,6 +1423,7 @@
           <button class="btn sm" data-act="rep-view">${ic('eye')} Pratinjau</button><button class="btn sm primary" data-act="rep-print">${ic('print')} Cetak</button></div>` : ''}</div>`).join('')}</div></div>`).join('');
     $('#app').innerHTML = shell(rfkMode ? 'laporan-rfk' : 'laporan', rfkMode ? 'Laporan RFK' : 'Laporan BP/BPP',
       rfkMode ? 'Format cetak Laporan Realisasi Fisik dan Keuangan sesuai lembar Excel RFK (A4)' : 'Laporan, buku pembantu, dan jurnal Bendahara Pengeluaran / Bendahara Pengeluaran Pembantu', body);
+    { const last = S.lastRep && $(`.rep[data-rep="${S.lastRep}"]`); if (last) { last.classList.add('rep-last'); last.scrollIntoView({ block: 'center' }); } }
     $$('[data-bulan]').forEach((el) => el.addEventListener('change', (e) => { S.rfkCetakBulan = Number(e.target.value); $$('[data-bulan]').forEach((o) => { o.value = e.target.value; }); }));
   }
   const repUrl = (row, auto) => { const id = row.dataset.rep; const b = $('[data-bulan]', row)?.value; return `#/cetak/${id}?${b ? `bulan=${b}&` : ''}${auto ? 'auto=1' : ''}`; };
@@ -1430,6 +1431,7 @@
   // ------------------------------------------------------------------ halaman: cetak
   async function pageCetak(id, params) {
     const rep = REPORTS.find((r) => r.id === id);
+    S.lastRep = id;
     if (!rep) { location.hash = '#/laporan'; return; }
     const d = await loadApp();
     const ctx = {};

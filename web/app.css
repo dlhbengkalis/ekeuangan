@@ -645,3 +645,4 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .print-bar b{font-size:12px}
 .print-bar,.print-bar .btn,.print-bar .input,.print-bar select,.print-bar label,.print-bar .small{font-size:12px}
 .print-bar .btn{height:36px;padding-top:0;padding-bottom:0;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px}.print-bar .btn svg{width:15px;height:15px}
+.rep.rep-last{background:var(--blue-soft-2)}
