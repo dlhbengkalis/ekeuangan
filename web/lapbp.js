@@ -506,6 +506,48 @@
         <tbody>${body}<tr class="sm bd"><td colspan="8" style="text-align:right">JUMLAH</td><td class="n">${rp2(tot)}</td><td></td></tr></tbody></table>${ttd(doc, ctx)}</div>`;
   }
 
+
+  // ------------------------------------------------------------------ 18 — DTH
+  function dth(doc, ctx) {
+    const rows = doc.lap?.dth || [];
+    const [py, pm] = String(doc.lap?.periode || '').split('-').map(Number);
+    let tot = 0;
+    const body = rows.map((x, i) => { tot += x.jumlah; return `<tr><td class="c">${String(i + 1).padStart(2, '0')}.</td><td class="kd">${esc(x.spmNo)}</td><td class="n">${rp2(x.nilaiSpm)}</td><td class="kd">${esc(x.sp2dNo)}</td><td class="n">${rp2(x.nilaiSpm)}</td><td>${esc(x.uraian)}</td><td class="c">${esc(x.kodeAkun)}</td><td>${esc(x.jenis)}</td><td class="n">${rp2(x.jumlah)}</td><td class="c">${esc(x.npwp)}</td><td>${esc(x.rekanan)}</td><td class="c">${esc(x.ntpn)}</td><td class="c">${esc(x.billing)}</td><td>${esc(x.bidang)}</td></tr>`; }).join('');
+    return `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', 'DAFTAR TRANSAKSI HARIAN (DTH)')}<div class="j3" style="text-align:center;font-weight:700;font-size:11pt">BULAN ${esc((BLN[pm - 1] || '').toUpperCase())} TAHUN ANGGARAN ${py}</div>
+      <table class="bx-tb bx-w bx-l" style="margin-top:8pt"><colgroup><col style="width:20pt"><col style="width:80pt"><col style="width:56pt"><col style="width:80pt"><col style="width:56pt"><col style="width:140pt"><col style="width:36pt"><col style="width:32pt"><col style="width:52pt"><col style="width:68pt"><col style="width:76pt"><col style="width:64pt"><col style="width:62pt"><col style="width:70pt"></colgroup>
+        <thead><tr class="hd"><th rowspan="3">No.</th><th colspan="2">SPM</th><th colspan="2">SP2D</th><th rowspan="3">Uraian</th><th colspan="3">Potongan Pajak</th><th rowspan="3">NPWP Rekanan / NPWP Bendahara</th><th rowspan="3">Nama Rekanan / Nama Bendahara</th><th rowspan="3">NTPN</th><th rowspan="3">ID Billing / Kode Billing</th><th rowspan="3">Bagian</th></tr>
+        <tr class="hd"><th>Nomor</th><th>Nilai Belanja</th><th>Nomor</th><th>Nilai Belanja</th><th>Kode Akun</th><th>Jenis Pajak</th><th>Jumlah</th></tr>
+        <tr class="nm">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
+        <tbody>${body}<tr class="sm bd"><td colspan="8" style="text-align:right">JUMLAH</td><td class="n">${rp2(tot)}</td><td colspan="5"></td></tr></tbody></table>${ttd(doc, ctx)}</div>`;
+  }
+
+  // ------------------------------------------------------------------ 19 — RTH
+  const BID_ORDER = ['Bidang Tata Lingkungan', 'Bidang Pengelolaan Sampah dan Limbah B3', 'Bidang Penaatan Dan Peningkatan Kapasitas Lingkungan Hidup', 'Bidang Pengendalian Pencemaran Dan Kerusakan Lingkungan'];
+  function rth(doc, ctx) {
+    const lap = doc.lap || {}, R = lap.rth || {};
+    const [py, pm] = String(lap.periode || '').split('-').map(Number);
+    const bpView = isBpBook(ctx.buku);
+    const keys = Object.keys(R);
+    const find = (n) => keys.find((k) => norm(k) === norm(n));
+    const extra = keys.filter((k) => !isBpBook(k) && !BID_ORDER.some((b) => norm(b) === norm(k)));
+    const names = [BP_NAME, ...BID_ORDER, ...extra];
+    const rows = names.filter((n) => bpView || norm(n) === norm(ctx.buku));
+    let a = 0, b = 0, c = 0;
+    const cell = (n, v) => (n ? `${n} Berkas` : '');
+    const body = rows.map((n) => {
+      const r = R[find(n)] || { spmN: 0, spmV: 0, pajak: 0 };
+      a += r.spmN; b += r.spmV; c += r.pajak;
+      return `<tr><td class="c">${rows.indexOf(n) + 2}.</td><td>${esc(n)}</td><td class="c">${r.spmN ? r.spmN + ' Berkas' : ''}</td><td class="n">${r.spmN ? rp2(r.spmV) : ''}</td><td class="c">${r.spmN ? r.spmN + ' Berkas' : ''}</td><td class="n">${r.spmN ? rp2(r.spmV) : ''}</td><td class="n">${r.pajak ? rp2(r.pajak) : ''}</td><td></td></tr>`;
+    }).join('');
+    return `<div class="bx">${kop2('REKAPITULASI TRANSAKSI HARIAN BELANJA (RTH)', `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ${py}`).replace('<div class="j1">PEMERINTAH KABUPATEN BENGKALIS</div>', '<div class="j1">PEMERINTAH KABUPATEN BENGKALIS</div>')}
+      <table class="bx-tb" style="margin-top:12pt;font-size:7pt;line-height:8.5pt"><colgroup><col style="width:26pt"><col style="width:150pt"><col style="width:42pt"><col style="width:78pt"><col style="width:42pt"><col style="width:78pt"><col style="width:76pt"><col style="width:46pt"></colgroup>
+        <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">NAMA BAGIAN / BIDANG</th><th colspan="2">SPM</th><th colspan="2">SP2D</th><th rowspan="2">Jumlah Potongan Pajak</th><th rowspan="2">Ket.</th></tr>
+        <tr class="hd"><th>Jumlah Total</th><th>Nilai Total</th><th>Jumlah Total</th><th>Nilai Total</th></tr>
+        <tr class="nm">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
+        <tbody><tr><td class="c">1.</td><td>SKPD</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>${body}
+        <tr class="sm bd"><td colspan="2" style="text-align:center">Jumlah</td><td class="c">${a} Berkas</td><td class="n">${rp2(b)}</td><td class="c">${a} Berkas</td><td class="n">${rp2(b)}</td><td class="n">${rp2(c)}</td><td></td></tr></tbody></table>${ttd(doc, ctx)}</div>`;
+  }
+
   const LIST = [
     { id: 'bp-01', no: '01', judul: 'BKU — Buku Kas Umum', desc: 'Buku Kas Umum bulan terpilih: saldo bulan lalu, transaksi, jumlah BP/BPP, dan rincian sisa kas', render: bku },
     { id: 'bp-02', no: '02', judul: 'Buku Pembantu Kas Tunai', desc: 'Mutasi kas tunai bulan terpilih (BP; BPP ikut akun bidang)', render: pembantu('kas') },
@@ -523,6 +565,8 @@
     { id: 'bp-15', no: '15', judul: 'Berita Acara Opname Cash', desc: 'Berita acara pemeriksaan kas (opname cash)', render: opnameCash },
     { id: 'bp-16', no: '16', judul: 'Resume Pelaporan Penatausahaan Keuangan', desc: 'Resume saldo BKU, penerimaan dan pengeluaran bulan lalu / bulan ini / s.d bulan ini', render: resumePenatausahaan },
     { id: 'bp-17', no: '17', judul: 'Register SPM / SP2D', desc: 'Daftar SPM dan SP2D yang diterima pada bulan terpilih', render: registerSpm, o: 'landscape' },
+    { id: 'bp-18', no: '18', judul: 'DTH — Daftar Transaksi Harian', desc: 'Daftar transaksi harian: SPM/SP2D, uraian, potongan pajak, NPWP, NTPN dan ID billing', render: dth, o: 'landscape' },
+    { id: 'bp-19', no: '19', judul: 'Rekap Transaksi Harian (RTH)', desc: 'Rekap jumlah dan nilai SPM/SP2D serta potongan pajak per bagian/bidang', render: rth },
   ];
   window.LapBP = { LIST, isBpBook, tglTutupDefault, terbilang, norm, BP_NAME };
 })();

@@ -509,6 +509,7 @@ export function ledgerBooks(lines: IbkuLine[], base: Any, periode: string, buku:
 
 
 /** Blok Penerimaan/Pengeluaran SPJ Administratif: per baris × [LS Gaji, LS Barang/Jasa, UP/GU, TU]; lalu = saldo awal (Excel) + bulan-bulan sebelumnya. */
+const DTH_KAT: Record<string, string> = { 'PPh 21': '411121', 'PPh 22': '411122', 'PPh 23': '411124', PPN: '411211' };
 const ADM_KAT: Record<string, string> = { spd: 'S P 2 D', pelUpgu: 'Pelimpahan UP/GU', pelKas: 'Pelimpahan Kas', ppn: 'PPN', pph21: 'PPh 21', pph22: 'PPh 22', pph23: 'PPh 23', pph4: 'PPh Final',
   iwp1: 'Iuran Wajib Pajak (IWP 1%)', iwp8: 'Iuran Wajib Pajak (IWP 8%)', zakat: 'Zakat', pRest: 'Pajak Restoran/Daerah', pHotel: 'Pajak Hotel/Daerah', jg: 'JASA GIRO', tapera: 'Tabungan Perumahan' };
 const ADM_COL: Record<string, number> = { LSG: 0, LSB: 1, 'LSB SKPD': 1, 'UP/GU': 2, TU: 3 };
@@ -700,6 +701,19 @@ export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts
       bel: lines.filter((l) => ym(l) === periode && isBelanja(l) && num(l.jumlah) > 0 && (buku === 'BP' || buku === 'ALL' || inBook(l, buku)))
         .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.noBku.localeCompare(b.noBku, 'en', { numeric: true }))
         .map((l) => ({ noBku: l.noBku, tanggal: dmy(l.tanggal), uraian: l.uraian, jd: l.jenisDana || '', kl: [l.kodeDpa, l.kodeBelanja], jumlah: num(l.jumlah), pencatat: l.pencatat })),
+      dth: lines.filter((l) => ym(l) === periode && l.mk === 'K' && DTH_KAT[l.kategori] && num(l.jumlah) > 0 && (buku === 'BP' || buku === 'ALL' || inBook(l, buku)))
+        .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.noBku.localeCompare(b.noBku, 'en', { numeric: true }))
+        .map((l) => ({ noBku: l.noBku, spmNo: l.spmNo || '', nilaiSpm: num(l.nilaiSp2d), sp2dNo: l.sp2dNo || '', uraian: l.uraian, kodeAkun: l.kodeJenisPajak || DTH_KAT[l.kategori], jenis: l.kategori, jumlah: num(l.jumlah), npwp: l.npwp || '', rekanan: l.rekanan || '', ntpn: l.ntpn || '', billing: l.billing || '', bidang: l.pencatat })),
+      rth: (() => {
+        const o: Any = {};
+        const g = (n: string) => (o[n] = o[n] || { spmN: 0, spmV: 0, pajak: 0 });
+        for (const l of lines) {
+          if (ym(l) !== periode) continue;
+          if (l.mk === 'M' && l.kategori === 'S P 2 D' && ['LSG', 'UP/GU', 'TU'].includes(l.jenisDana)) { const r = g(l.pencatat); r.spmN++; r.spmV += num(l.jumlah); }
+          else if (l.mk === 'K' && DTH_KAT[l.kategori]) g(l.pencatat).pajak += num(l.jumlah);
+        }
+        return o;
+      })(),
       bku: {
         laluM: res.Penerimaan.lalu, laluK: res.Pengeluaran.lalu,
         iniBpM: sumBy(doc.bku, (r: Any) => r.penerimaan), iniBpK: sumBy(doc.bku, (r: Any) => r.pengeluaran),

@@ -30,3 +30,15 @@ const doc3={subkegiatan:[],meta:{}};
 core.applyIbku(doc3,base,L,{buku:'BP',bulan:'2026-10'});
 const A=doc3.lap.adm;
 e('ADM SPD ini BJ',A.m.spd.ini[1],3743880397);e('ADM SPJ ini TU',A.k.spj.ini[3],1677598996);e('ADM PPN TU ini',A.k.ppn.ini[3],11879135);e('ADM SPD lalu TU',A.m.spd.lalu[3],5630941076);
+
+// --- DTH / RTH (18–19)
+{
+  const R = doc3.lap.rth;
+  const bp = R['Bendahara Pengeluaran'];
+  e('RTH BP berkas', bp.spmN, 4); e('RTH BP nilai', bp.spmV, 797454072); e('RTH BP pajak', bp.pajak, 35158354);
+  e('RTH Pengendalian pajak', R['Bidang Pengendalian Pencemaran Dan Kerusakan Lingkungan'].pajak, 1468649);
+  e('RTH Tata pajak', R['Bidang Tata Lingkungan'].pajak, 1890000);
+  e('RTH Sampah pajak', R['Bidang Pengelolaan Sampah dan Limbah B3'].pajak, 15945181);
+  e('RTH total pajak', Object.values(R).reduce((s, r) => s + r.pajak, 0), 54462184);
+  e('DTH jumlah', doc3.lap.dth.reduce((s, r) => s + r.jumlah, 0), 54462184);
+}
