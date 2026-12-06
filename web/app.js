@@ -1735,8 +1735,8 @@
         <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button>`}</div>
       <style id="page-style">@page { size: ${paper === 'F4' ? '215mm 330mm' : 'A4'} ${orient}; margin: ${rep.margin || (rep.noKop ? '10mm 8mm' : '12mm 10mm')}; @top-left{content:none} @top-center{content:none} @top-right{content:none} @bottom-left{content:none} @bottom-center{content:none} @bottom-right{content:counter(page) "/" counter(pages); font:6pt Arial,sans-serif; color:#000; vertical-align:top; padding-top:2pt} }</style>
       <div class="paper ${orient} ${paper}${rep.noKop ? ' xl-paper' : ''}${rep.cls ? ' ' + rep.cls : ''}">${rep.noKop ? '' : KOP()}${title}${rep.body(d, ctx)}${rep.ttd ? rep.ttd(ctx) : ''}</div></div>`;
-    if (rep.id === 'bp-07') {
-      // satu baris: tombol cetak paling kanan setelah filter Jenis
+    if (rep.id === 'bp-07' || rep.id === 'bp-32') {
+      // satu baris: filter (Jenis/PPTK) dan tombol cetak sebaris dengan Akun, Bulan, Tanggal tutup
       const bar = $('.print-bar'); bar.classList.add('pb07');
       const left = document.createElement('div'); left.className = 'pb-left';
       left.append(bar.querySelector('a.btn'), bar.querySelector('b')); bar.prepend(left);

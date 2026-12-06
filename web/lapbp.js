@@ -565,7 +565,7 @@
     const kopT = (y, sz, t) => at(y, 0, esc(t), `left:62.3pt;width:477pt;text-align:center;font-size:${sz}pt;line-height:${Math.round(sz * 1.21 * 10) / 10}pt;height:${Math.round(sz * 1.21)}pt`, 'bd');
     const idr = (no, a2, b2, bold) => `<tr class="rw"><td class="c">${no}</td><td colspan="4" class="idr"><span class="a">${a2}</span><span class="k">:</span><span class="${bold ? 'bd' : ''}">${b2}</span></td></tr>`;
     const bpLbl = 'Nama ' + pj.bpJab.charAt(0) + pj.bpJab.slice(1).toLowerCase();
-    return `<div class="bx bx-doc bx-l16"><div class="rg-zero"><img src="/logo-bengkalis.png" alt="" style="position:absolute;left:117pt;top:5pt;width:27.4pt;height:38pt;object-fit:contain">${kopT(39.5, 14, 'PEMERINTAH KABUPATEN BENGKALIS')}${kopT(56, 14, 'DINAS LINGKUNGAN HIDUP')}${kopT(78, 12, 'RESUME PELAPORAN PENATAUSAHAAN KEUANGAN')}${kopT(93, 11, `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ${py}`)}</div>
+    return `<div class="bx bx-doc bx-l16"><div class="rg-zero"><img src="/logo-bengkalis.png" alt="" style="position:absolute;left:14.8pt;top:-5pt;width:38pt;height:52pt;object-fit:contain">${kopT(39.5, 14, 'PEMERINTAH KABUPATEN BENGKALIS')}${kopT(56, 14, 'DINAS LINGKUNGAN HIDUP')}${kopT(78, 12, 'RESUME PELAPORAN PENATAUSAHAAN KEUANGAN')}${kopT(93, 11, `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ${py}`)}</div>
       <table class="bx-tb bx-rs bx-rs16" style="margin-top:98.3pt"><colgroup><col style="width:28.4pt"><col style="width:197.2pt"><col style="width:91.8pt"><col style="width:94pt"><col style="width:91.9pt"></colgroup><tbody>
         <tr class="rw"><td class="c">No</td><td colspan="4" class="c">URAIAN</td></tr>
         ${idr('1.', 'Nama Pengguna Anggaran', esc(pj.pa), 1)}${idr('2.', 'NIP.', esc(pj.paNip))}${gp(5.4)}${idr('3.', esc(bpLbl), esc(pj.bp), 1)}${idr('4.', 'NIP.', esc(pj.bpNip))}${gp(5.9)}
@@ -703,8 +703,8 @@
       const sdT = T.lalu.map((x, i) => x + T.ini[i]);
       const nm = tp === 'gu' ? 'UP/GU' : 'TU';
       return `<div class="bx bx-wide bx-l12 bx-l21">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 10, `REGISTER PANJAR DAN SPJ ${nm}`], [78, 10, t]])}
-        <table class="bx-tb bx-w bx-ls bx-t21" style="margin-top:76.4pt">${colg([17.6, 56, 70, 47, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52])}
-        <thead><tr style="height:9.9pt"><th rowspan="2">No.</th><th rowspan="2">Kode Kegiatan/<br>Rekening</th><th rowspan="2">Uraian</th><th rowspan="2">Anggaran</th><th colspan="5">SPJ - ${nm} BULAN LALU</th><th colspan="5">SPJ - ${nm} BULAN INI</th><th colspan="5">SPJ - ${nm} s.d. BULAN INI</th></tr>
+        <table class="bx-tb bx-w bx-ls bx-t21" style="margin-top:76.4pt">${colg([16.6, 56.6, 50, 46, 40.08, 40.08, 40.08, 40.08, 40.08, 40.08, 40.08, 40.08, 40.08, 40.08, 40.08, 40.08, 40.08, 40.08, 40.08])}
+        <thead><tr style="height:9.9pt"><th rowspan="2">No.</th><th rowspan="2" class="kdh">Kode Kegiatan/Rekening</th><th rowspan="2">Uraian</th><th rowspan="2">Anggaran</th><th colspan="5">SPJ - ${nm} BULAN LALU</th><th colspan="5">SPJ - ${nm} BULAN INI</th><th colspan="5">SPJ - ${nm} s.d. BULAN INI</th></tr>
         <tr style="height:17.9pt">${['Panjar Di SPJ Kan', 'Pengembalian Panjar', 'Setoran Kas Daerah', 'Sisa'].length ? ['Panjar', 'Di SPJ Kan', 'Pengembalian Panjar', 'Setoran Kas Daerah', 'Sisa'].map((x) => `<th>${x}</th>`).join('').repeat(3) : ''}</tr>${nmr(19)}</thead>
         <tbody>${body}<tr class="sm bd"><td colspan="3" style="text-align:right">JUMLAH</td><td class="n">${rp2(TP)}</td>${[T.lalu, T.ini, sdT].map((v) => blk(v).map((x) => `<td class="n">${rp2(x)}</td>`).join('')).join('')}</tr></tbody></table>${ttdLS(doc, ctx, 41.4, 'tl21')}</div>`;
     };
