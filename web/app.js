@@ -1134,7 +1134,7 @@
           <tr><th class="num">Anggaran</th><th class="num">Realisasi</th><th class="num">Sisa Anggaran</th><th class="num">Volume</th><th class="num">Realisasi</th><th class="num">Sisa Volume</th><th class="sd">Fisik</th><th class="sd">Keuangan</th></tr>
         </thead>
         <tbody id="rfk-body">${rows}</tbody>
-        <tfoot><tr><td></td><td>Jumlah sub kegiatan</td><td class="num">${rp(pagu)}</td><td class="num">${rp(tk)}</td><td class="num">${rp(pagu - tk)}</td><td></td><td></td><td></td><td class="num sd">${pc(fw)}%</td><td class="num sd">${pc(pct(tk, pagu))}%</td><td></td></tr></tfoot></table></div>
+        <tfoot><tr><td></td><td>Jumlah sub kegiatan</td><td class="num">${rp(pagu)}</td><td class="num">${rp(tk)}</td><td class="num">${rp(pagu - tk)}</td><td></td><td></td><td></td><td class="num sd"><b>${pc(fw)}%</b>${bar(fw)}</td><td class="num sd"><b>${pc(pct(tk, pagu))}%</b>${bar(pct(tk, pagu))}</td><td></td></tr></tfoot></table></div>
         <p class="muted small">Klik tombol ubah pada baris rekening untuk mengisi realisasi fisik (satuan volume) dan keuangan (rupiah) <b>per bulan</b>, Januari s.d. Desember.</p>`
       : '<div class="notice">Sub kegiatan ini belum memiliki rekening belanja pada master RFK.</div>'}`);
     const dd = $('#rfk-dd');
