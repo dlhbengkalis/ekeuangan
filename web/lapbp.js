@@ -852,13 +852,18 @@
     return hier;
   }
   const tglAkhirLra = (doc) => { const { py, pm } = blnSub(doc); return `PER ${new Date(py, pm, 0).getDate()} ${(BLN[pm - 1] || '').toUpperCase()} ${py}`; };
+  const LRA_NM = { '5.1.07': 'Belanja Bantuan Keuangan', '5.2.01': 'Belanja Tanah', '5.2.04': 'Belanja Jalan, Irigasi dan Jaringan' };
   function rekapLra(doc, ctx) {
-    const h = lraAgg(doc, ctx); const keys = [...h.keys()].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
-    let n = 0;
-    const body = keys.map((k) => { const a = h.get(k); const top = k.split('.').length <= 2; if (k.split('.').length === 1 || k.split('.').length === 2) n += 1;
-      return `<tr${top ? ' class="bd"' : ''}><td class="c">${top ? n + '.' : ''}</td><td class="kd">${esc(k)}</td><td>${esc(NM_REK[k] || '')}</td><td class="n">${rp2(a.pagu)}</td><td class="n">${rp2(a.real)}</td><td class="n">${pct2(a.real, a.pagu)}</td><td class="n">${rp2(a.pagu - a.real)}</td><td class="n">${pct2(a.pagu - a.real, a.pagu)}</td></tr>`; }).join('');
-    return `<div class="bx">${kop2('DINAS LINGKUNGAN HIDUP', 'LAPORAN REALISASI ANGGARAN')}<div class="j3" style="text-align:center;font-weight:700;font-size:11pt">${tglAkhirLra(doc)}</div>
-      <table class="bx-tb" style="margin-top:10pt;font-size:7pt;line-height:8.5pt">${colg([22, 52, 150, 72, 72, 38, 72, 38])}<thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Kode Rekening</th><th rowspan="2">Uraian</th><th rowspan="2">Jumlah Anggaran (Rp)</th><th colspan="2">Realisasi</th><th colspan="2">Sisa Anggaran</th></tr><tr class="hd"><th>Jumlah (Rp)</th><th>%</th><th>Jumlah (Rp)</th><th>%</th></tr>${nmr(8)}</thead><tbody>${body}</tbody></table>${ttd(doc, ctx)}</div>`;
+    const h0 = lraAgg(doc, ctx); const h = new Map(h0); for (const k of [...Object.keys(NM_REK), ...Object.keys(LRA_NM)]) if (/^5(\.[12](\.\d+)?)?$/.test(k) && !h.has(k)) h.set(k, { pagu: 0, real: 0 }); const keys = [...h.keys()].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    let n = 0; const blank = '<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
+    const body = keys.map((k) => { const a = h.get(k); const lv = k.split('.').length; const top = lv <= 2; if (top) n += 1;
+      return `${lv === 2 ? blank : ''}<tr${top ? ' class="bd"' : ''}><td class="c">${top ? n + '.' : ''}</td><td class="kd">${esc(k)}</td><td>${esc(LRA_NM[k] || NM_REK[k] || '')}</td><td class="n">${rp2(a.pagu)}</td><td class="n">${rp2(a.real)}</td><td class="n">${pct2(a.real, a.pagu)}</td><td class="n">${rp2(a.pagu - a.real)}</td><td class="n">${pct2(a.pagu - a.real, a.pagu)}</td></tr>`; }).join('');
+    const J = h.get('5') || { pagu: 0, real: 0 }, pj = pejabat(doc, ctx.buku);
+    const at = (y, sz, t) => `<div class="rg bd" style="top:${(y - 33).toFixed(1)}pt;left:62.3pt;width:477pt;text-align:center;font-size:${sz}pt;line-height:${(sz * 1.21).toFixed(1)}pt;height:${(sz * 1.21).toFixed(1)}pt">${esc(t)}</div>`;
+    return `<div class="bx bx-doc bx-l30"><div class="rg-zero"><img src="/logo-bengkalis.png" alt="" style="position:absolute;left:7.1pt;top:-.4pt;width:42.6pt;height:57.3pt;object-fit:contain">${at(39, 14, 'PEMERINTAH KABUPATEN BENGKALIS')}${at(56, 14, 'DINAS LINGKUNGAN HIDUP')}${at(78, 12, 'LAPORAN REALISASI ANGGARAN')}${at(93, 11, tglAkhirLra(doc))}</div>
+      <table class="bx-tb bx-t30" style="margin-top:101pt">${colg([20.8, 42.5, 139.4, 79.5, 79.3, 38.7, 81.9, 38.6])}<thead><tr style="height:18.8pt"><th rowspan="2">No.</th><th rowspan="2">Kode<br>Rekening</th><th rowspan="2">Uraian</th><th rowspan="2">Jumlah<br>Anggaran (Rp)</th><th colspan="2">Realisasi</th><th colspan="2">Sisa Anggaran</th></tr><tr style="height:14.7pt"><th>Jumlah (Rp)</th><th>%</th><th>Jumlah (Rp)</th><th>%</th></tr>${nmr(8)}</thead>
+      <tbody>${body}${blank}<tr class="bd"><td></td><td></td><td>JUMLAH BELANJA</td><td class="n">${rp2(J.pagu)}</td><td class="n">${rp2(J.real)}</td><td class="n">${pct2(J.real, J.pagu)}</td><td class="n">${rp2(J.pagu - J.real)}</td><td class="n">${pct2(J.pagu - J.real, J.pagu)}</td></tr></tbody></table>
+      <div class="ttd30">Bengkalis, ${esc(tglPanjang(ctx.tgl))}<br>${esc(pj.paJab)}<div class="sp"></div>${esc(pj.pa)}<br>NIP. ${esc(pj.paNip)}</div></div>`;
   }
   function lraDoc(doc, ctx) {
     const h = lraAgg(doc, ctx); const g = (k) => h.get(k) || { pagu: 0, real: 0 };

@@ -910,3 +910,14 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-l29 { width: 772.7pt !important; }
 .bx-wide .bx-ls.bx-t29 thead th { line-height: 4.8pt; } .bx-wide .bx-ls.bx-t29 tbody tr { height: 15.1pt; }
 .bx-wide .bx-ls.bx-t29 tbody td { overflow: hidden; word-break: break-all; }
+/* 30 — Rekap LRA */
+.bx-l30 { padding: 0; }
+table.bx-tb.bx-t30 { margin-left: 7.3pt; font-size: 8pt; line-height: 10.8pt; table-layout: fixed; border-collapse: collapse; }
+.bx-t30 th, .bx-t30 td { border: .5pt solid #000; padding: 0 2.7pt; }
+.bx-t30 th { text-align: center; vertical-align: middle; font-weight: 400; }
+.bx-t30 tr.nm th { height: 11.4pt; padding: 0; white-space: nowrap; line-height: 11.4pt; }
+.bx-t30 tbody tr { height: 14.6pt; } .bx-t30 tbody td { vertical-align: middle; white-space: nowrap; overflow: hidden; }
+.bx-t30 td.n { text-align: right; } .bx-t30 td.c, .bx-t30 td.kd { text-align: center; }
+.bx-t30 td.kd { text-align: left; }
+.ttd30 { margin: 46pt 0 0 285pt; width: 220pt; text-align: center; font-size: 9pt; line-height: 11pt; }
+.ttd30 .sp { height: 55pt; }
