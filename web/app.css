@@ -607,7 +607,7 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .bx-idn { position: relative; margin-top: 26.5pt; height: 25.5pt; }
 .bx-idn table { border-collapse: collapse; }
 .bx-idn td { padding: 0; font-size: 7pt; line-height: 8.5pt; vertical-align: top; }
-.bx-idn td:nth-child(1) { width: 107pt; } .bx-idn td:nth-child(2) { width: 13pt; }
+.bx-idn td:nth-child(1) { width: 107pt; white-space: nowrap; } .bx-idn td:nth-child(2) { width: 13pt; }
 .bx-bln { position: absolute; right: 20pt; top: 6pt; font-size: 10pt; font-weight: 700; line-height: 12pt; }
 table.bx-tb { width: 538.5pt; border-collapse: collapse; table-layout: fixed; margin-top: 13pt; font-size: 6pt; line-height: 7.3pt; }
 .bx-tb th, .bx-tb td { border: .6pt solid #000; padding: .3pt 2pt; vertical-align: top; word-wrap: break-word; font-weight: 400; }
