@@ -1164,13 +1164,17 @@
     const g = r.idx.get(key), ro = !canRfk();
     const F = Array.from({ length: 12 }, (_, i) => (g ? g.f[i] : 0)), Kv = Array.from({ length: 12 }, (_, i) => (g ? g.k[i] : 0));
     const inp = (t, i, v) => ro ? `<span>${t === 'k' ? fmtNum(v) : fmtVol(v)}</span>` : `<input class="input num" name="${t}-${i}" value="${fmtIn(v, t === 'k')}" inputmode="decimal" autocomplete="off" placeholder="-">`;
+    // masa kontrak disimpan sebagai teks "dd/mm/yyyy s.d. dd/mm/yyyy"
+    const masaOf = (t) => { const m = String(t || '').match(/(\d{2}\/\d{2}\/\d{4})\D+(\d{2}\/\d{2}\/\d{4})/); return m ? [m[1], m[2]] : ['', '']; };
+    const tglOk = (t) => { const m = t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (!m) return false; const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getFullYear() === +m[3] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[1]; };
     const pkCard = (p = {}) => `<div class="pk-card" data-vol="${p.vol ?? ''}" data-sat="${esc(p.sat || '')}" data-x="${esc(JSON.stringify(p.x || []))}">
-        <div class="pk-r1"><textarea class="input pk-nama" rows="2" placeholder="Nama pekerjaan" ${ro ? 'readonly' : ''}>${esc(p.nama || '')}</textarea>
+        <div class="pk-r1"><textarea class="input pk-nama" rows="1" placeholder="Nama pekerjaan" ${ro ? 'readonly' : ''}>${esc(p.nama || '')}</textarea>
           <input class="input pk-nilai num" value="${fmtIn(p.nilai, true)}" inputmode="decimal" placeholder="Nilai Kontrak (Rp)" title="Nilai Kontrak (Rp)" ${ro ? 'readonly' : ''}>
           ${ro ? '' : `<button type="button" class="icon-btn" title="Hapus pekerjaan" data-pk-del>${ic('trash')}</button>`}</div>
         <div class="pk-r2"><input class="input pk-cv" value="${esc(p.cv || '')}" placeholder="Nama CV/PT" title="CV/PT" ${ro ? 'readonly' : ''}>
-          <input class="input pk-masa" value="${esc(p.masa || '')}" placeholder="Masa Kontrak" title="Masa Kontrak" ${ro ? 'readonly' : ''}>
-          <input class="input pk-hari num" value="${fmtIn(p.hari)}" inputmode="numeric" placeholder="Waktu (Hari Kalender)" title="Waktu (Hari Kalender)" ${ro ? 'readonly' : ''}>
+          <input class="input pk-mulai" value="${esc(masaOf(p.masa)[0])}" placeholder="Mulai (dd/mm/yyyy)" title="Masa Kontrak: Mulai" inputmode="numeric" maxlength="10" autocomplete="off" ${ro ? 'readonly' : ''}>
+          <input class="input pk-akhir" value="${esc(masaOf(p.masa)[1])}" placeholder="Selesai (dd/mm/yyyy)" title="Masa Kontrak: Selesai" inputmode="numeric" maxlength="10" autocomplete="off" ${ro ? 'readonly' : ''}>
+          <input class="input pk-hari num" value="${fmtIn(p.hari)}" inputmode="numeric" placeholder="Hari Kalender" title="Hari Kalender" ${ro ? 'readonly' : ''}>
           <input type="checkbox" class="pk-selesai" title="Selesai" ${p.selesai ? 'checked' : ''} ${ro ? 'disabled' : ''}></div></div>`;
     const body = `<div class="rfk-form">
       <table class="rf-t"><thead><tr><th>Bulan</th><th class="num">Realisasi Fisik${x.sat ? ` (${esc(x.sat)})` : ''}</th><th class="num">Realisasi Keuangan (Rp)</th><th class="num">Fisik kum.</th><th class="num">Keuangan kum.</th></tr></thead>
@@ -1187,9 +1191,15 @@
         const f = [0, 1, 2].map((j) => val('f', tw * 3 + j)), k = [0, 1, 2].map((j) => val('k', tw * 3 + j));
         await api('/api/rfk/v2/real', { method: 'PUT', body: { sub: x.sub, triwulan: tw + 1, rows: [{ key, f, k }] } });
       }
+      const pkMasa = (c) => {
+        const a = c.querySelector('.pk-mulai').value.trim(), z = c.querySelector('.pk-akhir').value.trim();
+        if (!a && !z) return '';
+        if (!tglOk(a) || !tglOk(z)) throw new Error('Masa kontrak: isi tanggal Mulai dan Selesai dengan format dd/mm/yyyy.');
+        return `${a} s.d. ${z}`;
+      };
       const pekerjaan = [...bg.querySelectorAll('.pk-card')].map((c) => {
         const q = (n) => c.querySelector(n).value.trim();
-        const o = { nama: q('.pk-nama'), selesai: c.querySelector('.pk-selesai').checked, cv: q('.pk-cv'), nilai: parseNum(q('.pk-nilai')), masa: q('.pk-masa'), hari: parseNum(q('.pk-hari')) };
+        const o = { nama: q('.pk-nama'), selesai: c.querySelector('.pk-selesai').checked, cv: q('.pk-cv'), nilai: parseNum(q('.pk-nilai')), masa: pkMasa(c), hari: parseNum(q('.pk-hari')) };
         if (c.dataset.vol !== '') o.vol = Number(c.dataset.vol);
         if (c.dataset.sat) o.sat = c.dataset.sat;
         try { const xs = JSON.parse(c.dataset.x || '[]'); if (xs.length) o.x = xs; } catch { /* abaikan */ }
@@ -1214,6 +1224,16 @@
     };
     bg.addEventListener('input', recalc);
     bg.addEventListener('focusout', (e) => { if (e.target.matches('input[name]')) { e.target.value = fmtIn(parseNum(e.target.value), e.target.name.startsWith('k')); } });
+    const fit = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
+    bg.querySelectorAll('.pk-nama').forEach(fit);
+    bg.addEventListener('input', (e) => {
+      const t = e.target;
+      if (t.classList.contains('pk-nama')) fit(t);
+      else if (t.classList.contains('pk-mulai') || t.classList.contains('pk-akhir')) {
+        const d = t.value.replace(/\D/g, '').slice(0, 8);
+        t.value = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+      }
+    });
     bg.addEventListener('click', (e) => {
       if (e.target.closest('[data-pk-add]')) {
         const l = $('.pk-list', bg); l.insertAdjacentHTML('beforeend', pkCard({}));

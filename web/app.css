@@ -1025,3 +1025,8 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .pk-r1 .icon-btn { justify-self: center; }
 .pk-r2 .pk-selesai { justify-self: center; width: 18px; height: 18px; margin: 0; }
 .pk-r1 .pk-nama { font-weight: 400; }
+
+/* pekerjaan: 5 kolom (CV/PT, mulai, selesai, hari kalender, centang); nama otomatis menyesuaikan tinggi tanpa gulir */
+.pk-r1, .pk-r2 { grid-template-columns: 1.5fr .8fr .8fr .8fr 40px; }
+.pk-r1 .pk-nama { grid-column: span 3; overflow: hidden; min-height: 32px; padding: 6px 10px; }
+.pk-r2 .pk-selesai { width: 14px; height: 14px; }
