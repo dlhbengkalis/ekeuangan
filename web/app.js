@@ -1083,18 +1083,10 @@
     for (const it of M.items) { if (it.lv === 'P') P = it; else if (it.lv === 'K') K = it; else if (it.lv === 'S') ctx[it.key] = { P, K }; }
     const hasRek = (s) => M.items.some((x) => x.lv === 'R' && x.sub === s.key);
     if (!S.rfkSub || !subs.some((s) => s.key === S.rfkSub)) S.rfkSub = (subs.find(hasRek) || subs[0])?.key;
-    if (!S.rfkTw) S.rfkTw = Math.ceil(lastBulan(r) / 3) || 1;
+    if (!S.rfkBln) S.rfkBln = lastBulan(r) || 1;
+    const bln = S.rfkBln;
     const sub = subs.find((s) => s.key === S.rfkSub);
-    const tw = S.rfkTw;
-    const months = [0, 1, 2].map((i) => (tw - 1) * 3 + i + 1);
     const reks = M.items.filter((x) => x.lv === 'R' && x.sub === sub.key);
-    const dk = `${sub.key}|${tw}`;
-    let vals = S.rfkDrafts[dk];
-    if (!vals) {
-      vals = {};
-      for (const x of reks) { const g = r.idx.get(x.key); vals[x.key] = { f: months.map((m) => (g ? g.f[m - 1] : 0)), k: months.map((m) => (g ? g.k[m - 1] : 0)) }; }
-    }
-    S.rfkCur = { sub, tw, months, reks, vals, dk };
     const ro = !canRfk();
     const si = subs.findIndex((s) => s.key === sub.key);
     const c = ctx[sub.key];
@@ -1106,36 +1098,54 @@
       opts += `<div class="dd-opt${s.key === sub.key ? ' on' : ''}" role="option" data-v="${esc(s.key)}">${esc(s.nama)}${hasRek(s) ? '' : ' <span class="muted">(tanpa rekening)</span>'}</div>`;
     }
     const pagu = sum(reks, (x) => x.pagu);
-    const mHead = (n) => String(n).padStart(2, '0');
-    const sd = BULAN[months[2] - 1];
+    // angka per rekening: bulan terpilih dan kumulatif s.d. bulan terpilih
+    const calc = (x) => {
+      const g = r.idx.get(x.key);
+      let f = 0, k = 0;
+      for (let m = 1; m <= bln; m++) { f += g ? g.f[m - 1] : 0; k += g ? g.k[m - 1] : 0; }
+      return { fb: g ? g.f[bln - 1] : 0, kb: g ? g.k[bln - 1] : 0, f, k, fp: x.vol > 0 ? (f / x.vol) * 100 : 0, kp: x.pagu > 0 ? (k / x.pagu) * 100 : 0, sisa: x.pagu - k };
+    };
+    const bar = (v) => `<div class="pbar${v > 100.0000001 ? ' over' : ''}"><i style="width:${Math.max(0, Math.min(100, v)).toFixed(1)}%"></i></div>`;
+    const rows = reks.map((x, i) => {
+      const q = calc(x);
+      const pk = (x.pekerjaan || []).map((p) => `<div class="pk">${p.selesai ? '✅' : '◻️'} ${esc(p.nama)}</div>`).join('');
+      return `<tr data-key="${esc(x.key)}"><td class="muted">${i + 1}</td>
+        <td><div class="kode">${esc(x.kode)}${x.bm ? ' <span class="tag">Modal</span>' : ''}${x.baru ? ' <span class="tag" title="Rekening baru dari DPA">Baru DPA</span>' : ''}</div>${esc(x.nama)}${pk}</td>
+        <td class="num">${rp(x.pagu)}</td><td class="num nowrap">${fmtVol(x.vol)} <span class="muted">${esc(x.sat)}</span></td>
+        <td class="num">${q.fb ? `${fmtVol(q.fb)} <span class="muted">${esc(x.sat)}</span>` : '<span class="muted">-</span>'}</td><td class="num">${q.kb ? rp(q.kb) : '<span class="muted">-</span>'}</td>
+        <td class="num sd"><b class="${q.fp > 100.0000001 ? 'warn' : ''}">${pc(q.fp)}%</b>${bar(q.fp)}<div class="small muted">${fmtVol(q.f)} ${esc(x.sat)}</div></td>
+        <td class="num sd"><b class="${q.kp > 100.0000001 ? 'warn' : ''}">${pc(q.kp)}%</b>${bar(q.kp)}<div class="small muted">Rp ${rp(q.k)}</div></td>
+        <td class="num ${q.sisa < -0.5 ? 'warn' : ''}">${rp(q.sisa)}</td>
+        <td class="act-col"><div class="kode-act"><button class="icon-btn" title="${ro ? 'Lihat' : 'Ubah'} realisasi fisik dan keuangan" data-act="rfk-edit">${ic('edit')}</button></div></td></tr>`;
+    }).join('');
+    const tk = sum(reks, (x) => calc(x).k), tkb = sum(reks, (x) => calc(x).kb);
+    const fw = pagu ? sum(reks, (x) => calc(x).fp * x.pagu) / pagu : 0;
+    const terisi = reks.filter((x) => { const g = r.idx.get(x.key); return g && (g.f.some(Boolean) || g.k.some(Boolean)); }).length;
     $('#app').innerHTML = shell('rfk', 'Realisasi Fisik dan Keuangan', '', `
       <div class="toolbar rfk-tools">
         <button class="icon-btn" data-act="rfk-prev" title="Sub kegiatan sebelumnya" ${si <= 0 ? 'disabled' : ''}>${ic('back')}</button>
         <div class="dd" id="rfk-dd" style="flex:1 1 0;min-width:220px"><button type="button" class="input dd-btn" title="${esc(sub.nama)}">${esc(sub.nama)}</button><div class="dd-list" role="listbox">${opts}</div></div>
         <button class="icon-btn" data-act="rfk-next" title="Sub kegiatan berikutnya" ${si >= subs.length - 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
-        <div class="seg">${ROMAWI.map((n, i) => `<button class="${i + 1 === tw ? 'on' : ''}" data-act="rfk-tw" data-tw="${i + 1}">Triwulan ${n}</button>`).join('')}</div>
-        <span class="muted small" id="rfk-state">${S.rfkDrafts[dk] ? '<span class="pill warn">Belum disimpan</span>' : ''}</span>
-        ${ro ? '' : `<button class="btn primary" data-act="rfk-save" ${reks.length ? '' : 'disabled'}>${ic('save')} Simpan</button>`}
+        <label class="small muted" for="rfk-bln">Posisi s.d. bulan</label>
+        <select class="input" id="rfk-bln" style="width:140px">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === bln ? 'selected' : ''}>${n}</option>`).join('')}</select>
       </div>
       <div class="sub-id">
         <div><span>Program</span><b>${esc(c.P?.nama || '')}</b></div>
         <div><span>Kegiatan</span><b>${esc(c.K?.nama || '')}</b></div>
         <div><span>PA / KPA · PPTK</span><b>${esc(sub.pa?.label || 'PA')}: ${esc(sub.pa?.nama || '-')}</b><b>PPTK: ${esc(sub.pptk || '-')}</b></div>
         <div><span>Anggaran · Volume</span><b>Rp ${rp(pagu)} · ${fmtVol(sub.vol)} ${esc(sub.sat)}</b></div>
+        <div><span>Realisasi keuangan s.d. ${BULAN[bln - 1]}</span><b>Rp ${rp(tk)} · ${pc(pct(tk, pagu))}%</b><b>${terisi} dari ${reks.length} rekening sudah terisi</b></div>
       </div>
       ${reks.length ? `<div class="table-wrap"><table class="data rfk-in" id="rfk-table">
         <thead>
-          <tr><th rowspan="3" style="width:36px">No</th><th rowspan="3" style="min-width:190px">Kode Rekening / Uraian</th><th rowspan="3" class="num">Anggaran (Rp)</th><th rowspan="3" class="num">Volume</th>
-            <th colspan="6" class="grp">TRIWULAN ${ROMAWI[tw - 1]}</th><th colspan="2" class="grp sd">Kumulatif s.d. ${sd}</th></tr>
-          <tr><th colspan="3" class="grp">Realisasi Fisik</th><th colspan="3" class="grp">Realisasi Keuangan (Rp.)</th>
-            <th rowspan="2" class="sd">Fisik<br><span class="muted">output · %</span></th><th rowspan="2" class="sd">Keuangan<br><span class="muted">% · Rp</span></th></tr>
-          <tr>${months.map((m) => `<th class="mo mo-f">${mHead(m)}</th>`).join('')}${months.map((m) => `<th class="mo mo-k">${BULAN[m - 1]}</th>`).join('')}</tr>
+          <tr><th rowspan="2" style="width:36px">No</th><th rowspan="2" style="min-width:230px">Kode Rekening / Uraian</th><th rowspan="2" class="num">Anggaran (Rp)</th><th rowspan="2" class="num">Volume</th>
+            <th colspan="2" class="grp">Bulan ${BULAN[bln - 1]}</th><th colspan="2" class="grp sd">Kumulatif s.d. ${BULAN[bln - 1]}</th><th rowspan="2" class="num">Sisa Anggaran (Rp)</th><th rowspan="2" class="act-col"></th></tr>
+          <tr><th class="num">Fisik</th><th class="num">Keuangan (Rp)</th><th class="sd">Fisik</th><th class="sd">Keuangan</th></tr>
         </thead>
-        <tbody id="rfk-body">${reks.map((x, i) => rfkInRow(x, i, ro)).join('')}</tbody>
-        <tfoot id="rfk-foot"></tfoot></table></div>
-        <p class="muted small">Isi realisasi <b>per bulan</b> (bukan kumulatif): fisik dalam satuan volume rekening, keuangan dalam rupiah. Angka desimal memakai koma, misalnya 5,1. Kolom kumulatif dihitung otomatis termasuk triwulan sebelumnya.</p>`
+        <tbody id="rfk-body">${rows}</tbody>
+        <tfoot><tr><td></td><td>Jumlah sub kegiatan</td><td class="num">${rp(pagu)}</td><td></td><td></td><td class="num">${rp(tkb)}</td><td class="num sd">${pc(fw)}%</td><td class="num sd">${pc(pct(tk, pagu))}%<div class="small muted">Rp ${rp(tk)}</div></td><td class="num">${rp(pagu - tk)}</td><td></td></tr></tfoot></table></div>
+        <p class="muted small">Klik tombol ubah pada baris rekening untuk mengisi realisasi fisik (satuan volume) dan keuangan (rupiah) <b>per bulan</b>, Januari s.d. Desember.</p>`
       : '<div class="notice">Sub kegiatan ini belum memiliki rekening belanja pada master RFK.</div>'}`);
-    if (reks.length) rfkRecalc();
     const dd = $('#rfk-dd');
     $('.dd-btn', dd).addEventListener('click', () => {
       dd.classList.toggle('open');
@@ -1146,62 +1156,64 @@
       dd.classList.remove('open');
       if (o.dataset.v !== S.rfkSub) { S.rfkSub = o.dataset.v; render(); }
     });
+    $('#rfk-bln')?.addEventListener('change', (e) => { S.rfkBln = Number(e.target.value); render(); });
     if (!S.rfkDdInit) {
       S.rfkDdInit = true;
       document.addEventListener('mousedown', (e) => { const d = $('#rfk-dd'); if (d && !d.contains(e.target)) d.classList.remove('open'); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#rfk-dd')?.classList.remove('open'); });
     }
-    $('#rfk-table')?.addEventListener('input', (e) => {
-      const tr = e.target.closest('tr[data-key]'); if (!tr) return;
-      const v = S.rfkCur.vals[tr.dataset.key];
-      const [t, i] = e.target.name.split('-');
-      v[t][Number(i)] = parseNum(e.target.value);
-      S.rfkDrafts[S.rfkCur.dk] = S.rfkCur.vals;
-      $('#rfk-state').innerHTML = '<span class="pill warn">Belum disimpan</span>';
-      clearTimeout(S.rfkT); S.rfkT = setTimeout(rfkRecalc, 120);
-    });
-    $('#rfk-table')?.addEventListener('focusout', (e) => {
-      if (!e.target.matches('input')) return;
-      const [t] = e.target.name.split('-');
-      e.target.value = fmtIn(parseNum(e.target.value), t === 'k');
-    });
   }
-  function rfkInRow(x, i, ro) {
-    const v = S.rfkCur.vals[x.key];
-    const cell = (t, j) => ro ? `<td class="num">${t === 'k' ? fmtNum(v[t][j]) : fmtVol(v[t][j])}</td>`
-      : `<td class="in in-${t}"><input class="input num" name="${t}-${j}" value="${fmtIn(v[t][j], t === 'k')}" inputmode="decimal" autocomplete="off" placeholder="-"></td>`;
-    const pk = (x.pekerjaan || []).map((p) => `<div class="pk">${p.selesai ? '✅' : '◻️'} ${esc(p.nama)}</div>`).join('');
-    return `<tr data-key="${esc(x.key)}"><td class="muted">${i + 1}</td>
-      <td><div class="kode">${esc(x.kode)}${x.bm ? ' <span class="tag">Modal</span>' : ''}${x.baru ? ` <span class="tag" title="Rekening baru dari DPA${x.vol > 0 ? '' : '; volume belum tersedia sehingga fisik % belum dapat dihitung'}">Baru DPA</span>` : ''}</div>${esc(x.nama)}${pk}</td>
-      <td class="num">${rp(x.pagu)}</td><td class="num nowrap">${fmtVol(x.vol)} <span class="muted">${esc(x.sat)}</span></td>
-      ${[0, 1, 2].map((j) => cell('f', j)).join('')}${[0, 1, 2].map((j) => cell('k', j)).join('')}
-      <td class="num sd"><div data-f="fp"></div><div class="small muted" data-f="out"></div></td><td class="num sd"><div data-f="kp"></div><div class="small muted" data-f="rp"></div></td></tr>`;
-  }
-  // hitung kolom kumulatif: realisasi tersimpan sebelum triwulan ini + isian triwulan ini
-  function rfkRowCalc(x) {
-    const { months, vals } = S.rfkCur;
-    const g = S.rfk2.idx.get(x.key);
-    let out = 0, rpv = 0;
-    for (let m = 1; m < months[0]; m++) { out += g ? g.f[m - 1] : 0; rpv += g ? g.k[m - 1] : 0; }
-    const v = vals[x.key];
-    out += v.f.reduce((a, n) => a + n, 0); rpv += v.k.reduce((a, n) => a + n, 0);
-    return { out, rp: rpv, fp: x.vol > 0 ? (out / x.vol) * 100 : 0, kp: x.pagu > 0 ? (rpv / x.pagu) * 100 : 0, sisa: x.pagu - rpv };
-  }
-  function rfkRecalc() {
-    const { reks, vals } = S.rfkCur;
-    let pagu = 0, rpv = 0, fw = 0;
-    for (const x of reks) {
-      const c = rfkRowCalc(x);
-      pagu += x.pagu; rpv += c.rp; fw += c.fp * x.pagu;
-      const tr = $(`#rfk-body tr[data-key="${CSS.escape(x.key)}"]`); if (!tr) continue;
-      const set = (f, t, warn) => { const el = $(`[data-f="${f}"]`, tr); el.textContent = t; el.classList.toggle('warn', !!warn); };
-      set('out', `${fmtVol(c.out)} ${x.sat}`, x.vol > 0 && c.out > x.vol + 1e-9); set('fp', `${pc(c.fp)}%`, c.fp > 100.0000001);
-      set('rp', rp(c.rp), c.rp > x.pagu + 0.5); set('kp', `${pc(c.kp)}%`, c.kp > 100.0000001);
-    }
-    const mk = [0, 1, 2].map((j) => sum(reks, (x) => vals[x.key].k[j]));
-    $('#rfk-foot').innerHTML = `<tr><td></td><td>Jumlah sub kegiatan</td><td class="num">${rp(pagu)}</td><td></td><td></td><td></td><td></td>
-      ${mk.map((n) => `<td class="num">${rp(n)}</td>`).join('')}<td class="num sd">${pc(pagu ? fw / pagu : 0)}%</td>
-      <td class="num sd">${pc(pct(rpv, pagu))}%<div class="small muted">${rp(rpv)}</div></td></tr>`;
+  // form ubah realisasi satu rekening: 12 baris (Januari–Desember), tampil utuh tanpa digulir
+  function rfkEdit(key) {
+    const r = S.rfk2, M = r.master;
+    const x = M.items.find((i) => i.lv === 'R' && i.key === key); if (!x) return;
+    const sub = M.items.find((i) => i.lv === 'S' && i.key === x.sub);
+    let P = null, K = null;
+    for (const it of M.items) { if (it.lv === 'P') P = it; else if (it.lv === 'K') K = it; if (it === sub) break; }
+    const g = r.idx.get(key), ro = !canRfk();
+    const F = Array.from({ length: 12 }, (_, i) => (g ? g.f[i] : 0)), Kv = Array.from({ length: 12 }, (_, i) => (g ? g.k[i] : 0));
+    const inp = (t, i, v) => ro ? `<span>${t === 'k' ? fmtNum(v) : fmtVol(v)}</span>` : `<input class="input num" name="${t}-${i}" value="${fmtIn(v, t === 'k')}" inputmode="decimal" autocomplete="off" placeholder="-">`;
+    const body = `<div class="rfk-form">
+      <div class="rf-info">
+        <div><span>Kode rekening</span><b>${esc(x.kode)}${x.bm ? ' <em class="tag">Modal</em>' : ''}</b></div>
+        <div class="w3"><span>Uraian rekening</span><b>${esc(x.nama)}</b></div>
+        <div><span>Anggaran</span><b>Rp ${rp(x.pagu)}</b></div>
+        <div><span>Volume</span><b>${fmtVol(x.vol)} ${esc(x.sat)}</b></div>
+        <div class="w2"><span>PPTK</span><b>${esc(sub?.pptk || '-')}</b></div>
+        <div class="w4"><span>Sub kegiatan</span><b>${esc(sub?.kode || '')} — ${esc(sub?.nama || '')}</b></div>
+        <div class="w2"><span>Kegiatan</span><b>${esc(K?.nama || '')}</b></div>
+        <div class="w2"><span>Program</span><b>${esc(P?.nama || '')}</b></div>
+      </div>
+      <table class="rf-t"><thead><tr><th>Bulan</th><th class="num">Realisasi Fisik${x.sat ? ` (${esc(x.sat)})` : ''}</th><th class="num">Realisasi Keuangan (Rp)</th><th class="num">Fisik kum.</th><th class="num">Keuangan kum.</th></tr></thead>
+      <tbody>${BULAN.map((n, i) => `<tr><td>${n}</td><td class="in">${inp('f', i, F[i])}</td><td class="in">${inp('k', i, Kv[i])}</td><td class="num" data-c="fp-${i}"></td><td class="num" data-c="kp-${i}"></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>Jumlah</td><td class="num" data-c="tf"></td><td class="num" data-c="tk"></td><td class="num" data-c="tfp"></td><td class="num" data-c="tkp"></td></tr></tfoot></table>
+      <div class="rf-sisa" data-c="sisa"></div></div>`;
+    const bg = modal(`Realisasi Fisik dan Keuangan`, body, async (fd) => {
+      if (ro) return;
+      const val = (t, i) => parseNum(fd.get(`${t}-${i}`));
+      for (let tw = 0; tw < 4; tw++) {
+        const f = [0, 1, 2].map((j) => val('f', tw * 3 + j)), k = [0, 1, 2].map((j) => val('k', tw * 3 + j));
+        await api('/api/rfk/v2/real', { method: 'PUT', body: { sub: x.sub, triwulan: tw + 1, rows: [{ key, f, k }] } });
+      }
+      await loadRfk2(true); toast('Realisasi fisik dan keuangan tersimpan.'); render();
+    }, ro ? 'Tutup' : 'Simpan');
+    const recalc = () => {
+      const cur = (t, i) => (ro ? (t === 'f' ? F[i] : Kv[i]) : parseNum($(`input[name="${t}-${i}"]`, bg).value));
+      let f = 0, k = 0;
+      for (let i = 0; i < 12; i++) {
+        f += cur('f', i); k += cur('k', i);
+        const set = (n, t, w) => { const el = $(`[data-c="${n}"]`, bg); el.textContent = t; el.classList.toggle('warn', !!w); };
+        set(`fp-${i}`, `${pc(x.vol > 0 ? (f / x.vol) * 100 : 0)}%`, x.vol > 0 && f > x.vol + 1e-9);
+        set(`kp-${i}`, `${pc(x.pagu > 0 ? (k / x.pagu) * 100 : 0)}%`, k > x.pagu + 0.5);
+      }
+      const set = (n, t, w) => { const el = $(`[data-c="${n}"]`, bg); el.textContent = t; el.classList.toggle('warn', !!w); };
+      set('tf', `${fmtVol(f)} ${x.sat}`.trim(), x.vol > 0 && f > x.vol + 1e-9); set('tk', rp(k), k > x.pagu + 0.5);
+      set('tfp', `${pc(x.vol > 0 ? (f / x.vol) * 100 : 0)}%`); set('tkp', `${pc(x.pagu > 0 ? (k / x.pagu) * 100 : 0)}%`);
+      set('sisa', `Sisa anggaran: Rp ${rp(x.pagu - k)}${x.vol > 0 ? ` · Sisa volume: ${fmtVol(Math.max(0, x.vol - f))} ${x.sat}` : ''}`, k > x.pagu + 0.5);
+    };
+    bg.addEventListener('input', recalc);
+    bg.addEventListener('focusout', (e) => { if (e.target.matches('input[name]')) { e.target.value = fmtIn(parseNum(e.target.value), e.target.name.startsWith('k')); } });
+    recalc();
   }
 
   // ------------------------------------------------------------------ halaman: pengguna
@@ -1891,15 +1903,7 @@
       if (act === 'bku-save') { a.disabled = true; await api(`/api/penatausahaan/bku/${encodeURIComponent(tr.dataset.key)}`, { method: 'PUT', body: bkuRowData(tr) }); S.bkuEdit = null; toast('Transaksi diperbarui.'); await loadApp(true); render(); return; }
       if (act === 'bku-del') { if (!confirm('Hapus transaksi ini dari BKU?')) return; await api(`/api/penatausahaan/bku/${encodeURIComponent(tr.dataset.key)}`, { method: 'DELETE' }); toast('Transaksi dihapus.'); await loadApp(true); render(); return; }
 
-      if (act === 'rfk-save') {
-        a.disabled = true;
-        const { sub, tw, reks, vals, dk } = S.rfkCur;
-        const rows = reks.map((x) => ({ key: x.key, f: vals[x.key].f, k: vals[x.key].k }));
-        await api('/api/rfk/v2/real', { method: 'PUT', body: { sub: sub.key, triwulan: tw, rows } });
-        delete S.rfkDrafts[dk]; await loadRfk2(true);
-        toast(`Realisasi triwulan ${ROMAWI[tw - 1]} tersimpan.`); render(); return;
-      }
-      if (act === 'rfk-tw') { S.rfkTw = Number(a.dataset.tw); render(); return; }
+      if (act === 'rfk-edit') return rfkEdit(tr.dataset.key);
       if (act === 'rfk-prev' || act === 'rfk-next') {
         const subs = S.rfk2.master.items.filter((x) => x.lv === 'S');
         const i = subs.findIndex((x) => x.key === S.rfkSub) + (act === 'rfk-next' ? 1 : -1);

@@ -965,3 +965,29 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .bx-wide .bx-ls.bx-t21 thead tr:first-child th:first-child { white-space: nowrap; padding: 0; }
 .bx-ttd.tl.tl32 { height: 100pt; break-inside: avoid; }
 .bx-l32 + .bx-l32 { break-before: page; }
+
+/* ---------- RFK: daftar rekening informatif + form ubah realisasi 12 bulan */
+#rfk-table td.sd b { font-size: 12.5px; }
+#rfk-table td.sd b.warn, #rfk-table td.warn { color: var(--red); }
+#rfk-table .act-col { width: 44px; }
+.pbar { height: 5px; border-radius: 3px; background: #E3E9F2; margin: 4px 0 3px auto; width: 100%; min-width: 70px; overflow: hidden; }
+.pbar i { display: block; height: 100%; border-radius: 3px; background: var(--blue); }
+.pbar.over i { background: var(--red); }
+.modal:has(.rfk-form) { width: min(700px, 100vw); padding: 16px 22px; gap: 8px; overflow: auto; }
+.modal:has(.rfk-form) .modal-h h2 { font-size: 18px; }
+.rfk-form { display: flex; flex-direction: column; gap: 8px; }
+.rf-info { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 16px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.rf-info div { min-width: 0; } .rf-info .w2 { grid-column: span 2; } .rf-info .w3 { grid-column: span 3; } .rf-info .w4 { grid-column: span 4; }
+.rf-info span { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.rf-info b { display: block; font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+.rf-info .tag { font-style: normal; }
+.rf-t { width: 100%; border-collapse: collapse; font-size: 12px; }
+.rf-t th, .rf-t td { border-bottom: 1px solid var(--line-2); padding: 0 8px; height: clamp(25px, calc((100vh - 400px) / 13), 32px); }
+.rf-t thead th { font-size: 11px; font-weight: 600; color: var(--text-2); background: var(--surface-2); text-align: left; }
+.rf-t th.num, .rf-t td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.rf-t td.in { padding: 1px 4px; }
+.rf-t td.in .input { height: 23px; min-height: 23px; line-height: 21px; padding: 0 8px; font-size: 12px; text-align: right; width: 100%; }
+.rf-t td.in span { display: block; text-align: right; padding-right: 8px; }
+.rf-t tfoot td { font-weight: 600; background: var(--surface-2); }
+.rf-t td.warn { color: var(--red); font-weight: 600; }
+.rf-sisa { font-size: 12px; color: var(--text-2); } .rf-sisa.warn { color: var(--red); font-weight: 600; }
