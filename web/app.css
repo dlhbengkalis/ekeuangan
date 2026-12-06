@@ -1085,3 +1085,6 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .rf-t tbody:hover tr.cur:not(:hover) td { background: transparent; }
 .rf-t tbody:hover tr.cur:not(:hover) td:first-child { color: inherit; font-weight: 400; }
 .rf-t tbody:hover tr.cur:not(:hover) td.in .input { border-color: #AEB8C6; }
+/* sorotan hanya mengubah warna; ukuran/ketebalan teks tetap */
+.rf-t tbody tr.cur td:first-child, .rf-t tbody tr:hover td:first-child, .rf-t tbody:hover tr.cur:not(:hover) td:first-child { font-weight: 400; }
+.rf-t tbody tr td, .rf-t tbody tr td .input { transition: none; }
