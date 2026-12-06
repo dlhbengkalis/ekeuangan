@@ -1024,3 +1024,4 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .pk-r1 .pk-nama { grid-column: span 2; }
 .pk-r1 .icon-btn { justify-self: center; }
 .pk-r2 .pk-selesai { justify-self: center; width: 18px; height: 18px; margin: 0; }
+.pk-r1 .pk-nama { font-weight: 400; }
