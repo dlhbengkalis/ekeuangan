@@ -1166,3 +1166,6 @@ table.xl tr { break-inside: avoid; page-break-inside: avoid; }
 .xl-paper, .xl-paper.rs-paper, .xl-paper table, .xl-paper .xl-title, .xl-paper .xl-ttd, .xl-paper .rs-title, .xl-paper .rs-ttd {
   font-family: InterLocal, Inter, 'Segoe UI', Arial, sans-serif;
 }
+
+/* RFK (Program, Kegiatan, Sub Kegiatan & Rekening): teks tabel 9 px */
+.rfk9 table.xl, .rfk9 table.xl * { font-size: 9px !important; }

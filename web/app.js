@@ -1642,7 +1642,7 @@
           ${pg.catatan ? `<tr><td></td><td></td><td colspan="4" class="note">${esc(pg.catatan)}</td></tr>` : ''}
           <tr><td></td><td>b.</td><td colspan="4">Pengadaan Langsung (PL) yang bersumber dari DAK</td></tr></tbody></table>`;
       }, ttd: (ctx) => { const k = S.rfk2.master.kepala || {}; return `<div class="rs-ttd">Bengkalis, ${esc(ctx.tgl)}<br>&nbsp;${esc(k.jabatan1 || 'KEPALA DINAS LINGKUNGAN HIDUP')}<br>${esc(k.jabatan2 || 'KABUPATEN BENGKALIS')}<div class="sp"></div><b>${esc(k.nama || '')}</b><br>${esc(k.pangkat || '')}<br>NIP. ${esc(k.nip || '')}</div>`; } },
-    { id: 'rfk-lengkap', rfk: true, grp: 'Format Cetak RFK', judul: 'RFK (Program, Kegiatan, Sub Kegiatan & Rekening)', desc: 'Lembar "RFK": seluruh belanja termasuk gaji & TPP, sampai rincian rekening, pekerjaan, lokasi, PA/KPA, dan PPTK', o: 'landscape', bulan: true, noKop: true,
+    { id: 'rfk-lengkap', rfk: true, grp: 'Format Cetak RFK', judul: 'RFK (Program, Kegiatan, Sub Kegiatan & Rekening)', desc: 'Lembar "RFK": seluruh belanja termasuk gaji & TPP, sampai rincian rekening, pekerjaan, lokasi, PA/KPA, dan PPTK', o: 'landscape', bulan: true, noKop: true, cls: 'rfk9',
       body: (d, ctx) => {
         const t = RC.compute(S.rfk2.master, S.rfk2.idx, ctx.bulan);
         return xlHead(ctx, ['LAPORAN REALISASI FISIK DAN KEUANGAN', `BELANJA OPERASIONAL SUB KEGIATAN APBD KABUPATEN BENGKALIS TAHUN ANGGARAN ${S.rfk2.master.tahun}`], [
