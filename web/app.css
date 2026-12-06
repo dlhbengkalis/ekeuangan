@@ -722,3 +722,20 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-ttd.ttd11 .sp { height: 48.5pt; } .bx-ttd.ttd11 .nm { line-height: 10pt; }
 .rg.r10 { font-size: 10pt; line-height: 13.7pt; height: 14pt; }
 .rg.t14 { font-size: 14pt; line-height: 17pt; } .rg.t16 { font-size: 16pt; line-height: 19pt; } .rg.t18 { font-size: 18pt; line-height: 21pt; }
+
+/* ---- Laporan mendatar (A4 landscape): margin dan kop mengikuti PDF contoh ---- */
+.paper.bx-paper.landscape { width: 841.9pt; padding: 25.9pt 47.7pt 24pt 35.7pt; }
+.bx-kop.kl { display: flow-root; height: 0; }
+.bx-kop.kl img { position: absolute; left: 9.3pt; top: 0; width: 35pt; height: 47.1pt; object-fit: contain; }
+.bx-kop.kl .kl-t { position: absolute; width: 600pt; text-align: center; font-weight: 700; white-space: nowrap; }
+.bx.bx-wide.bx-l12 { width: 758.5pt; position: relative; font-size: 6pt; }
+.bx-wide .bx-w.bx-ls { font-size: 6pt; line-height: 7.3pt; }
+.bx-wide .bx-ls th, .bx-wide .bx-ls td { border-width: .5pt; padding: 0 2pt; vertical-align: middle; }
+.bx-ls th { text-align: center; font-weight: 400; }
+.bx-wide .bx-ls tbody td { vertical-align: top; }
+.bx-ls tr.bd td { font-weight: 700; }
+.bx-ls tr.nm th { height: 7.7pt; line-height: 7.3pt; }
+.bx-ttd.tl { height: auto; font-size: 7pt; line-height: 9pt; }
+.bx-ttd.tl .kiri { left: 81.8pt; width: 220pt; } .bx-ttd.tl .kanan { left: 478.7pt; width: 220pt; }
+.bx-ttd.tl .sp { height: 39.5pt; }
+.bx-wide .bx-ls tbody tr { height: 15pt; } .bx-wide .bx-ls tbody tr.sm td { height: 13.7pt; padding: 0 2pt; }

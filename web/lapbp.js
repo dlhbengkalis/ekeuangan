@@ -376,6 +376,14 @@
     return { sdM, sdK, saldoBuku: sdM - sdK, kas, bank, panjar, pajak, cnt, kertas, logam, fisik, diff, ket: diff === 0 ? 'NIHIL' : 'KETIADAAN PECAHAN UANG KECIL' };
   }
   const kop2 = (l2, l3, v) => `<div class="bx-kop${v ? ' ' + v : ''}"><img src="/logo-bengkalis.png" alt=""><div class="bx-judul"><div class="j1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="j2">${esc(l2)}</div><div class="j3">${esc(l3)}</div></div></div>`;
+  /** Kop mendatar (A4 mendatar, koordinat halaman PDF contoh): baris judul [y, ukuran pt, teks], terpusat di cx. */
+  const kopLS = (rows, cx = 442.2) => `<div class="bx-kop kl"><img src="/logo-bengkalis.png" alt="">${rows.map(([y, sz, t]) => `<div class="kl-t" style="top:${(y - 25.9 + 0.8).toFixed(1)}pt;left:${(cx - 35.7 - 300).toFixed(1)}pt;font-size:${sz}pt;line-height:${sz}pt">${esc(t)}</div>`).join('')}</div>`;
+  const blnTxt = (doc) => { const c = doc.lap?.periode; return c ? `${BLN[parseInt(c.slice(5, 7), 10) - 1]} ${c.slice(0, 4)}` : ''; };
+  /** Teks absolut di halaman mendatar: y = puncak teks pada PDF contoh. */
+  const atLS = (y, x, h, sz, st = '', cls = '') => `<div class="rg ${cls}" style="top:${(y - 25.9 + 0.8).toFixed(1)}pt;left:${(x - 35.7).toFixed(1)}pt;font-size:${sz}pt;line-height:${sz}pt;height:${sz}pt;${st}">${h}</div>`;
+  const ttdLS = (doc, ctx, gap = 39) => { const pj = pejabat(doc, ctx.buku);
+    return `<div class="bx-ttd tl" style="margin-top:${gap}pt"><div class="kiri">MENGETAHUI :<br>${esc(pj.paJab)}<div class="sp"></div>${esc(pj.pa)}<br>NIP. ${esc(pj.paNip)}</div>
+      <div class="kanan">Bengkalis, ${esc(tglPanjang(ctx.tgl))}<br>${esc(pj.bpJab)}<div class="sp"></div>${esc(pj.bp)}<br>NIP. ${esc(pj.bpNip)}</div></div>`; };
   const dl = (a, b2, bold) => `<div class="r${bold ? ' bd' : ''}"><span>${a}</span><span>${b2}</span></div>`;
   const cap = (t) => String(t || '').toLowerCase().replace(/(^|\s)(\S)/g, (m, a, c) => a + c.toUpperCase());
   /** Register Penutupan Kas — tata letak absolut mengikuti PDF contoh (A4 tegak, baris 12pt). */
@@ -453,7 +461,7 @@
   function lraBendahara(doc, ctx) {
     const bpView = isBpBook(ctx.buku);
     const subs = (doc.subkegiatan || []).filter((s) => (bpView || norm(s.bidang) === norm(ctx.buku)) && (s.belanja || []).some((b) => b.pagu > 0)).sort((a, b) => String(a.kode).localeCompare(String(b.kode)));
-    const cell = (a) => { const pj = (a.gu || 0) + (a.tu || 0), tot = a.real + pj; return `<td class="n">${rp2(a.pagu)}</td><td class="n">${rp2(a.real)}</td><td class="n">${pct2(a.real, a.pagu)}</td><td class="n">${rp2(a.gu)}</td><td class="n">${rp2(a.tu)}</td><td class="n">${pct2(pj, a.pagu)}</td><td class="n">${rp2(tot)}</td><td class="n">${pct2(tot, a.pagu)}</td><td class="n">${rp2(a.pagu - tot)}</td>`; };
+    const cell = (a) => { const pj = (a.gu || 0) + (a.tu || 0), tot = a.real + pj; return `<td class="n">${rp2(a.pagu)}</td><td class="n">${rp2(a.real)}</td><td class="n">${pct2(a.real, a.pagu)}</td><td class="n">${rp2(a.gu)}</td><td class="n">${rp2(a.tu)}</td><td class="n">${pct2(pj, a.pagu)}</td><td class="n">${rp2(tot)}</td><td class="n">${pct2(tot, a.pagu)}</td><td class="n">${rp2(a.pagu - tot)}</td><td class="n">${pct2(a.pagu - tot, a.pagu)}</td>`; };
     const mk = (b) => ({ pagu: Number(b.pagu) || 0, real: Number(b.realSpj) || 0, gu: Number(b.panjarGu) || 0, tu: Number(b.panjarTu) || 0 });
     const body = subs.map((s, i) => {
       const bl = (s.belanja || []).filter((b) => b.pagu > 0).sort((a, b) => String(a.kode).localeCompare(String(b.kode)));
@@ -462,13 +470,14 @@
         + bl.map((b) => `<tr><td></td><td class="kd">${esc(b.kode)}</td><td>${esc(b.nama)}</td>${cell(mk(b))}</tr>`).join('')
         + `<tr class="sm bd"><td></td><td></td><td>JUMLAH</td>${cell(a)}</tr>`;
     }).join('');
-    const th = (t, cs, rs) => `<th${cs ? ` colspan="${cs}"` : ''}${rs ? ` rowspan="${rs}"` : ''}>${t}</th>`;
-    const bln = (doc.meta?.periode || '');
-    return `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', 'LAPORAN REALISASI ANGGARAN BENDAHARA PENGELUARAN')}<div class="bx-bln" style="position:static;display:block;width:100%;text-align:right;font-size:8pt;margin:2pt 0">${blnSel(doc, bln)}</div>
-      <table class="bx-tb bx-w bx-l"><colgroup><col style="width:20pt"><col style="width:86pt"><col style="width:134pt"><col style="width:66pt"><col style="width:66pt"><col style="width:38pt"><col style="width:62pt"><col style="width:62pt"><col style="width:38pt"><col style="width:66pt"><col style="width:38pt"><col style="width:66pt"></colgroup>
-        <thead><tr class="hd">${th('', 3, 1)}${th('', 1, 1)}${th('SPJ Fungsional (B18)', 2)}${th('Pra Realisasi ( Pra SPJ )', 4)}${th('', 3, 1)}</tr>
-        <tr class="hd">${th('Kode Kegiatan/<br>Rekening Belanja', 2)}${th('Uraian Belanja')}${th('Jumlah Anggaran')}${th('Realisasi')}${th('% Realisasi')}${th('Panjar UP/GU')}${th('Panjar TU')}${th('% Realisasi')}${th('Total Realisasi')}${th('% Realisasi')}${th('Sisa Pagu Anggaran')}</tr>
-        <tr class="nm">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `<th>(${n})</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>${ttd(doc, ctx)}</div>`;
+    const th = (t, cs, rs, c) => `<th${cs ? ` colspan="${cs}"` : ''}${rs ? ` rowspan="${rs}"` : ''}${c ? ` class="${c}"` : ''}>${t}</th>`;
+    const W = [17.7, 67.4, 106.3, 70.9, 70.9, 35.5, 70.8, 70.8, 35.5, 71.0, 35.4, 70.9, 35.4];
+    return `<div class="bx bx-wide bx-l12">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 11, 'LAPORAN REALISASI ANGGARAN BENDAHARA PENGELUARAN']])}
+      ${atLS(92, 600, blnTxt(doc), 8, 'width:187.4pt;text-align:right;font-weight:700')}
+      <table class="bx-tb bx-w bx-ls" style="margin-top:77.8pt"><colgroup>${W.map((w) => `<col style="width:${w}pt">`).join('')}</colgroup>
+        <thead><tr style="height:17.7pt">${th('', 0, 2)}${th('Kode Kegiatan/<br>Rekening Belanja', 0, 2)}${th('Uraian Belanja', 0, 2)}${th('Jumlah Anggaran', 0, 2)}${th('SPJ Fungsional (B18)', 2)}${th('Pra Realisasi ( Pra SPJ )', 3)}${th('Total Reasisasi', 0, 2)}${th('%<br>Realisasi', 0, 2)}${th('Sisa Pagu Anggaran', 0, 2)}${th('%<br>Realisasi', 0, 2)}</tr>
+        <tr style="height:15pt">${th('Realisasi')}${th('%<br>Realisasi')}${th('Panjar UP/GU')}${th('Panjar TU')}${th('%<br>Realisasi')}</tr>
+        <tr class="nm" style="height:7.7pt">${W.map((_, n) => `<th>(${n + 1})</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>${ttdLS(doc, ctx)}</div>`;
   }
 
   // ------------------------------------------------------------------ 13 — Laporan Realisasi Belanja Daerah per Bagian/Bidang
