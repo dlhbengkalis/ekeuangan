@@ -819,3 +819,16 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-wide .bx-ls.bx-t55 tbody tr.sm td { height: 13.7pt; vertical-align: middle; }
 .bx-wide .bx-ls.bx-t55 td.n { text-align: right; padding-right: 2pt; } .bx-wide .bx-ls.bx-t55 td.c { text-align: center; }
 .bx-ttd.tl.tl18 { font-size: 7pt; line-height: 8pt; } .bx-ttd.tl.tl18 .sp { height: 43pt; }
+
+/* Laporan 19 (RTH) */
+.bx-tb.bx-t19 { width: 524.8pt; font-size: 8pt; line-height: 9.65pt; }
+.bx-t19 th, .bx-t19 td { padding: 0 2.3pt; text-align: center; vertical-align: top; }
+.bx-t19 thead th { vertical-align: middle; padding: 0 1pt; }
+.bx-t19 tbody tr { height: 31.7pt; } .bx-t19 tbody tr.r1 { height: 14.7pt; } .bx-t19 tbody tr.sm { height: 14.6pt; }
+.bx-t19 tr.nm th { height: 10.1pt; line-height: 10pt; font-size: 8pt; padding: 0; }
+.bx-t19 tbody td { padding-top: .6pt; } .bx-t19 tbody tr.sm td { vertical-align: middle; padding-top: 0; }
+.bx-t19 td:nth-child(2) { text-align: left; } .bx-t19 tbody tr.sm td:nth-child(1) { text-align: center; }
+.bx-l19 .bx-ttd.ttd11 { margin-top: 34pt; height: 86pt; }
+.bx-l16, .bx-l19 { padding: 0; }
+.ttd16 .kiri { left: 51pt; } .ttd16 .kanan { left: 296.4pt; }
+.bx-t19 tbody tr.r1 td { padding-top: 2.4pt; } .bx-t19 tbody tr.sm td:nth-child(2) { text-align: center; }

@@ -638,13 +638,16 @@
       a += r.spmN; b += r.spmV; c += r.pajak;
       return `<tr><td class="c">${rows.indexOf(n) + 2}.</td><td>${esc(n)}</td><td class="c">${r.spmN ? r.spmN + ' Berkas' : ''}</td><td class="n">${r.spmN ? rp2(r.spmV) : ''}</td><td class="c">${r.spmN ? r.spmN + ' Berkas' : ''}</td><td class="n">${r.spmN ? rp2(r.spmV) : ''}</td><td class="n">${r.pajak ? rp2(r.pajak) : ''}</td><td></td></tr>`;
     }).join('');
-    return `<div class="bx">${kop2('REKAPITULASI TRANSAKSI HARIAN BELANJA (RTH)', `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ${py}`).replace('<div class="j1">PEMERINTAH KABUPATEN BENGKALIS</div>', '<div class="j1">PEMERINTAH KABUPATEN BENGKALIS</div>')}
-      <table class="bx-tb" style="margin-top:12pt;font-size:7pt;line-height:8.5pt"><colgroup><col style="width:26pt"><col style="width:150pt"><col style="width:42pt"><col style="width:78pt"><col style="width:42pt"><col style="width:78pt"><col style="width:76pt"><col style="width:46pt"></colgroup>
-        <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">NAMA BAGIAN / BIDANG</th><th colspan="2">SPM</th><th colspan="2">SP2D</th><th rowspan="2">Jumlah Potongan Pajak</th><th rowspan="2">Ket.</th></tr>
-        <tr class="hd"><th>Jumlah Total</th><th>Nilai Total</th><th>Jumlah Total</th><th>Nilai Total</th></tr>
-        <tr class="nm">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
-        <tbody><tr><td class="c">1.</td><td>SKPD</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>${body}
-        <tr class="sm bd"><td colspan="2" style="text-align:center">Jumlah</td><td class="c">${a} Berkas</td><td class="n">${rp2(b)}</td><td class="c">${a} Berkas</td><td class="n">${rp2(b)}</td><td class="n">${rp2(c)}</td><td></td></tr></tbody></table>${ttd(doc, ctx)}</div>`;
+    const Y0 = 33;
+    const at = (y, x, h, st = '', cls = '') => `<div class="rg ${cls}" style="top:${(y - Y0).toFixed(1)}pt;left:${(x - 28.4).toFixed(1)}pt;${st}">${h}</div>`;
+    const kopT = (y, sz, t) => at(y, 0, esc(t), `left:62.3pt;width:477pt;text-align:center;font-size:${sz}pt;line-height:${Math.round(sz * 1.21 * 10) / 10}pt;height:${Math.round(sz * 1.21)}pt`, 'bd');
+    return `<div class="bx bx-doc bx-l19"><div class="rg-zero"><img src="/logo-bengkalis.png" alt="" style="position:absolute;left:7.1pt;top:-.4pt;width:42.6pt;height:57.3pt;object-fit:contain">${kopT(40, 14, 'PEMERINTAH KABUPATEN BENGKALIS')}${kopT(61.5, 12, 'REKAPITULASI TRANSAKSI HARIAN BELANJA (RTH)')}${kopT(76.5, 11, `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ${py}`)}</div>
+      <table class="bx-tb bx-t19" style="margin-top:81.9pt"><colgroup>${[21.5, 106.3, 42.5, 92.2, 42.5, 92.2, 92.2, 35.4].map((w) => `<col style="width:${w}pt">`).join('')}</colgroup>
+        <thead><tr style="height:17.9pt"><th rowspan="2">No.</th><th rowspan="2">NAMA BAGIAN / BIDANG</th><th colspan="2">SPM</th><th colspan="2">SP2D</th><th rowspan="2">Jumlah Potongan<br>Pajak</th><th rowspan="2">Ket.</th></tr>
+        <tr style="height:19.9pt"><th>Jumlah<br>Total</th><th>Nilai Total</th><th>Jumlah<br>Total</th><th>Nilai Total</th></tr>
+        <tr class="nm">${[1, 2, 2, 4, 5, 6, 7, 8].map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
+        <tbody><tr class="r1"><td class="c">1.</td><td>SKPD</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>${body}
+        <tr class="sm bd"><td></td><td style="text-align:center">Jumlah</td><td class="c">${a} Berkas</td><td class="n">${rp2(b)}</td><td class="c">${a} Berkas</td><td class="n">${rp2(b)}</td><td class="n">${rp2(c)}</td><td></td></tr></tbody></table>${ttd(doc, ctx, 'ttd11')}</div>`;
   }
 
 
