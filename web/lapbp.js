@@ -157,8 +157,8 @@
   function rincianObjek(doc, ctx) {
     const lap = doc.lap || {};
     const groups = new Map();
-    for (const r of doc.bku || []) {
-      if (!r.bel || !r.pengeluaran) continue;
+    for (const r of lap.bel || []) {
+      r.pengeluaran = r.jumlah;
       const k = `${r.kl[0]}|${r.kl[1]}`;
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(r);
@@ -198,6 +198,44 @@
     return pages.join('') || `<div class="bx">${kop(doc, ctx, 'BUKU REKAPITULASI PENGELUARAN', 'PER RINCIAN OBJEK')}<p style="padding:20pt;font-size:8pt">Tidak ada pengeluaran belanja pada periode dan akun ini.</p></div>`;
   }
 
+  // ------------------------------------------------------------------ 07 — LPJ Bendahara Pengeluaran (TU / UP-GU / LS)
+  function lpjBuku(doc, ctx) {
+    const lap = doc.lap || {};
+    const bpView = isBpBook(ctx.buku);
+    const bk = lap.books || {};
+    const names = Object.keys(bk).filter((n) => (bpView ? true : norm(n) === norm(ctx.buku)));
+    const sum = (f) => names.reduce((a, n) => a + (Number(f(bk[n])) || 0), 0);
+    const subs = new Map(); for (const s of doc.subkegiatan || []) subs.set(s.kode, s);
+    const reks = new Map(); for (const s of doc.subkegiatan || []) for (const b of s.belanja || []) reks.set(`${s.kode}|${b.kode}`, b);
+    const mk = (judul, sub, jenisSet, dana) => {
+      const g = new Map();
+      for (const r of lap.bel || []) {
+        if (!jenisSet.includes(r.jd)) continue;
+        const [sk, rk] = r.kl; r.pengeluaran = r.jumlah;
+        if (!g.has(sk)) g.set(sk, new Map());
+        const m = g.get(sk); m.set(rk, (m.get(rk) || 0) + r.pengeluaran);
+      }
+      let total = 0, rows = '';
+      for (const [sk, m] of [...g.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+        rows += `<tr class="bd"><td class="c">${esc(sk)}</td><td>${esc(subs.get(sk)?.nama || '')}</td><td class="n"></td></tr>`;
+        for (const [rk, v] of [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+          total += v;
+          rows += `<tr><td class="c">${esc(rk)}</td><td>${esc(reks.get(`${sk}|${rk}`)?.nama || '')}</td><td class="n">${rp2(v)}</td></tr>`;
+        }
+      }
+      const key = dana === 'TU' ? 'ptu' : dana === 'UP/GU' ? 'pgu' : '';
+      const ex = key ? `<tr class="sm"><td colspan="2">Setoran Kas Daerah</td><td class="n">${rp2(sum((b) => b[key].setor))}</td></tr>
+        <tr class="sm"><td colspan="2">Pelimpahan</td><td class="n">${rp2(sum((b) => b[key].given))}</td></tr>
+        <tr class="sm"><td colspan="2">Persediaan ${dana === 'TU' ? 'TU' : 'UP/GU'} Awal Periode</td><td class="n">${rp2(Math.abs(sum((b) => b[key].lalu)))}</td></tr>
+        <tr class="sm"><td colspan="2">Persediaan ${dana === 'TU' ? 'TU' : 'UP/GU'} Akhir Periode</td><td class="n">${rp2(Math.abs(sum((b) => b[key].saldo)))}</td></tr>` : '';
+      return `<div class="bx bx-pg">${kop(doc, ctx, 'LAPORAN PERTANGGUNG JAWABAN BENDAHARA PENGELUARAN', judul)}
+      <table class="bx-tb"><colgroup><col style="width:110pt"><col style="width:330pt"><col style="width:98.5pt"></colgroup>
+        <thead><tr class="hd"><th>Kode Kegiatan /<br>Rekening Belanja</th><th>Uraian Belanja</th><th>Realisasi</th></tr><tr class="nm"><th>(1)</th><th>(3)</th><th>(7)</th></tr></thead>
+        <tbody>${rows}<tr class="sm bd"><td colspan="2">Total</td><td class="n">${rp2(total)}</td></tr>${ex}</tbody></table>${ttd(doc, ctx)}</div>`;
+    };
+    return mk('TAMBAHAN UANG (TU)', null, ['TU'], 'TU') + mk('UANG PERSEDIAAN / GANTI UANG (UP/GU)', null, ['UP/GU'], 'UP/GU') + mk('LANGSUNG (LS)', null, ['LSG', 'LSB', 'LSB SKPD'], 'LS');
+  }
+
   const LIST = [
     { id: 'bp-01', no: '01', judul: 'BKU — Buku Kas Umum', desc: 'Buku Kas Umum bulan terpilih: saldo bulan lalu, transaksi, jumlah BP/BPP, dan rincian sisa kas', render: bku },
     { id: 'bp-02', no: '02', judul: 'Buku Pembantu Kas Tunai', desc: 'Mutasi kas tunai bulan terpilih (BP; BPP ikut akun bidang)', render: pembantu('kas') },
@@ -205,6 +243,7 @@
     { id: 'bp-04', no: '04', judul: 'Buku Pembantu Panjar', desc: 'Panjar diberikan, SPJ/pengembalian, dan sisa panjar', render: pembantu('panjar') },
     { id: 'bp-05', no: '05', judul: 'Buku Pembantu Pajak', desc: 'Pemotongan dan penyetoran pajak (gabungan BP + BPP)', render: pembantu('pajak') },
     { id: 'bp-06', no: '06', judul: 'Rekap Pengeluaran per Rincian Objek', desc: 'Satu halaman per rekening belanja: LS-GJ, LS-BJ, UP/GU, TU, pagu dan sisa pagu', render: rincianObjek },
+    { id: 'bp-07', no: '07', judul: 'LPJ Bendahara (TU / GU / LS)', desc: 'Laporan pertanggungjawaban per jenis dana: TU, UP/GU, LS', render: lpjBuku },
   ];
   window.LapBP = { LIST, isBpBook, tglTutupDefault, terbilang, norm, BP_NAME };
 })();

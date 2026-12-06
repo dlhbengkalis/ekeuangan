@@ -663,6 +663,9 @@ export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts
     }
     doc.lap = {
       periode, buku, books: BKS, pejabat: base.pejabat || [], led: ledgerBooks(lines, base, periode, buku, BKS),
+      bel: lines.filter((l) => ym(l) === periode && isBelanja(l) && num(l.jumlah) > 0 && (buku === 'BP' || buku === 'ALL' || inBook(l, buku)))
+        .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.noBku.localeCompare(b.noBku, 'en', { numeric: true }))
+        .map((l) => ({ noBku: l.noBku, tanggal: dmy(l.tanggal), uraian: l.uraian, jd: l.jenisDana || '', kl: [l.kodeDpa, l.kodeBelanja], jumlah: num(l.jumlah), pencatat: l.pencatat })),
       bku: {
         laluM: res.Penerimaan.lalu, laluK: res.Pengeluaran.lalu,
         iniBpM: sumBy(doc.bku, (r: Any) => r.penerimaan), iniBpK: sumBy(doc.bku, (r: Any) => r.pengeluaran),
