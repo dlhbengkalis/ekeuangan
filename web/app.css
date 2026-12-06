@@ -1161,3 +1161,8 @@ table.xl tfoot tr.xl-end td { height: 0; padding: 0; border: 0; border-top: 0.5p
 /* cetak: satu sub kegiatan (judul sampai PPTK) tidak dipecah antarhalaman */
 table.xl tr.kt { break-after: avoid; page-break-after: avoid; }
 table.xl tr { break-inside: avoid; page-break-inside: avoid; }
+
+/* Format Cetak RFK: SF Pro Display (cadangan: font sistem / Inter bila tidak terpasang) */
+.xl-paper, .xl-paper.rs-paper, .xl-paper table, .xl-paper .xl-title, .xl-paper .xl-ttd, .xl-paper .rs-title, .xl-paper .rs-ttd {
+  font-family: 'SF Pro Display', 'SF Pro Text', -apple-system, BlinkMacSystemFont, InterLocal, Inter, 'Segoe UI', Arial, sans-serif;
+}
