@@ -380,6 +380,75 @@ export function computeIbkuOpening(base: Any, _lines: IbkuLine[], _periode: stri
   return out;
 }
 
+
+// ---------- buku per pencatat (BP / BPP): rumus mengikuti sheet "REKAP BUKU" Excel (SUMIFS per Bidang.Ruang)
+const REKAP_PAJAK = ['PPN', 'PPh 21', 'PPh 22', 'PPh 23', 'PPh Pasal 4 ( 2 )', 'Iuran Wajib Pajak (IWP 1%)', 'Iuran Wajib Pajak (IWP 4%)', 'Iuran Wajib Pajak (IWP 8%)',
+  'Tabungan Perumahan Pegawai', 'Lainnya (Pajak Hotel/Retribusi Daerah)', 'Lainnya (Pajak Restoran/Retribusi Daerah)', 'Lainnya (Pajak Lainnya/Retribusi Daerah)',
+  'Iuran Jaminan Kesehatan', 'Iuran Jaminan Kecelakaan Kerja', 'Iuran Jaminan Kematian'];
+/** Mutasi satu pencatat pada satu bulan: BKU (masuk/keluar), Kas Tunai, Bank, Panjar UP/GU dan TU. */
+export function bookDelta(ls: IbkuLine[]) {
+  const S = (p: (l: IbkuLine) => boolean) => sumBy(ls.filter(p), (l) => num(l.jumlah));
+  const k = (c: string, m: string, x?: (l: IbkuLine) => boolean) => (l: IbkuLine) => l.kategori === c && l.mk === m && (!x || x(l));
+  const sp = (m: string, j: string) => S(k('S P 2 D', m, (l) => l.jenisDana === j));
+  const bel = (l: IbkuLine) => !!l.kodeBelanja, dpa = (l: IbkuLine) => !!l.kodeDpa;
+  const inCats = ['DANA PUSAT', 'S P 2 D', 'Pelimpahan UP/GU', 'Pelimpahan Kas', 'JASA GIRO', 'Lain-lain', ...REKAP_PAJAK, 'Penerimaan PFK', 'Koreksi Belanja', 'Temuan Pemeriksaan Tahun Lalu'];
+  const outCats = ['DANA PUSAT', 'S P 2 D', 'Pelimpahan UP/GU', 'Pelimpahan Kas', 'JASA GIRO', 'Lain-lain', ...REKAP_PAJAK, 'Transaksi Belanja', 'Transaksi Tunai', 'Transaksi Non Tunai',
+    'Transaksi KKPD', 'Setoran Kas Daerah', 'Pengeluaran PFK', 'Setoran Kasda Temuan Pemeriksaan'];
+  const bku = { in: inCats.reduce((t, c) => t + S(k(c, 'M')), 0), out: outCats.reduce((t, c) => t + S(k(c, 'K')), 0) };
+  const pjAll = S(k('Panjar', 'M')), pjBlankBel = S(k('Panjar', 'M', (l) => !bel(l))), pjA = S(k('Panjar', 'M', (l) => !dpa(l) && !bel(l)));
+  const kas = {
+    in: S(k('Panjar', 'K', (l) => !dpa(l) && !bel(l))) + S(k('Pelimpahan Kas', 'M')) + S(k('Pergeseran Uang diBank', 'M')) + S(k('Penerimaan PFK', 'M')) + S(k('Pengembalian Panjar', 'K'))
+      + S(k('Koreksi Belanja', 'M')) + S(k('Temuan Pemeriksaan Tahun Lalu', 'M')),
+    out: pjA + pjAll - pjBlankBel + S(k('Pelimpahan Kas', 'K')) + S(k('Transaksi Tunai', 'K')) + S(k('Pergeseran Uang diBank', 'K')) + S(k('Pengeluaran PFK', 'K')) + sp('K', 'LSG'),
+    setor: S(k('Setoran Kas Daerah', 'K', (l) => !dpa(l) && !bel(l))) + S(k('Setoran Kasda Temuan Pemeriksaan', 'K')),
+  };
+  const nt = (j: string) => S(k('Transaksi Non Tunai', 'K', (l) => l.jenisDana === j));
+  const bank = {
+    in: S(k('DANA PUSAT', 'M')) + sp('M', 'LSG') + sp('M', 'LSB SKPD') + sp('M', 'UP/GU') + sp('M', 'TU') + S(k('Pelimpahan UP/GU', 'M')) + S(k('Pergeseran Uang diBank', 'K')),
+    out: S(k('DANA PUSAT', 'K')) + S(k('Pelimpahan UP/GU', 'K')) + S(k('Pergeseran Uang diBank', 'M')) + nt('UP/GU') + S(k('Transaksi KKPD', 'K', (l) => l.jenisDana === 'UP/GU')) + nt('TU') + nt('LSG') + nt('LSB SKPD'),
+  };
+  const pj = (j: string) => {
+    const J = (l: IbkuLine) => l.jenisDana === j;
+    return {
+      spj: S(k('Transaksi Belanja', 'K', J)) + S(k('Pengembalian Panjar', 'K', J)),
+      given: S(k('Panjar', 'M', (l) => J(l) && !dpa(l) && !bel(l))) + S(k('Panjar', 'M', J)) - S(k('Panjar', 'M', (l) => J(l) && !bel(l))),
+      setor: S(k('Setoran Kas Daerah', 'K', (l) => J(l) && dpa(l) && bel(l))),
+    };
+  };
+  return { bku, kas, bank, pgu: pj('UP/GU'), ptu: pj('TU') };
+}
+type BookOpening = { asOf: string; books: Record<string, { kas?: number; bank?: number; pgu?: number; ptu?: number }> };
+/** Saldo awal bulan (lalu), mutasi bulan ini dan saldo akhir tiap pencatat. Saldo awal tersimpan di dokumen dasar (openingBooks) = saldo awal bulan asOf. */
+export function bookLedgers(lines: IbkuLine[], opening: BookOpening | null | undefined, periode: string) {
+  const asOf = opening?.asOf || periode;
+  const key = (n: string) => String(n || '').trim().toLowerCase();
+  const names = new Map<string, string>();
+  for (const n of Object.keys(opening?.books || {})) names.set(key(n), n);
+  for (const l of lines) if (!names.has(key(l.pencatat))) names.set(key(l.pencatat), l.pencatat);
+  const cash = lines.filter((l) => num(l.jumlah) > 0);
+  const eff = (d: ReturnType<typeof bookDelta>) => ({ kas: d.kas.in - d.kas.out - d.kas.setor, bank: d.bank.in - d.bank.out, pgu: d.pgu.given - d.pgu.spj - d.pgu.setor, ptu: d.ptu.given - d.ptu.spj - d.ptu.setor });
+  const out: Record<string, Any> = {};
+  for (const [k, name] of names) {
+    const mine = cash.filter((l) => key(l.pencatat) === k);
+    const o = (Object.entries(opening?.books || {}).find(([n]) => key(n) === k)?.[1] || {}) as Any;
+    const lalu = { kas: num(o.kas), bank: num(o.bank), pgu: num(o.pgu), ptu: num(o.ptu) };
+    if (periode >= asOf) {
+      for (const m of [...new Set(mine.map(ym))].filter((m) => m >= asOf && m < periode)) { const e = eff(bookDelta(mine.filter((l) => ym(l) === m))); for (const f of ['kas', 'bank', 'pgu', 'ptu'] as const) lalu[f] += e[f]; }
+    } else {
+      for (const m of [...new Set(mine.map(ym))].filter((m) => m >= periode && m < asOf)) { const e = eff(bookDelta(mine.filter((l) => ym(l) === m))); for (const f of ['kas', 'bank', 'pgu', 'ptu'] as const) lalu[f] -= e[f]; }
+    }
+    const d = bookDelta(mine.filter((l) => ym(l) === periode));
+    out[name] = {
+      bku: d.bku,
+      kas: { lalu: lalu.kas, in: d.kas.in, out: d.kas.out, setor: d.kas.setor, saldo: lalu.kas + d.kas.in - d.kas.out - d.kas.setor },
+      bank: { lalu: lalu.bank, in: d.bank.in, out: d.bank.out, saldo: lalu.bank + d.bank.in - d.bank.out },
+      pgu: { lalu: lalu.pgu, spj: d.pgu.spj, given: d.pgu.given, setor: d.pgu.setor, saldo: lalu.pgu + d.pgu.given - d.pgu.spj - d.pgu.setor },
+      ptu: { lalu: lalu.ptu, spj: d.ptu.spj, given: d.ptu.given, setor: d.ptu.setor, saldo: lalu.ptu + d.ptu.given - d.ptu.spj - d.ptu.setor },
+    };
+  }
+  return out;
+}
+
 /** Terapkan baris IBKU ke dokumen (hasil structuredClone dokumen dasar). Mengembalikan ringkasan peringatan. */
 export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts = {}) {
   const periode = ibkuPeriode(lines, opts.bulan);
@@ -465,6 +534,7 @@ export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts
     return {
       id: l.id, noBku: l.noBku, tanggal: dmy(l.tanggal), uraian: l.uraian, source: 'ibku', mk: l.mk, kategori: l.kategori, pencatat: l.pencatat,
       kode: isBelanja(l) ? `${l.kodeDpa} ${l.kodeBelanja}` : [l.kategori, l.jenisDana, l.kodeDpa].filter(Boolean).join(' '),
+      kl: isBelanja(l) ? [l.kodeDpa, l.kodeBelanja] : [l.kategori, l.jenisDana, l.kodeDpa].filter(Boolean),
       penerimaan: l.mk === 'M' ? num(l.jumlah) : 0, pengeluaran: l.mk === 'K' ? num(l.jumlah) : 0, saldo,
     };
   });
@@ -517,6 +587,37 @@ export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts
   res['Pajak dipungut'] = agg('Pajak', M((l) => PAJAK_KAT.has(l.kategori)));
   for (const k of ['PPN', 'PPh 21', 'PPh 22', 'PPh 23']) res[`Pajak ${k}`] = agg(k, M((l) => l.kategori === k));
   doc.resume = res;
+
+
+  // ---------- laporan BP/BPP (format baku): buku per pencatat, total gabungan, rincian sisa kas
+  {
+    const BKS = bookLedgers(lines, base.openingBooks, periode);
+    const isBp = (n: string) => n.trim().toLowerCase() === BP_NAME.toLowerCase();
+    const bpN = Object.keys(BKS).find(isBp);
+    const bppN = Object.keys(BKS).filter((n) => !isBp(n));
+    const sumL = (names: string[], f: (b: Any) => number) => sumBy(names, (n) => f(BKS[n]));
+    const abs = Math.abs;
+    const bpSet = bpN ? [bpN] : [];
+    if (buku !== 'BP' && buku !== 'ALL') {
+      // BPP: saldo awal buku = saldo awal Kas + Bank + Panjar milik pencatat itu
+      const mine = Object.keys(BKS).find((n) => n.trim().toLowerCase() === buku.trim().toLowerCase());
+      if (mine) { const b = BKS[mine]; let sd = b.kas.lalu + b.bank.lalu + b.pgu.lalu + b.ptu.lalu; doc.bkuSaldoAwal = sd; for (const r of doc.bku) { sd += r.penerimaan - r.pengeluaran; r.saldo = sd; } }
+    }
+    doc.lap = {
+      periode, buku, books: BKS, pejabat: base.pejabat || [],
+      bku: {
+        laluM: res.Penerimaan.lalu, laluK: res.Pengeluaran.lalu,
+        iniBpM: sumBy(doc.bku, (r: Any) => r.penerimaan), iniBpK: sumBy(doc.bku, (r: Any) => r.pengeluaran),
+        iniBppM: sumL(bppN, (b) => b.bku.in), iniBppK: sumL(bppN, (b) => b.bku.out),
+      },
+      sisa: {
+        kasBp: sumL(bpSet, (b) => b.kas.saldo), kasBpp: sumL(bppN, (b) => b.kas.saldo),
+        bankBp: sumL(bpSet, (b) => b.bank.saldo), bankBpp: sumL(bppN, (b) => b.bank.saldo),
+        panjarBp: abs(sumL(bpSet, (b) => b.pgu.saldo + b.ptu.saldo)), panjarBpp: abs(sumL(bppN, (b) => b.pgu.saldo + b.ptu.saldo)),
+        pajak: res['Saldo Pajak'].sd,
+      },
+    };
+  }
 
   // ---------- meta
   const [yy, mm] = periode.split('-').map(Number);

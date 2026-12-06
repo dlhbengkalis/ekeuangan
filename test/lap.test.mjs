@@ -1,0 +1,18 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const src = readFileSync('supabase/functions/ekeuangan-api/index.ts','utf8');
+const a = src.indexOf('// ===== ibku-core'), b = src.indexOf('// ===== akhir ibku-core =====');
+writeFileSync('/tmp/ibku-core-test.ts','type Any = any;\n'+src.slice(a,b));
+const core = await import('/tmp/ibku-core-test.ts?'+Date.now());
+const L = JSON.parse(readFileSync('/tmp/ibku-okt.json','utf8')).map(l=>({...l,pencatat:l.pencatat.replace(/B[45]$/,'B3')}));
+const X = JSON.parse(readFileSync('/tmp/rekap_okt.json','utf8'));
+const books={}; for(const [n,v] of Object.entries(X)) books[n]={kas:v.kas[0],bank:v.bank[0],pgu:v.pgu[0],ptu:v.ptu[0]};
+const base={bkuSaldoAwal:1238438215,resume:{Penerimaan:{lalu:28790194122.432434},Pengeluaran:{lalu:27551755907.432434}},panjar:{},openingBooks:{asOf:'2026-10',books}};
+const doc={subkegiatan:[],meta:{}};
+core.applyIbku(doc,base,L,{buku:'BP',bulan:'2026-10'});
+const lp=doc.lap; const e=(n,g,w)=>console.log(Math.round(g)===Math.round(w)?'OK  ':'GAGAL',n,Math.round(g),'(Excel',w+')');
+e('kas BP',lp.sisa.kasBp,4141868);e('kas BPP',lp.sisa.kasBpp,0);e('bank BP',lp.sisa.bankBp,412622);e('bank BPP',lp.sisa.bankBpp,4844000);
+e('panjar BP',lp.sisa.panjarBp,2195136);e('panjar BPP',lp.sisa.panjarBpp,377714);
+e('BKU BP ini M',lp.bku.iniBpM,1063548838+84423);e('BKU BP ini K',lp.bku.iniBpK,1063574758+84423);
+e('BKU BPP ini M (+589918 koreksi B3)',lp.bku.iniBppM,3595441506+589918);e('BKU BPP ini K',lp.bku.iniBppK,4821882461+589918);
+e('saldo akhir BKU BP',doc.bku.at(-1).saldo,1238438215-25920);
+console.log('kl contoh',doc.bku[0].kl, doc.bku[1].kl);
