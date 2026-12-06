@@ -1233,7 +1233,7 @@
     bg.addEventListener('focusout', (e) => { if (e.target.matches('input[name]')) { e.target.value = fmtIn(parseNum(e.target.value), e.target.name.startsWith('k')); } });
     const updPk = () => {
       let tot = 0; bg.querySelectorAll('.pk-nilai').forEach((i) => { tot += parseNum(i.value); });
-      const sel = x.pagu - tot, a = $('[data-c="pk-total"]', bg), b = $('[data-c="pk-sel"]', bg);
+      const sel = bg.querySelector('.pk-card') ? x.pagu - tot : 0, a = $('[data-c="pk-total"]', bg), b = $('[data-c="pk-sel"]', bg);
       a.textContent = rp(tot); b.textContent = rp(sel); b.classList.toggle('warn', sel < -0.5);
     };
     updPk();
