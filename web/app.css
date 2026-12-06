@@ -164,8 +164,8 @@ table.data tfoot td { position: sticky; bottom: 0; background: var(--surface-2);
 .rep:hover { background: #FAFBFD; }
 .rep .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--blue-soft-2); color: var(--blue); }
 .rep .ic svg { width: 21px; height: 21px; stroke: currentColor; }
-.rep b { display: block; font-weight: 600; font-size: 15px; }
-.rep p { margin: 3px 0 0; color: var(--text-2); font-size: 13px; }
+.rep b { display: block; font-weight: 600; font-size: 12px; }
+.rep p { margin: 3px 0 0; color: var(--text-2); font-size: 10px; }
 .rep .meta { font-size: 13px; color: var(--text-2); }
 .rep .meta span { display: block; font-size: 12px; color: var(--muted); }
 .rep .acts { display: flex; gap: 8px; align-items: center; }
@@ -601,9 +601,9 @@ table.rinc tr.klp td { background: #f3f6fb; border-top: 1px solid var(--line); }
 .bx-kop { display: flex; align-items: flex-start; height: 57pt; position: relative; }
 .bx-kop img { position: absolute; left: 8pt; top: 0; width: 41pt; height: 57pt; object-fit: contain; }
 .bx-judul { margin-left: 64pt; width: 474.5pt; text-align: center; font-weight: 700; }
-.bx-judul .j1 { font-size: 12px; line-height: 15px; margin-top: 2pt; }
-.bx-judul .j2 { font-size: 12px; line-height: 15px; margin-top: 3pt; }
-.bx-judul .j3 { font-size: 10px; line-height: 12.5px; }
+.bx-judul .j1 { font-size: 14pt; line-height: 16.9pt; margin-top: 2pt; }
+.bx-judul .j2 { font-size: 12pt; line-height: 14.5pt; margin-top: 6pt; }
+.bx-judul .j3 { font-size: 11pt; line-height: 13.3pt; }
 .bx-idn { position: relative; margin-top: 26.5pt; height: 25.5pt; }
 .bx-idn table { border-collapse: collapse; }
 .bx-idn td { padding: 0; font-size: 7pt; line-height: 8.5pt; vertical-align: top; }
@@ -641,3 +641,5 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-bln-sel{font:inherit;font-weight:700;color:inherit;border:0;background:transparent;appearance:none;-webkit-appearance:none;text-align:right;text-align-last:right;cursor:pointer;padding:0;border-bottom:1px dotted #888}
 @media print{.bx-bln-sel{border-bottom:0}}
 .rep .ic.clk{cursor:pointer}.rep .ic.clk:hover{background:var(--blue);color:#fff}
+
+.rep.nb{grid-template-columns:48px minmax(0,1fr)}

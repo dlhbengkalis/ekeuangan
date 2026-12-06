@@ -52,9 +52,11 @@
 
   /** Bulan/tahun di sudut kanan atas: dropdown (layar) yang tampil sebagai teks saat dicetak. */
   function blnSel(doc, fallback) {
-    const ms = doc.ibku?.bulan || [], cur = doc.lap?.periode;
-    if (!ms.length || !cur) return esc(fallback);
-    return `<select class="bx-bln-sel" data-bln-sel title="Pilih bulan">${ms.map((m) => `<option value="${m}" ${m === cur ? 'selected' : ''}>${esc((BLN[Number(m.slice(5)) - 1] || '').toUpperCase())} ${m.slice(0, 4)}</option>`).join('')}</select>`;
+    const have = new Set(doc.ibku?.bulan || []), cur = doc.lap?.periode;
+    if (!cur) return esc(fallback);
+    const yr = cur.slice(0, 4);
+    const opts = BLN.map((n, i) => { const m = `${yr}-${String(i + 1).padStart(2, '0')}`; return `<option value="${m}" ${m === cur ? 'selected' : ''}>${n.toUpperCase()} ${yr}${have.has(m) ? '' : ' (belum ada data)'}</option>`; }).join('');
+    return `<select class="bx-bln-sel" data-bln-sel title="Pilih bulan">${opts}</select>`;
   }
 
   /** Kop (logo + judul) dan blok identitas, sama untuk semua laporan. */
@@ -506,7 +508,7 @@
     let tot = 0;
     const body = rows.map((x, i) => { tot += x.jumlah; return `<tr><td class="c">${String(i + 1).padStart(2, '0')}.</td><td class="c">${esc(x.noBku)}</td><td class="c">${esc(x.spmD || '')}</td><td class="c kd">${esc(x.noSpm)}</td><td class="c">${esc(x.sp2dD || '')}</td><td class="c kd">${esc(x.noSp2d)}</td><td class="c">${esc(JL[x.jenis] || x.jenis)}</td><td>${esc(x.uraian)}</td><td class="n">${rp2(x.jumlah)}</td><td>${esc(x.bidang)}</td></tr>`; }).join('');
     const [py, pm] = String(doc.lap?.periode || '').split('-').map(Number);
-    return `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', 'REGISTER SPM/SP2D')}<div class="j3" style="text-align:center;font-weight:700;font-size:10px">BULAN ${esc((BLN[pm - 1] || '').toUpperCase())} TAHUN ANGGARAN ${py}</div>
+    return `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', 'REGISTER SPM/SP2D')}<div class="j3" style="text-align:center;font-weight:700;font-size:11pt">BULAN ${esc((BLN[pm - 1] || '').toUpperCase())} TAHUN ANGGARAN ${py}</div>
       <table class="bx-tb bx-w bx-l" style="margin-top:8pt"><colgroup><col style="width:22pt"><col style="width:64pt"><col style="width:46pt"><col style="width:84pt"><col style="width:46pt"><col style="width:84pt"><col style="width:34pt"><col style="width:200pt"><col style="width:78pt"><col style="width:100pt"></colgroup>
         <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">No. BKU</th><th colspan="2">SPM</th><th colspan="2">SP2D</th><th rowspan="2">Jenis</th><th rowspan="2">Uraian</th><th rowspan="2">Jumlah SP2D (Rp)</th><th rowspan="2">BIDANG</th></tr><tr class="hd"><th>Tanggal</th><th>Nomor</th><th>Tanggal</th><th>Nomor</th></tr>
         <tr class="nm">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
@@ -520,7 +522,7 @@
     const [py, pm] = String(doc.lap?.periode || '').split('-').map(Number);
     let tot = 0;
     const body = rows.map((x, i) => { tot += x.jumlah; return `<tr><td class="c">${String(i + 1).padStart(2, '0')}.</td><td class="kd">${esc(x.spmNo)}</td><td class="n">${rp2(x.nilaiSpm)}</td><td class="kd">${esc(x.sp2dNo)}</td><td class="n">${rp2(x.nilaiSpm)}</td><td>${esc(x.uraian)}</td><td class="c">${esc(x.kodeAkun)}</td><td>${esc(x.jenis)}</td><td class="n">${rp2(x.jumlah)}</td><td class="c">${esc(x.npwp)}</td><td>${esc(x.rekanan)}</td><td class="c">${esc(x.ntpn)}</td><td class="c">${esc(x.billing)}</td><td>${esc(x.bidang)}</td></tr>`; }).join('');
-    return `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', 'DAFTAR TRANSAKSI HARIAN (DTH)')}<div class="j3" style="text-align:center;font-weight:700;font-size:10px">BULAN ${esc((BLN[pm - 1] || '').toUpperCase())} TAHUN ANGGARAN ${py}</div>
+    return `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', 'DAFTAR TRANSAKSI HARIAN (DTH)')}<div class="j3" style="text-align:center;font-weight:700;font-size:11pt">BULAN ${esc((BLN[pm - 1] || '').toUpperCase())} TAHUN ANGGARAN ${py}</div>
       <table class="bx-tb bx-w bx-l" style="margin-top:8pt"><colgroup><col style="width:20pt"><col style="width:80pt"><col style="width:56pt"><col style="width:80pt"><col style="width:56pt"><col style="width:140pt"><col style="width:36pt"><col style="width:32pt"><col style="width:52pt"><col style="width:68pt"><col style="width:76pt"><col style="width:64pt"><col style="width:62pt"><col style="width:70pt"></colgroup>
         <thead><tr class="hd"><th rowspan="3">No.</th><th colspan="2">SPM</th><th colspan="2">SP2D</th><th rowspan="3">Uraian</th><th colspan="3">Potongan Pajak</th><th rowspan="3">NPWP Rekanan / NPWP Bendahara</th><th rowspan="3">Nama Rekanan / Nama Bendahara</th><th rowspan="3">NTPN</th><th rowspan="3">ID Billing / Kode Billing</th><th rowspan="3">Bagian</th></tr>
         <tr class="hd"><th>Nomor</th><th>Nilai Belanja</th><th>Nomor</th><th>Nilai Belanja</th><th>Kode Akun</th><th>Jenis Pajak</th><th>Jumlah</th></tr>
@@ -560,7 +562,7 @@
   const mineOf = (ctx) => (s) => isBpBook(ctx.buku) || norm(s.bidang) === norm(ctx.buku);
   const blnSub = (doc) => { const [py, pm] = String(doc.lap?.periode || '').split('-').map(Number); return { py, pm, t: `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ANGGARAN ${py}`, t2: `${(BLN[pm - 1] || '').toUpperCase()} ${py}` }; };
   const nmr = (n) => `<tr class="nm">${(Array.isArray(n) ? n : Array.from({ length: n }, (_, i) => i + 1)).map((x) => `<th>${x === '' ? '' : `(${x})`}</th>`).join('')}</tr>`;
-  const wideDoc = (doc, ctx, judul, sub, tbl) => `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', judul)}${sub ? `<div class="j3" style="text-align:center;font-weight:700;font-size:10px">${esc(sub)}</div>` : ''}${tbl}${ttd(doc, ctx)}</div>`;
+  const wideDoc = (doc, ctx, judul, sub, tbl) => `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', judul)}${sub ? `<div class="j3" style="text-align:center;font-weight:700;font-size:11pt">${esc(sub)}</div>` : ''}${tbl}${ttd(doc, ctx)}</div>`;
   const colg = (w) => `<colgroup>${w.map((x) => `<col style="width:${x}pt">`).join('')}</colgroup>`;
   const rankBid = (n) => (norm(n) === norm(BP_NAME) ? -1 : (() => { const i = BID_ORDER.findIndex((b) => norm(b) === norm(n)); return i < 0 ? 99 : i; })());
   const rekRows = (doc, ctx) => (doc.subkegiatan || []).filter(mineOf(ctx)).slice().sort((a, b) => rankBid(a.bidang) - rankBid(b.bidang) || String(a.kode).localeCompare(String(b.kode)));
@@ -748,7 +750,7 @@
     let n = 0;
     const body = keys.map((k) => { const a = h.get(k); const top = k.split('.').length <= 2; if (k.split('.').length === 1 || k.split('.').length === 2) n += 1;
       return `<tr${top ? ' class="bd"' : ''}><td class="c">${top ? n + '.' : ''}</td><td class="kd">${esc(k)}</td><td>${esc(NM_REK[k] || '')}</td><td class="n">${rp2(a.pagu)}</td><td class="n">${rp2(a.real)}</td><td class="n">${pct2(a.real, a.pagu)}</td><td class="n">${rp2(a.pagu - a.real)}</td><td class="n">${pct2(a.pagu - a.real, a.pagu)}</td></tr>`; }).join('');
-    return `<div class="bx">${kop2('DINAS LINGKUNGAN HIDUP', 'LAPORAN REALISASI ANGGARAN')}<div class="j3" style="text-align:center;font-weight:700;font-size:10px">${tglAkhirLra(doc)}</div>
+    return `<div class="bx">${kop2('DINAS LINGKUNGAN HIDUP', 'LAPORAN REALISASI ANGGARAN')}<div class="j3" style="text-align:center;font-weight:700;font-size:11pt">${tglAkhirLra(doc)}</div>
       <table class="bx-tb" style="margin-top:10pt;font-size:7pt;line-height:8.5pt">${colg([22, 52, 150, 72, 72, 38, 72, 38])}<thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Kode Rekening</th><th rowspan="2">Uraian</th><th rowspan="2">Jumlah Anggaran (Rp)</th><th colspan="2">Realisasi</th><th colspan="2">Sisa Anggaran</th></tr><tr class="hd"><th>Jumlah (Rp)</th><th>%</th><th>Jumlah (Rp)</th><th>%</th></tr>${nmr(8)}</thead><tbody>${body}</tbody></table>${ttd(doc, ctx)}</div>`;
   }
   function lraDoc(doc, ctx) {
@@ -761,7 +763,7 @@
       row(['II.', 'BELANJA MODAL'], '5.2', g('5.2'), 1), ...['5.2.01', '5.2.02', '5.2.03', '5.2.04', '5.2.05'].map((k) => row(['', NM_REK[k] || k], k, g(k))),
       row(['III.', 'BELANJA TIDAK TERDUGA'], '5.3', g('5.3'), 1), row(['IV.', 'BELANJA TRANSFER'], '5.4', g('5.4'), 1),
     ].join('');
-    return `<div class="bx">${kop2('DINAS LINGKUNGAN HIDUP', 'LAPORAN REALISASI ANGGARAN')}<div class="j3" style="text-align:center;font-weight:700;font-size:10px">${tglAkhirLra(doc)}</div>
+    return `<div class="bx">${kop2('DINAS LINGKUNGAN HIDUP', 'LAPORAN REALISASI ANGGARAN')}<div class="j3" style="text-align:center;font-weight:700;font-size:11pt">${tglAkhirLra(doc)}</div>
       <table class="bx-tb" style="margin-top:10pt;font-size:7pt;line-height:8.5pt">${colg([26, 236, 40, 80, 80, 42])}<thead><tr class="hd"><th>No.</th><th>Uraian</th><th>Cat.</th><th>Anggaran (Rp)</th><th>Jumlah (Rp)</th><th>%</th></tr>${nmr(6).replace('<th>(2)</th>', '<th>(3)</th>')}</thead><tbody>${body}</tbody></table>${ttd(doc, ctx)}</div>`;
   }
   function rekapPptk(doc, ctx) {
