@@ -1154,3 +1154,6 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 
 /* baris Sub Kegiatan pada tabel RFK: latar putih */
 table.xl tr.xl-S td { background: #fff; }
+
+/* garis penutup tabel RFK di setiap halaman cetak (tfoot diulang tiap halaman) */
+table.xl tfoot tr.xl-end td { height: 0; padding: 0; border: 0; border-top: 0.5pt solid #000; line-height: 0; font-size: 0; }

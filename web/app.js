@@ -1527,7 +1527,7 @@
         }
       }
     });
-    return `<table class="xl${detail ? ' detail' : ''}">${xlThead(withX)}<tbody>${rows.join('')}${xlTot(t, withX)}</tbody></table>`;
+    return `<table class="xl${detail ? ' detail' : ''}">${xlThead(withX)}<tbody>${rows.join('')}${xlTot(t, withX)}</tbody><tfoot><tr class="xl-end"><td colspan="${withX ? 16 : 15}"></td></tr></tfoot></table>`;
   }
 
   const REPORTS = [
