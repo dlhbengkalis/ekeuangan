@@ -549,8 +549,10 @@
     const rr = (k) => { const x = R[k] || z; return [x.lalu || 0, x.ini || 0, x.sd ?? (x.lalu || 0) + (x.ini || 0)]; };
     const sumv = (...xs) => [0, 1, 2].map((i) => xs.reduce((a, x) => a + x[i], 0));
     const av = (side, key, cols) => { const x = (A[side] || {})[key] || { lalu: [0, 0, 0, 0], ini: [0, 0, 0, 0] }; const l = cols.reduce((a, c) => a + (x.lalu[c] || 0), 0), i = cols.reduce((a, c) => a + (x.ini[c] || 0), 0); return [l, i, l + i]; };
-    const ALL = [0, 1, 2, 3], row = (no, lbl, v, bold) => `<tr class="${bold ? 'bd' : ''}"><td class="c">${no}</td><td>${lbl}</td><td class="n">${rp2(v[0])}</td><td class="n">${rp2(v[1])}</td><td class="n">${rp2(v[2])}</td></tr>`;
-    const hd = (t) => `<tr class="hd"><th></th><th style="text-align:left">${t}</th><th>Bulan Lalu</th><th>Bulan Ini</th><th>s.d Bulan Ini</th></tr>`;
+    const ALL = [0, 1, 2, 3], row = (no, lbl, v, bold) => `<tr class="rw ${bold ? 'bd' : ''}"><td class="c">${no}</td><td>${lbl}</td><td class="n">${rp2(v[0])}</td><td class="n">${rp2(v[1])}</td><td class="n">${rp2(v[2])}</td></tr>`;
+    const hd = (t) => `<tr class="rw"><td></td><td class="bd">${t}</td><td class="c">Bulan Lalu</td><td class="c">Bulan Ini</td><td class="c">s.d Bulan Ini</td></tr>`;
+    const gp = (h) => `<tr class="gp" style="height:${h}pt"><td colspan="5"></td></tr>`;
+    const blank = '<tr class="rw"><td></td><td></td><td></td><td></td><td></td></tr>';
     const pjk = (side) => {
       const g = (...k) => sumv(...k.map((x) => av(side, x, ALL)));
       return [['PPn', g('ppn')], ['PPh 21', g('pph21')], ['PPh 22', g('pph22')], ['PPh 23', g('pph23')], ['PPh Pasal 4 ( 2 )', g('pph4')], ['Lain-lain', g('lain', 'zakat')], ['Iuran Wajib Pajak', g('iwp1', 'iwp4', 'iwp8')], ['Tabungan Perumahan Pegawai', g('tapera')], ['Lainnya (Pajak Restoran/Retribusi Daerah)', g('pRest')], ['Lainnya (Pajak Hotel/Retribusi Daerah)', g('pHotel')], ['Lainnya (Pajak Lainnya/Retribusi Daerah)', g('pLain')]];
@@ -560,23 +562,30 @@
     const totM = sumv(sp2d, pel, pelKas, jgM, pjMt, temM);
     const spj = av('k', 'spj', ALL), pelK = av('k', 'pelUpgu', ALL), pelKasK = av('k', 'pelKas', ALL), setor = av('k', 'setor', ALL), jgK = av('k', 'jg', ALL), pjKt = sumv(...pjK.map((x) => x[1])), temK = av('k', 'temuan', ALL);
     const totK = sumv(pelK, pelKasK, spj, setor, jgK, pjKt);
-    const sub = (lbl, v) => row('', '&nbsp;&nbsp;&nbsp;' + lbl, v);
+    const sub = (lbl, v) => row('', lbl, v);
     const sdBku = rr('Saldo');
     const [py, pm] = String(lap.periode || '').split('-').map(Number);
-    return `<div class="bx bx-doc">${kop2('DINAS LINGKUNGAN HIDUP', 'RESUME PELAPORAN PENATAUSAHAAN KEUANGAN')}<div class="j3" style="text-align:center;font-weight:700">BULAN ${esc((BLN[pm - 1] || '').toUpperCase())} TAHUN ${py}</div>
-      <table class="bx-tb bx-rs" style="margin-top:10pt"><colgroup><col style="width:24pt"><col style="width:236pt"><col style="width:92.5pt"><col style="width:92.5pt"><col style="width:92.5pt"></colgroup><tbody>
-        <tr><td class="c">1.</td><td colspan="4">Nama Pengguna Anggaran : ${esc(pj.pa)}</td></tr><tr><td class="c">2.</td><td colspan="4">NIP. : ${esc(pj.paNip)}</td></tr>
-        <tr><td class="c">3.</td><td colspan="4">Nama ${esc(pj.bpJab.charAt(0) + pj.bpJab.slice(1).toLowerCase())} : ${esc(pj.bp)}</td></tr><tr><td class="c">4.</td><td colspan="4">NIP. : ${esc(pj.bpNip)}</td></tr>
-        ${hd('Saldo menurut BKU')}${row('5.', 'Penerimaan', rr('Penerimaan'))}${row('6.', 'Pengeluaran', rr('Pengeluaran'))}${row('7.', 'Saldo', sdBku, 1)}
-        ${hd('Saldo BKU Terdiri dari')}${row('8.', 'Saldo Kas Tunai', rr('Saldo Kas Tunai'))}${row('9.', 'Saldo Simpanan Bank', rr('Saldo Simpanan Bank'))}${row('10.', 'Saldo Panjar', rr('Saldo Panjar'))}${sub('Saldo Panjar UP/GU', rr('Saldo Panjar UP/GU'))}${sub('Saldo Panjar TU', rr('Saldo Panjar TU'))}${row('11.', 'Saldo Pajak', rr('Saldo Pajak'))}
-        ${row('', 'Jumlah', sumv(rr('Saldo Kas Tunai'), rr('Saldo Simpanan Bank'), rr('Saldo Panjar'), rr('Saldo Pajak')), 1)}
-        ${hd('PENERIMAAN')}${row('12.', 'SP2D', sp2d)}${sub('SP2D Gaji dan Tunjangan', av('m', 'spd', [0]))}${sub('SP2D UP/GU', av('m', 'spd', [2]))}${sub('SP2D TU', av('m', 'spd', [3]))}${sub('SP2D Barang Jasa', av('m', 'spd', [1]))}
-        ${row('13.', 'Pelimpahan UP/GU (Giro Bank)', pel)}${row('14.', 'Pelimpahan Kas Tunai', pelKas)}${row('15.', 'Jasa Giro', jgM)}${row('16.', 'Pajak', pjMt)}${pjM.map((x) => sub(x[0], x[1])).join('')}${row('17.', 'Temuan Pemeriksaan Tahun Lalu/Berjalan', temM)}${row('', 'Jumlah Penerimaan', totM, 1)}
-        ${hd('PENGELUARAN')}${row('18.', 'Pelimpahan UP/GU (Giro Bank)', pelK)}${row('19', 'Pelimpahan Kas Tunai', pelKasK)}${row('20', 'Total yang dibelanjakan / SPJ', spj)}${sub('SPJ Gaji dan Tunjangan', av('k', 'spj', [0]))}${sub('SPJ UP/GU', av('k', 'spj', [2]))}${sub('SPJ TU', av('k', 'spj', [3]))}${sub('SPJ Barang dan Jasa', av('k', 'spj', [1]))}
-        ${row('21.', 'Total Setoran Kas Daerah', setor)}${sub('Kasda Gaji dan Tunjangan', av('k', 'setor', [0]))}${sub('Kasda LS Barang Jasa', av('k', 'setor', [1]))}${sub('Kasda UP/GU', av('k', 'setor', [2]))}${sub('Kasda TU', av('k', 'setor', [3]))}${sub('Setoran Kasda Temuan Pemeriksaan', temK)}
-        ${row('22.', 'Jasa Giro', jgK)}${row('23.', 'Pajak', pjKt)}${pjK.map((x) => sub(x[0], x[1])).join('')}${row('', 'Jumlah Pengeluaran', totK, 1)}
-        <tr class="bd"><td></td><td>Saldo</td><td></td><td></td><td class="n">${rp2(totM[2] - totK[2])}</td></tr></tbody></table>
-      <div class="bx-ttd" style="margin-top:20pt"><div class="kiri">Yang Memeriksa :<br>${esc(pj.paJab)}<div class="sp"></div>${esc(pj.pa)}<br>NIP. ${esc(pj.paNip)}</div><div class="kanan">Bengkalis, ${esc(tglPanjang(ctx.tgl))}<br>Yang Menyerahkan<br>${esc(pj.bpJab)}<div class="sp"></div>${esc(pj.bp)}<br>NIP. ${esc(pj.bpNip)}</div></div></div>`;
+    const Y0 = 34;
+    const at = (y, x, h, st = '', cls = '') => `<div class="rg ${cls}" style="top:${(y - Y0).toFixed(1)}pt;left:${(x - 28.4).toFixed(1)}pt;${st}">${h}</div>`;
+    const kopT = (y, sz, t) => at(y, 0, esc(t), `left:62.3pt;width:477pt;text-align:center;font-size:${sz}pt;line-height:${Math.round(sz * 1.21 * 10) / 10}pt;height:${Math.round(sz * 1.21)}pt`, 'bd');
+    const idr = (no, a2, b2, bold) => `<tr class="rw"><td class="c">${no}</td><td colspan="4" class="idr"><span class="a">${a2}</span><span class="k">:</span><span class="${bold ? 'bd' : ''}">${b2}</span></td></tr>`;
+    const bpLbl = 'Nama ' + pj.bpJab.charAt(0) + pj.bpJab.slice(1).toLowerCase();
+    return `<div class="bx bx-doc bx-l16"><div class="rg-zero"><img src="/logo-bengkalis.png" alt="" style="position:absolute;left:7.1pt;top:-.4pt;width:42.6pt;height:57.3pt;object-fit:contain">${kopT(39.5, 14, 'PEMERINTAH KABUPATEN BENGKALIS')}${kopT(56, 14, 'DINAS LINGKUNGAN HIDUP')}${kopT(78, 12, 'RESUME PELAPORAN PENATAUSAHAAN KEUANGAN')}${kopT(93, 11, `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ${py}`)}</div>
+      <table class="bx-tb bx-rs bx-rs16" style="margin-top:98.3pt"><colgroup><col style="width:28.4pt"><col style="width:197.2pt"><col style="width:91.8pt"><col style="width:94pt"><col style="width:91.9pt"></colgroup><tbody>
+        <tr class="rw"><td class="c">No</td><td colspan="4" class="c">URAIAN</td></tr>
+        ${idr('1.', 'Nama Pengguna Anggaran', esc(pj.pa), 1)}${idr('2.', 'NIP.', esc(pj.paNip))}${gp(5.4)}${idr('3.', esc(bpLbl), esc(pj.bp), 1)}${idr('4.', 'NIP.', esc(pj.bpNip))}${gp(5.9)}
+        <tr class="rw"><td class="c">No.</td><td class="c">Uraian</td><td class="c">Bulan Lalu</td><td class="c">Bulan Ini</td><td class="c">s.d Bulan Ini</td></tr>
+        <tr class="rw bd"><td></td><td colspan="4">Saldo menurut BKU</td></tr>${row('5.', 'Penerimaan', rr('Penerimaan'))}${row('6.', 'Pengeluaran', rr('Pengeluaran'))}${row('7.', 'Saldo', sdBku, 1)}${gp(5.4)}
+        ${hd('Saldo BKU Terdiri dari')}${row('8.', 'Saldo Kas Tunai', rr('Saldo Kas Tunai'), 1)}${row('9.', 'Saldo Simpanan Bank', rr('Saldo Simpanan Bank'), 1)}${row('10.', 'Saldo Panjar', rr('Saldo Panjar'), 1)}${sub('Saldo Panjar UP/GU', rr('Saldo Panjar UP/GU'))}${sub('Saldo Panjar TU', rr('Saldo Panjar TU'))}${row('11.', 'Saldo Pajak', rr('Saldo Pajak'), 1)}
+        ${row('', 'Jumlah', sumv(rr('Saldo Kas Tunai'), rr('Saldo Simpanan Bank'), rr('Saldo Panjar'), rr('Saldo Pajak')), 1)}${gp(4.8)}
+        ${hd('PENERIMAAN')}${row('12.', 'S P 2 D', sp2d, 1)}${sub('SP2D Gaji dan Tunjangan', av('m', 'spd', [0]))}${sub('SP2D UP/GU', av('m', 'spd', [2]))}${sub('SP2D TU', av('m', 'spd', [3]))}${sub('SP2D Barang Jasa', av('m', 'spd', [1]))}
+        ${row('13.', 'Pelimpahan UP/GU (Giro Bank)', pel, 1)}${row('14.', 'Pelimpahan Kas Tunai', pelKas, 1)}${row('15.', 'Jasa Giro', jgM, 1)}${row('16.', 'Pajak', pjMt, 1)}${pjM.map((x) => sub(x[0], x[1])).join('')}${row('17.', 'Temuan Pemeriksaan Tahun Lalu/Berjalan', temM, 1)}${row('', 'Jumlah Penerimaan', totM, 1)}</tbody></table>
+      <div class="pgbrk bx-rs16-p2"><table class="bx-tb bx-rs bx-rs16" style="margin-top:0"><colgroup><col style="width:28.4pt"><col style="width:197.2pt"><col style="width:91.8pt"><col style="width:94pt"><col style="width:91.9pt"></colgroup><tbody>
+        ${hd('PENGELUARAN')}${row('18.', 'Pelimpahan UP/GU (Giro Bank)', pelK, 1)}${row('19', 'Pelimpahan Kas Tunai', pelKasK, 1)}${row('20', 'Total yang dibelanjakan / SPJ', spj, 1)}${sub('SPJ Gaji dan Tunjangan', av('k', 'spj', [0]))}${sub('SPJ UP/GU', av('k', 'spj', [2]))}${sub('SPJ TU', av('k', 'spj', [3]))}${sub('SPJ Barang dan Jasa', av('k', 'spj', [1]))}${blank}
+        ${row('21.', 'Total Setoran Kas Daerah', setor, 1)}${sub('Kasda Gaji dan Tunjangan', av('k', 'setor', [0]))}${sub('Kasda LS Barang Jasa', av('k', 'setor', [1]))}${sub('Kasda UP/GU', av('k', 'setor', [2]))}${sub('Kasda TU', av('k', 'setor', [3]))}${sub('Setoran Kasda Temuan Pemeriksaan', temK)}${blank}
+        ${row('22.', 'Jasa Giro', jgK, 1)}${row('23.', 'Pajak', pjKt, 1)}${pjK.map((x) => sub(x[0], x[1])).join('')}${row('', 'Jumlah Pengeluaran', totK, 1)}
+        <tr class="rw bd"><td></td><td colspan="3">Saldo</td><td class="n">${rp2(totM[2] - totK[2])}</td></tr></tbody></table>
+      <div class="ttd16"><div class="kiri"><br>Yang Memeriksa :<br>${esc(pj.paJab)}<div class="sp"></div><b>${esc(pj.pa)}</b><br>NIP. ${esc(pj.paNip)}</div><div class="kanan">Bengkalis, ${esc(tglPanjang(ctx.tgl))}<br>Yang Menyerahkan<br>${esc(pj.bpJab)}<div class="sp"></div><b>${esc(pj.bp)}</b><br>NIP. ${esc(pj.bpNip)}</div></div></div></div>`;
   }
 
   // ------------------------------------------------------------------ 17 — Register SPM / SP2D

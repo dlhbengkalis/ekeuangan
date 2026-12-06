@@ -1618,7 +1618,19 @@
         return c;
       };
       const host = document.createElement('div'); host.className = 'pv-pages';
-      if (!t || paper.scrollHeight <= pageH + 2) { const c = paper.cloneNode(true); c.classList.add('pv-sheet'); c.style.height = pageH + 'px'; c.style.minHeight = '0'; c.style.margin = '14px auto'; const f = document.createElement('div'); f.className = 'pv-no'; f.textContent = '1/1'; place(f); c.append(f); host.append(c); }
+      const brk = paper.querySelector('.pgbrk');
+      if (brk) {
+        // halaman ditentukan tetap (penanda .pgbrk = awal halaman berikutnya)
+        [0, 1].forEach((pg) => {
+          const c = paper.cloneNode(true); c.classList.add('pv-sheet'); c.style.height = pageH + 'px'; c.style.minHeight = '0'; c.style.margin = '14px auto';
+          const m = c.querySelector('.pgbrk');
+          for (let nd = m; nd && nd !== c; nd = nd.parentElement) {
+            if (pg === 1) while (nd.previousElementSibling) nd.previousElementSibling.remove();
+            else { while (nd.nextElementSibling) nd.nextElementSibling.remove(); if (nd === m) nd.remove(); }
+          }
+          const f = document.createElement('div'); f.className = 'pv-no'; f.textContent = (pg + 1) + '/2'; place(f); c.append(f); host.append(c);
+        });
+      } else if (!t || paper.scrollHeight <= pageH + 2) { const c = paper.cloneNode(true); c.classList.add('pv-sheet'); c.style.height = pageH + 'px'; c.style.minHeight = '0'; c.style.margin = '14px auto'; const f = document.createElement('div'); f.className = 'pv-no'; f.textContent = '1/1'; place(f); c.append(f); host.append(c); }
       else {
         const rows = [...t.tBodies[0].rows], tr = t.getBoundingClientRect(), headH = t.tHead ? t.tHead.getBoundingClientRect().height : 0;
         const top0 = pr.top + padT;

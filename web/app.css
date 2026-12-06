@@ -785,3 +785,17 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-l14 .bx-ttd.ttd11 { margin-top: 49pt; }
 .bx-tb.bx-t14 tr.hd th { padding-top: 3.6pt; }
 .bx-l14 .bx-ttd.ttd11 { height: 86pt; }
+
+/* Laporan 16 (Resume Penatausahaan Keuangan) */
+.bx-l16 { width: 538.5pt; }
+.bx-tb.bx-rs16 { width: 503.3pt; margin-left: 14.4pt; font-size: 8pt; line-height: 9.7pt; }
+.bx-rs16 td { padding: 3.2pt 2.8pt 0; height: 14.97pt; vertical-align: middle; }
+.bx-rs16 td.c { text-align: center; } .bx-rs16 td.n { text-align: right; }
+.bx-rs16 tr.bd td { font-weight: 700; }
+.bx-rs16 td.idr { padding-left: 5.1pt; } .bx-rs16 .idr .a { display: inline-block; width: 127.6pt; } .bx-rs16 .idr .k { display: inline-block; width: 4.2pt; } .bx-rs16 .idr .bd { font-weight: 700; }
+.bx-rs16 tr.gp td { border: 0; padding: 0; height: auto; }
+.bx-rs16-p2 { break-before: page; padding-top: 30.3pt; }
+.ttd16 { position: relative; height: 140pt; margin-top: 47pt; font-size: 9pt; line-height: 10.5pt; text-align: center; }
+.ttd16 .kiri, .ttd16 .kanan { position: absolute; top: 0; width: 200pt; }
+.ttd16 .kiri { left: 43pt; } .ttd16 .kanan { left: 288.4pt; }
+.ttd16 .sp { height: 57pt; }
