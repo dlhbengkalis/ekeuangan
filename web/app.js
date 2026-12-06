@@ -1167,20 +1167,11 @@
     const F = Array.from({ length: 12 }, (_, i) => (g ? g.f[i] : 0)), Kv = Array.from({ length: 12 }, (_, i) => (g ? g.k[i] : 0));
     const inp = (t, i, v) => ro ? `<span>${t === 'k' ? fmtNum(v) : fmtVol(v)}</span>` : `<input class="input num" name="${t}-${i}" value="${fmtIn(v, t === 'k')}" inputmode="decimal" autocomplete="off" placeholder="-">`;
     const body = `<div class="rfk-form">
-      <div class="rf-info">
-        <div><span>Kode rekening</span><b>${esc(x.kode)}${x.bm ? ' <em class="tag">Modal</em>' : ''}</b></div>
-        <div class="w3"><span>Uraian rekening</span><b>${esc(x.nama)}</b></div>
-        <div><span>Anggaran</span><b>Rp ${rp(x.pagu)}</b></div>
-        <div><span>Volume</span><b>${fmtVol(x.vol)} ${esc(x.sat)}</b></div>
-        <div class="w2"><span>PPTK</span><b>${esc(sub?.pptk || '-')}</b></div>
-        <div class="w4"><span>Sub kegiatan</span><b>${esc(sub?.kode || '')} — ${esc(sub?.nama || '')}</b></div>
-        <div class="w2"><span>Kegiatan</span><b>${esc(K?.nama || '')}</b></div>
-        <div class="w2"><span>Program</span><b>${esc(P?.nama || '')}</b></div>
-      </div>
       <table class="rf-t"><thead><tr><th>Bulan</th><th class="num">Realisasi Fisik${x.sat ? ` (${esc(x.sat)})` : ''}</th><th class="num">Realisasi Keuangan (Rp)</th><th class="num">Fisik kum.</th><th class="num">Keuangan kum.</th></tr></thead>
       <tbody>${BULAN.map((n, i) => `<tr><td>${n}</td><td class="in">${inp('f', i, F[i])}</td><td class="in">${inp('k', i, Kv[i])}</td><td class="num" data-c="fp-${i}"></td><td class="num" data-c="kp-${i}"></td></tr>`).join('')}</tbody>
-      <tfoot><tr><td>Jumlah</td><td class="num" data-c="tf"></td><td class="num" data-c="tk"></td><td class="num" data-c="tfp"></td><td class="num" data-c="tkp"></td></tr></tfoot></table>
-      <div class="rf-sisa" data-c="sisa"></div></div>`;
+      <tfoot><tr><td>Jumlah</td><td class="num" data-c="tf"></td><td class="num" data-c="tk"></td><td class="num" data-c="tfp"></td><td class="num" data-c="tkp"></td></tr>
+        <tr class="rf-ag"><td>Anggaran</td><td class="num">${fmtVol(x.vol)} ${esc(x.sat)}</td><td class="num">${rp(x.pagu)}</td><td></td><td></td></tr>
+        <tr class="rf-ag"><td>Sisa</td><td class="num" data-c="sf"></td><td class="num" data-c="sk"></td><td></td><td></td></tr></tfoot></table></div>`;
     const bg = modal(`Realisasi Fisik dan Keuangan`, body, async (fd) => {
       if (ro) return;
       const val = (t, i) => parseNum(fd.get(`${t}-${i}`));
@@ -1201,8 +1192,8 @@
       }
       const set = (n, t, w) => { const el = $(`[data-c="${n}"]`, bg); el.textContent = t; el.classList.toggle('warn', !!w); };
       set('tf', `${fmtVol(f)} ${x.sat}`.trim(), x.vol > 0 && f > x.vol + 1e-9); set('tk', rp(k), k > x.pagu + 0.5);
+      set('sf', `${fmtVol(x.vol - f)} ${x.sat}`.trim(), x.vol > 0 && f > x.vol + 1e-9); set('sk', rp(x.pagu - k), k > x.pagu + 0.5);
       set('tfp', `${pc(x.vol > 0 ? (f / x.vol) * 100 : 0)}%`); set('tkp', `${pc(x.pagu > 0 ? (k / x.pagu) * 100 : 0)}%`);
-      set('sisa', `Sisa anggaran: Rp ${rp(x.pagu - k)}${x.vol > 0 ? ` · Sisa volume: ${fmtVol(Math.max(0, x.vol - f))} ${x.sat}` : ''}`, k > x.pagu + 0.5);
     };
     bg.addEventListener('input', recalc);
     bg.addEventListener('focusout', (e) => { if (e.target.matches('input[name]')) { e.target.value = fmtIn(parseNum(e.target.value), e.target.name.startsWith('k')); } });
