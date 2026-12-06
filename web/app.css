@@ -921,3 +921,7 @@ table.bx-tb.bx-t30 { margin-left: 7.3pt; font-size: 8pt; line-height: 10.8pt; ta
 .bx-t30 td.kd { text-align: left; }
 .ttd30 { margin: 46pt 0 0 285pt; width: 220pt; text-align: center; font-size: 9pt; line-height: 11pt; }
 .ttd30 .sp { height: 55pt; }
+table.bx-tb.bx-t31 tbody td.n { padding-right: 4.5pt; } table.bx-tb.bx-t31 tbody td { padding-left: 5pt; } table.bx-tb.bx-t31 tbody td.c { padding-left: 0; padding-right: 0; }
+table.bx-tb.bx-t30 { width: 520.7pt; } table.bx-tb.bx-t31 { width: 503.7pt; }
+table.bx-tb.bx-t31 tbody td { padding-left: 4pt; }
+table.bx-tb.bx-t31 tbody td { padding-left: 4.9pt; } table.bx-tb.bx-t31 tbody td.n { padding-right: 0; }

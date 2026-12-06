@@ -866,17 +866,25 @@
       <div class="ttd30">Bengkalis, ${esc(tglPanjang(ctx.tgl))}<br>${esc(pj.paJab)}<div class="sp"></div>${esc(pj.pa)}<br>NIP. ${esc(pj.paNip)}</div></div>`;
   }
   function lraDoc(doc, ctx) {
-    const h = lraAgg(doc, ctx); const g = (k) => h.get(k) || { pagu: 0, real: 0 };
-    const row = (lbl, cat, a, bold) => `<tr${bold ? ' class="bd"' : ''}><td>${lbl[0]}</td><td>${esc(lbl[1])}</td><td class="c">${esc(cat)}</td><td class="n">${rp2(a.pagu)}</td><td class="n">${rp2(a.real)}</td><td class="n">${pct2(a.real, a.pagu)}</td></tr>`;
-    const z = { pagu: 0, real: 0 };
+    const h = lraAgg(doc, ctx); const g = (k) => h.get(k) || { pagu: 0, real: 0 }; const z = { pagu: 0, real: 0 };
+    const row = (no, lbl, cat, a, bold) => `<tr${bold ? ' class="bd"' : ''}><td class="c">${no}</td><td>${esc(lbl)}</td><td class="kd">${esc(cat)}</td><td class="n">${rp2(a.pagu)}</td><td class="n">${rp2(a.real)}</td><td class="n">${pct2(a.real, a.pagu)}</td></tr>`;
+    const blank = '<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
+    const nm = (k) => LRA_NM[k] || NM_REK[k] || k;
+    const T = g('5'), pj = pejabat(doc, ctx.buku);
     const body = [
-      row(['A.', 'PENDAPATAN'], '', z, 1), row(['I.', 'PENDAPATAN ASLI DAERAH'], '', z, 1), row(['', 'Pendapatan Pajak Daerah'], '', z), row(['', 'Pendapatan Retribusi Daerah'], '', z), row(['', 'Pendapatan Hasil Pengelolaan Kekayaan Daerah yang Dipisahkan'], '', z), row(['', 'Lain-lain Pendapatan Asli Daerah yg Sah'], '', z),
-      row(['B.', 'BELANJA DAERAH'], '5', g('5'), 1), row(['I.', 'BELANJA OPERASI'], '5.1', g('5.1'), 1), row(['', 'Belanja Pegawai'], '5.1.01', g('5.1.01')), row(['', 'Belanja Barang dan Jasa'], '5.1.02', g('5.1.02')), row(['', 'Belanja Bunga'], '5.1.03', g('5.1.03')), row(['', 'Belanja Subsidi'], '5.1.04', g('5.1.04')), row(['', 'Belanja Hibah'], '5.1.05', g('5.1.05')), row(['', 'Belanja Bantuan Sosial'], '5.1.06', g('5.1.06')), row(['', 'Belanja Bantuan Keuangan'], '5.1.07', g('5.1.07')),
-      row(['II.', 'BELANJA MODAL'], '5.2', g('5.2'), 1), ...['5.2.01', '5.2.02', '5.2.03', '5.2.04', '5.2.05'].map((k) => row(['', NM_REK[k] || k], k, g(k))),
-      row(['III.', 'BELANJA TIDAK TERDUGA'], '5.3', g('5.3'), 1), row(['IV.', 'BELANJA TRANSFER'], '5.4', g('5.4'), 1),
+      row('A.', 'PENDAPATAN', '', z, 1), row('I.', 'PENDAPATAN ASLI DAERAH', '', z, 1), row('', 'Pendapatan Pajak Daerah', '', z), row('', 'Pendapatan Retribusi Daerah', '', z), row('', 'Pendapatan Hasil Pengelolaan Kekayaan Daerah yang Dipisahkan', '', z), row('', 'Lain-lain Pendapatan Asli Daerah yg Sah', '', z), blank,
+      row('B.', 'BELANJA DAERAH', '5', T, 1), row('I.', 'BELANJA OPERASI', '5.1', g('5.1'), 1), ...['5.1.01', '5.1.02', '5.1.03', '5.1.04', '5.1.05', '5.1.06', '5.1.07'].map((k) => row('', nm(k), k, g(k))), blank,
+      row('II.', 'BELANJA MODAL', '5.2', g('5.2'), 1), ...['5.2.01', '5.2.02', '5.2.03', '5.2.04', '5.2.05', '5.2.06'].map((k) => row('', nm(k), k, g(k))), blank,
+      row('III.', 'BELANJA TAK TERDUGA', '', g('5.3'), 1), row('', 'Belanja Tak Terduga', '', g('5.3')), blank,
+      row('IV.', 'TRANSFER', '', g('5.4'), 1), blank,
+      row('', 'TOTAL BELANJA', '', T, 1), blank,
+      row('', 'SURPLUS (DEFISIT)', '', { pagu: -T.pagu, real: -T.real }, 1),
     ].join('');
-    return `<div class="bx">${kop2('DINAS LINGKUNGAN HIDUP', 'LAPORAN REALISASI ANGGARAN')}<div class="j3" style="text-align:center;font-weight:700;font-size:11pt">${tglAkhirLra(doc)}</div>
-      <table class="bx-tb" style="margin-top:10pt;font-size:7pt;line-height:8.5pt">${colg([26, 236, 40, 80, 80, 42])}<thead><tr class="hd"><th>No.</th><th>Uraian</th><th>Cat.</th><th>Anggaran (Rp)</th><th>Jumlah (Rp)</th><th>%</th></tr>${nmr(6).replace('<th>(2)</th>', '<th>(3)</th>')}</thead><tbody>${body}</tbody></table>${ttd(doc, ctx)}</div>`;
+    const at = (y, sz, t) => `<div class="rg bd" style="top:${(y - 33).toFixed(1)}pt;left:52.6pt;width:477pt;text-align:center;font-size:${sz}pt;line-height:${(sz * 1.21).toFixed(1)}pt;height:${(sz * 1.21).toFixed(1)}pt">${esc(t)}</div>`;
+    return `<div class="bx bx-doc bx-l30"><div class="rg-zero"><img src="/logo-bengkalis.png" alt="" style="position:absolute;left:7.1pt;top:-.4pt;width:42.6pt;height:57.3pt;object-fit:contain">${at(39, 14, 'PEMERINTAH KABUPATEN BENGKALIS')}${at(56, 14, 'DINAS LINGKUNGAN HIDUP')}${at(78, 12, 'LAPORAN REALISASI ANGGARAN')}${at(93, 11, tglAkhirLra(doc))}</div>
+      <table class="bx-tb bx-t30 bx-t31" style="margin-top:87.7pt">${colg([20.4, 254.5, 32.8, 79, 78.9, 38.1])}<thead><tr style="height:23.2pt"><th>No.</th><th>Uraian</th><th>Cat.</th><th>Anggaran (Rp)</th><th>Jumlah (Rp)</th><th>%</th></tr>${nmr([1, '', 3, 4, 5, 6]).replace('<th></th>', '<th>(3)</th>').replace('<th>(3)</th><th>(3)</th>', '<th>(3)</th><th>(3)</th>')}</thead>
+      <tbody>${body}</tbody></table>
+      <div class="ttd30" style="margin-top:27pt"><span style="display:block">Bengkalis, ${esc(tglPanjang(ctx.tgl))}</span>${esc(pj.paJab)}<div class="sp" style="height:54pt"></div>${esc(pj.pa)}<br>NIP. ${esc(pj.paNip)}</div></div>`;
   }
   function rekapPptk(doc, ctx) {
     const bp = isBpBook(ctx.buku), { t } = blnSub(doc);
