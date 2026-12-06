@@ -1105,7 +1105,7 @@
       for (let m = 1; m <= bln; m++) { f += g ? g.f[m - 1] : 0; k += g ? g.k[m - 1] : 0; }
       return { fb: g ? g.f[bln - 1] : 0, kb: g ? g.k[bln - 1] : 0, f, k, fp: x.vol > 0 ? (f / x.vol) * 100 : 0, kp: x.pagu > 0 ? (k / x.pagu) * 100 : 0, sisa: x.pagu - k };
     };
-    const bar = (v) => `<div class="pbar${v > 100.0000001 ? ' over' : ''}"><i style="width:${Math.max(0, Math.min(100, v)).toFixed(1)}%"></i></div>`;
+    const bar = (v) => `<div class="pbar ${v > 100.0000001 ? 'over' : v >= 80 ? 'hi' : v >= 50 ? 'mid' : 'lo'}"><i style="width:${Math.max(0, Math.min(100, v)).toFixed(1)}%"></i></div>`;
     const rows = reks.map((x, i) => {
       const q = calc(x);
       return `<tr data-key="${esc(x.key)}"><td class="muted">${i + 1}</td>

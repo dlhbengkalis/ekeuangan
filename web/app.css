@@ -1030,3 +1030,8 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .pk-r1, .pk-r2 { grid-template-columns: 1.5fr .8fr .8fr .8fr 40px; }
 .pk-r1 .pk-nama { grid-column: span 3; overflow: hidden; min-height: 32px; padding: 6px 10px; }
 .pk-r2 .pk-selesai { width: 14px; height: 14px; }
+
+/* warna bar realisasi: <50% merah, 50–<80% kuning, 80–100% hijau */
+.pbar.lo i { background: #E5484D; }
+.pbar.mid i { background: #F5B301; }
+.pbar.hi i { background: #2FA84F; }
