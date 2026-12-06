@@ -698,3 +698,10 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .pb07 .pb-left b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pb07 label, .pb07 select, .pb07 input, .pb07 > button.btn { flex: none; white-space: nowrap; }
 .bx-t10 tbody td:first-child { white-space: nowrap; }
+/* pratinjau layar: lembar A4 penuh (lebar x tinggi) */
+@media screen {
+  .paper.portrait { width: 210mm !important; min-height: 297mm; }
+  .paper.landscape { width: 297mm !important; min-height: 210mm; }
+  .paper.bx-paper.portrait { width: 595.3pt !important; min-height: 841.9pt; }
+  .paper.bx-paper.landscape { width: 841.9pt !important; min-height: 595.3pt; }
+}
