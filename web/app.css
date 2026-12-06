@@ -946,3 +946,6 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .bx-l15 .bx-kop img { left: 112pt; top: 5pt; width: 31pt; height: 42pt; }
 .bx-l09 td.kd { white-space: nowrap; font-size: 4.8pt; padding-left: 0; padding-right: 0; }
 .bx-wide .bx-ls.bx-t55 td.l { text-align: left; }
+.bx-wide .bx-ls.bx-t21 tbody td.n, .bx-wide .bx-ls.bx-t21 tfoot td.n { font-size: 4.1pt; padding: 0 .5pt; white-space: nowrap; letter-spacing: -.02pt; }
+.bx-wide .bx-ls.bx-t21 tbody td { padding-left: .8pt; padding-right: .8pt; }
+.bx-wide .bx-ls.bx-t21 tbody td.kd { white-space: nowrap; font-size: 4.6pt; padding: 0 .3pt; }

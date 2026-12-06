@@ -703,7 +703,7 @@
       const sdT = T.lalu.map((x, i) => x + T.ini[i]);
       const nm = tp === 'gu' ? 'UP/GU' : 'TU';
       return `<div class="bx bx-wide bx-l12 bx-l21">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 10, `REGISTER PANJAR DAN SPJ ${nm}`], [78, 10, t]])}
-        <table class="bx-tb bx-w bx-ls bx-t21" style="margin-top:76.4pt">${colg([17.6, 53.2, 130.4, 49.6, 35.5, 35.4, 35.5, 35.5, 28.4, 35.3, 35.5, 35.4, 35.6, 28.3, 35.5, 35.4, 42.5, 35.5, 28.3])}
+        <table class="bx-tb bx-w bx-ls bx-t21" style="margin-top:76.4pt">${colg([17.6, 56, 70, 47, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52, 38.52])}
         <thead><tr style="height:9.9pt"><th rowspan="2">No.</th><th rowspan="2">Kode Kegiatan/<br>Rekening</th><th rowspan="2">Uraian</th><th rowspan="2">Anggaran</th><th colspan="5">SPJ - ${nm} BULAN LALU</th><th colspan="5">SPJ - ${nm} BULAN INI</th><th colspan="5">SPJ - ${nm} s.d. BULAN INI</th></tr>
         <tr style="height:17.9pt">${['Panjar Di SPJ Kan', 'Pengembalian Panjar', 'Setoran Kas Daerah', 'Sisa'].length ? ['Panjar', 'Di SPJ Kan', 'Pengembalian Panjar', 'Setoran Kas Daerah', 'Sisa'].map((x) => `<th>${x}</th>`).join('').repeat(3) : ''}</tr>${nmr(19)}</thead>
         <tbody>${body}<tr class="sm bd"><td colspan="3" style="text-align:right">JUMLAH</td><td class="n">${rp2(TP)}</td>${[T.lalu, T.ini, sdT].map((v) => blk(v).map((x) => `<td class="n">${rp2(x)}</td>`).join('')).join('')}</tr></tbody></table>${ttdLS(doc, ctx, 41.4, 'tl21')}</div>`;
@@ -718,7 +718,7 @@
     return `<div class="bx bx-wide bx-l12 bx-l23 ${tl}">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 10, judul], [78, 10, t]])}
       <table class="bx-tb bx-w bx-ls bx-t23" style="margin-top:75.4pt;width:${W.reduce((x, y) => x + y, 0).toFixed(1)}pt">${colg(W)}
       <thead><tr style="height:17pt"><th rowspan="2">No</th><th rowspan="2">Uraian</th><th colspan="3">Bulan Lalu</th><th colspan="3">Bulan Ini</th><th colspan="3">s.d Bulan Ini</th></tr>
-      <tr style="height:16.4pt">${['Penerimaan', 'Pengeluaran', 'Saldo'].map((x) => `<th>${x}</th>`).join('').repeat(3)}</tr>${nomor ? nmr([1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) : ''}</thead><tbody>${body}</tbody></table>${ttdLS(doc, ctx, tl === 'p' ? 42.8 : 41.3, tl === 'p' ? 'tl23p' : 'tl23b')}</div>`;
+      <tr style="height:16.4pt">${['Penerimaan', 'Pengeluaran', 'Saldo'].map((x) => `<th>${x}</th>`).join('').repeat(3)}</tr>${nomor ? nmr(11) : ''}</thead><tbody>${body}</tbody></table>${ttdLS(doc, ctx, tl === 'p' ? 42.8 : 41.3, tl === 'p' ? 'tl23p' : 'tl23b')}</div>`;
   }
   function tabelSaldo(doc, ctx, judul, rows, W = SALDO_B, tl = 'b') {
     const { t } = blnSub(doc);
@@ -887,15 +887,19 @@
     const T = [0, 0, 0, 0, 0, 0];
     const body = L.map((p, i) => { const v = [p.jumlahSub, p.pagu, p.lalu, p.ini, p.sd, p.pagu - p.sd]; v.forEach((x, k) => (T[k] += x));
       return `<tr><td class="c">${i + 1}.</td><td>${esc(p.nama)}${p.nip ? `<div style="margin-top:3pt">NIP. ${esc(p.nip)}</div>` : ''}</td><td>${esc(p.bidang)}</td><td class="c">${p.jumlahSub} Kegiatan</td>${v.slice(1).map((x) => `<td class="n">${rp2(x)}</td>`).join('')}</tr>`; }).join('');
-    return `<div class="bx bx-wide bx-l12 bx-l31b">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 11, 'DAFTAR REKAPITULASI KEGIATAN PPTK'], [79, 11, t]])}
-      <table class="bx-tb bx-w bx-ls bx-t7 bx-t31b" style="margin-top:66.1pt">${colg([17.7, 145.4, 141.7, 56.7, 78, 77.9, 85.2, 77.9, 78])}
+    return `<div class="bx bx-wide bx-l12 bx-l31b">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 11, 'DAFTAR REKAPITULASI KEGIATAN PPTK'], [78, 11, t]])}
+      <table class="bx-tb bx-w bx-ls bx-t7 bx-t31b" style="margin-top:79pt">${colg([17.7, 145.4, 141.7, 56.7, 78, 77.9, 85.2, 77.9, 78])}
       <thead><tr style="height:14.7pt"><th rowspan="2">No.</th><th rowspan="2">Nama PPTK</th><th rowspan="2">Bagian/Bidang</th><th rowspan="2">Jumlah<br>Kegiatan</th><th rowspan="2">Nilai Pagu</th><th colspan="3">REALISASI</th><th></th></tr>
       <tr style="height:9.9pt"><th>Bulan Lalu</th><th>Bulan Ini</th><th>s.d Bulan Ini</th><th>Sisa</th></tr>${nmr([1, '', '', '', 4, 5, 7, 8, 12])}</thead>
       <tbody>${body}<tr class="sm bd"><td colspan="3" style="text-align:right">JUMLAH</td><td class="c">${T[0]} Kegiatan</td>${T.slice(1).map((x) => `<td class="n">${rp2(x)}</td>`).join('')}</tr></tbody></table>${ttdLS(doc, ctx, 43.5, 'tl23b')}</div>`;
   }
+  function pptkOpts(doc, buku) {
+    const bp = isBpBook(buku);
+    return (doc.pptk || []).filter((p) => bp || norm(p.bidang) === norm(buku)).map((p) => p.nama).sort((a, b) => a.localeCompare(b));
+  }
   function realisasiPptk(doc, ctx) {
     const bp = isBpBook(ctx.buku), { py, pm } = blnSub(doc);
-    const L = (doc.pptk || []).filter((p) => bp || norm(p.bidang) === norm(ctx.buku)).slice().sort((a, b) => rankBid(a.bidang) - rankBid(b.bidang) || a.nama.localeCompare(b.nama));
+    const L = (doc.pptk || []).filter((p) => (bp || norm(p.bidang) === norm(ctx.buku)) && (!ctx.pptk || p.nama === ctx.pptk)).slice().sort((a, b) => rankBid(a.bidang) - rankBid(b.bidang) || a.nama.localeCompare(b.nama));
     const subs = doc.subkegiatan || [];
     const sp = (b, w, j) => Number(b.split?.[j]?.[w]) || 0;
     return L.map((p) => {
@@ -956,5 +960,5 @@
     { id: 'bp-31b', no: '31', judul: 'Daftar Rekapitulasi Kegiatan PPTK', desc: 'Jumlah kegiatan, pagu dan realisasi per PPTK', render: rekapPptk, o: 'landscape' },
     { id: 'bp-32', no: '32', judul: 'Kartu Kendali Realisasi Anggaran per PPTK', desc: 'Satu halaman per PPTK: pagu, realisasi bulan lalu, LS/UPGU/TU, sisa', render: realisasiPptk },
   ];
-  window.LapBP = { rincianOpts, LIST, isBpBook, tglTutupDefault, terbilang, norm, BP_NAME };
+  window.LapBP = { pptkOpts, rincianOpts, LIST, isBpBook, tglTutupDefault, terbilang, norm, BP_NAME };
 })();
