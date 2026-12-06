@@ -246,10 +246,12 @@
       let total = 0, rows = '';
       for (const [sk, m] of [...g.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
         rows += `<tr class="bd"><td class="c">${esc(sk)}</td><td>${esc(subs.get(sk)?.nama || '')}</td><td class="n"></td></tr>`;
+        let sub = 0;
         for (const [rk, v] of [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-          total += v;
+          total += v; sub += v;
           rows += `<tr><td class="c">${esc(rk)}</td><td>${esc(reks.get(`${sk}|${rk}`)?.nama || '')}</td><td class="n">${rp2(v)}</td></tr>`;
         }
+        rows += `<tr class="sm bd"><td colspan="2">Sub Total</td><td class="n">${rp2(sub)}</td></tr>`;
       }
       const key = dana === 'TU' ? 'ptu' : dana === 'UP/GU' ? 'pgu' : '';
       const ex = key ? `<tr class="sm"><td colspan="2">Setoran Kas Daerah</td><td class="n">${rp2(sum((b) => b[key].setor))}</td></tr>
@@ -257,8 +259,8 @@
         <tr class="sm"><td colspan="2">Persediaan ${dana === 'TU' ? 'TU' : 'UP/GU'} Awal Periode</td><td class="n">${rp2(Math.abs(sum((b) => b[key].lalu)))}</td></tr>
         <tr class="sm"><td colspan="2">Persediaan ${dana === 'TU' ? 'TU' : 'UP/GU'} Akhir Periode</td><td class="n">${rp2(Math.abs(sum((b) => b[key].saldo)))}</td></tr>` : '';
       return `<div class="bx bx-pg">${kop(doc, ctx, 'LAPORAN PERTANGGUNG JAWABAN BENDAHARA PENGELUARAN', judul)}
-      <table class="bx-tb"><colgroup><col style="width:68pt"><col style="width:372pt"><col style="width:98.5pt"></colgroup>
-        <thead><tr class="hd"><th>Kode Kegiatan /<br>Rekening Belanja</th><th>Uraian Belanja</th><th>Realisasi</th></tr><tr class="nm"><th>(1)</th><th>(3)</th><th>(7)</th></tr></thead>
+      <table class="bx-tb bx-t10"><colgroup><col style="width:68pt"><col style="width:372pt"><col style="width:98.5pt"></colgroup>
+        <thead><tr class="hd"><th>Kode Kegiatan /<br>Rekening Belanja</th><th>Uraian Belanja</th><th>Realisasi</th></tr><tr class="nm"><th>(1)</th><th>(2)</th><th>(3)</th></tr></thead>
         <tbody>${rows}<tr class="sm bd"><td colspan="2">Total</td><td class="n">${rp2(total)}</td></tr>${ex}</tbody></table>${ttd(doc, ctx)}</div>`;
     };
     const j = ctx.jenis || '';

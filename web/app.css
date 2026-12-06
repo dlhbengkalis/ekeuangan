@@ -691,3 +691,4 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 
 /* bulan-tahun di kanan atas tabel pada semua laporan berkop identitas */
 .bx-idn .bx-bln { right: 0; top: auto; bottom: -1pt; }
+.bx-tb.bx-t10 td, .bx-tb.bx-t10 th { font-size: 10px; line-height: 12px; }
