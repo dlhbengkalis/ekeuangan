@@ -245,13 +245,12 @@
       }
       let total = 0, rows = '';
       for (const [sk, m] of [...g.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-        rows += `<tr class="bd"><td class="c">${esc(sk)}</td><td>${esc(subs.get(sk)?.nama || '')}</td><td class="n"></td></tr>`;
-        let sub = 0;
+        let sub = 0, det = '';
         for (const [rk, v] of [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
           total += v; sub += v;
-          rows += `<tr><td class="c">${esc(rk)}</td><td>${esc(reks.get(`${sk}|${rk}`)?.nama || '')}</td><td class="n">${rp2(v)}</td></tr>`;
+          det += `<tr><td class="c">${esc(rk)}</td><td>${esc(reks.get(`${sk}|${rk}`)?.nama || '')}</td><td class="n">${rp2(v)}</td></tr>`;
         }
-        rows += `<tr class="sm bd"><td colspan="2">Sub Total</td><td class="n">${rp2(sub)}</td></tr>`;
+        rows += `<tr class="bd"><td class="c">${esc(sk)}</td><td>${esc(subs.get(sk)?.nama || '')}</td><td class="n">${rp2(sub)}</td></tr>` + det;
       }
       const key = dana === 'TU' ? 'ptu' : dana === 'UP/GU' ? 'pgu' : '';
       const ex = key ? `<tr class="sm"><td colspan="2">Setoran Kas Daerah</td><td class="n">${rp2(sum((b) => b[key].setor))}</td></tr>
