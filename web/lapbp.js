@@ -723,7 +723,7 @@
     return `<div class="bx bx-wide bx-l12 bx-l23 ${tl}">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 10, judul], [78, 10, t]])}
       <table class="bx-tb bx-w bx-ls bx-t23" style="margin-top:75.4pt;width:${W.reduce((x, y) => x + y, 0).toFixed(1)}pt">${colg(W)}
       <thead><tr style="height:17pt"><th rowspan="2">No</th><th rowspan="2">Uraian</th><th colspan="3">Bulan Lalu</th><th colspan="3">Bulan Ini</th><th colspan="3">s.d Bulan Ini</th></tr>
-      <tr style="height:16.4pt">${['Penerimaan', 'Pengeluaran', 'Saldo'].map((x) => `<th>${x}</th>`).join('').repeat(3)}</tr>${nomor ? nmr([1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) : ''}</thead><tbody>${body}</tbody></table>${ttdLS(doc, ctx, 41.3, tl === 'p' ? 'tl23p' : 'tl23b')}</div>`;
+      <tr style="height:16.4pt">${['Penerimaan', 'Pengeluaran', 'Saldo'].map((x) => `<th>${x}</th>`).join('').repeat(3)}</tr>${nomor ? nmr([1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) : ''}</thead><tbody>${body}</tbody></table>${ttdLS(doc, ctx, tl === 'p' ? 42.8 : 41.3, tl === 'p' ? 'tl23p' : 'tl23b')}</div>`;
   }
   function tabelSaldo(doc, ctx, judul, rows, W = SALDO_B, tl = 'b') {
     const { t } = blnSub(doc);
@@ -788,7 +788,7 @@
     }).sort((a, b) => String(a.x.berangkat).localeCompare(String(b.x.berangkat)) || String(a.b.noBku).localeCompare(String(b.b.noBku), 'en', { numeric: true }));
   }
   const sppdHead = (r, i) => `<td class="c">${i + 1}.</td><td class="kd">${esc(r.b.noBku)}<br>Tgl. ${esc(r.b.tanggal ? r.b.tanggal.replace(/^0/, '') : '')}</td><td>${esc(r.x.namaPegawai)}${r.p.nip ? `<br>NIP. ${esc(r.p.nip)}` : ''}${r.p.pangkat ? `<br>${esc(r.p.pangkat)}${r.p.golongan ? ` (${esc(r.p.golongan)})` : ''}` : ''}</td><td>${esc(r.x.kotaTujuan || r.x.instansiTujuan)}</td><td>${esc(r.x.keperluan)}</td><td class="kd">${esc(r.x.sptNo)}${r.x.sptTgl ? `<br>Tgl. ${esc(iso2dmy(r.x.sptTgl))}` : ''}</td><td class="kd">${esc(r.x.sppdNo)}</td><td class="c">${iso2dmy(r.x.berangkat)}</td><td class="c">${iso2dmy(r.x.kembali)}</td><td class="c">${r.hari} hari</td>`;
-  function sppdSinkron(doc, ctx, ket) { return ctx.sppd ? '' : `<div style="margin:12pt 0;font-size:8pt">Data perjalanan dinas belum termuat (${ket}).</div>`; }
+  function sppdSinkron(doc, ctx, ket) { return ctx.sppd ? '' : `<div style="position:absolute;left:0;top:330pt;font-size:8pt">Data perjalanan dinas belum termuat (${ket}).</div>`; }
   function rekapSppdDalam(doc, ctx) {
     const R = sppdRows(doc, ctx, 'dalam'), { t2 } = blnSub(doc);
     const T = new Array(9).fill(0);
@@ -819,9 +819,10 @@
     const { t2 } = blnSub(doc); let tot = 0;
     const body = R.map((r, i) => { tot += r.hot; const h = r.x.hotel || {};
       return `<tr><td class="c">${i + 1}.</td><td class="kd">${esc(r.b.noBku)}</td><td>${esc(r.x.namaPegawai)}</td><td>${esc(h.nama || '')}</td><td>${esc(h.alamat || '')}</td><td class="c">${iso2dmy(h.checkin)}</td><td class="c">${iso2dmy(h.checkout)}</td><td class="c">${esc(h.kamar || '')}</td><td class="n">${rp2(pnum(h.perMalam))}</td><td class="n">${rp2(r.hot)}</td><td>${esc(r.b.uraian ? String(r.b.uraian).slice(0, 120) : '')}</td><td>${esc(r.x.keperluan)}</td></tr>`; }).join('');
-    return wideDoc(doc, ctx, 'REKAP HOTEL', t2, `${sppdSinkron(doc, ctx, 'buka kembali halaman cetak')}<table class="bx-tb bx-w bx-l" style="margin-top:8pt">${colg([20, 66, 90, 80, 100, 44, 44, 30, 56, 62, 110, 90])}
-      <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">No. Bukti Kas</th><th rowspan="2">Nama yang Menginap</th><th rowspan="2">Nama Hotel</th><th rowspan="2">Alamat Hotel</th><th rowspan="2">Tanggal Check In</th><th rowspan="2">Tanggal Check Out</th><th rowspan="2">No. Kamar</th><th>Biaya Hotel</th><th>Total Dibayarkan</th><th rowspan="2">Nama Kegiatan</th><th rowspan="2">Keperluan</th></tr><tr class="hd"><th>per malam (sesuai SPJ)</th><th>(sesuai SPJ)</th></tr>${nmr(12)}</thead>
-      <tbody>${body}<tr class="sm bd"><td colspan="9" style="text-align:right">JUMLAH</td><td class="n">${rp2(tot)}</td><td colspan="2"></td></tr></tbody></table>`);
+    return `<div class="bx bx-wide bx-l12 bx-l28">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 11, 'REKAP HOTEL'], [79, 11, t2]])}
+      <table class="bx-tb bx-w bx-ls bx-t28" style="margin-top:79.4pt">${colg([17.7, 53.2, 99.2, 78, 85.1, 42.5, 42.5, 28.5, 49.6, 49.5, 71, 148.8])}
+      <thead><tr style="height:26pt"><th>No.</th><th>No. Bukti Kas</th><th>Nama yang Menginap</th><th>Nama Hotel</th><th>Alamat Hotel</th><th>Tanggal Check In</th><th>Tanggal Check Out</th><th>No. Kamar</th><th>Biaya Hotel<br>per malam<br>(sesuai SPJ)</th><th>Total<br>Dibayarkan<br>(sesuai SPJ)</th><th>Nama Kegiatan</th><th>Keperluan</th></tr>${nmr(12)}</thead>
+      <tbody>${body}<tr class="sm bd"><td colspan="9" style="text-align:right">JUMLAH</td><td class="n">${rp2(tot)}</td><td colspan="2"></td></tr></tbody></table>${ttdLS(doc, ctx, 42, 'tl28')}${sppdSinkron(doc, ctx, 'buka kembali halaman cetak')}</div>`;
   }
 
   // ------------------------------------------------------------------ 29 — Rekap Pajak (penerimaan dan pembayaran pajak UP/GU/TU)

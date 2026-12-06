@@ -856,3 +856,14 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-wide .bx-ls.bx-t23 tbody td.n { text-align: right; } .bx-wide .bx-ls.bx-t23 tbody td.c { text-align: center; }
 .bx-ttd.tl.tl23p { font-size: 7pt; line-height: 8.5pt; } .bx-ttd.tl.tl23p .sp { height: 42.5pt; }
 .bx-ttd.tl.tl23b { font-size: 8pt; line-height: 10pt; } .bx-ttd.tl.tl23b .sp { height: 48pt; }
+
+/* 28 — Rekap Hotel */
+.bx-l28 { width: 765.6pt !important; }
+.bx-wide .bx-ls.bx-t28 { font-size: 6pt; line-height: 7.25pt; }
+.bx-wide .bx-ls.bx-t28 th, .bx-wide .bx-ls.bx-t28 td { padding: 0 2.7pt; }
+.bx-wide .bx-ls.bx-t28 thead th { vertical-align: middle; }
+.bx-wide .bx-ls.bx-t28 tr.nm th { font-size: 6pt; line-height: 7.8pt; height: 7.8pt; padding: 0; white-space: nowrap; }
+.bx-wide .bx-ls.bx-t28 tbody tr { height: 13.7pt; } .bx-wide .bx-ls.bx-t28 tbody td { vertical-align: top; padding-top: 1.2pt; }
+.bx-wide .bx-ls.bx-t28 tbody td.n { text-align: right; } .bx-wide .bx-ls.bx-t28 tbody td.c { text-align: center; }
+.bx-wide .bx-ls.bx-t28 tbody tr.sm td { vertical-align: middle; padding-top: 0; }
+.bx-ttd.tl.tl28 { font-size: 7pt; line-height: 9pt; } .bx-ttd.tl.tl28 .sp { height: 42pt; }
