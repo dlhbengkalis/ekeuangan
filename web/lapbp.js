@@ -65,13 +65,13 @@
   }
 
   /** Kop (logo + judul) dan blok identitas, sama untuk semua laporan. */
-  function kop(doc, ctx, judul, sub) {
+  function kop(doc, ctx, judul, sub, o = {}) {
     const pj = pejabat(doc, ctx.buku);
     const bln = (doc.meta?.periode || '').split(' ')[0].toUpperCase();
     return `<div class="bx-kop"><img src="/logo-bengkalis.png" alt=""><div class="bx-judul"><div class="j1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="j2">${esc(judul)}</div>${sub ? `<div class="j3">${esc(sub)}</div>` : ''}</div></div>
-      <div class="bx-idn"><table><tr><td>SKPD</td><td>:</td><td>${esc((doc.meta?.opd || 'DINAS LINGKUNGAN HIDUP').toUpperCase())}</td></tr>
+      <div class="bx-idn${o.extra ? ' bx-idn-x' : ''}"><table><tr><td>SKPD</td><td>:</td><td>${esc((doc.meta?.opd || 'DINAS LINGKUNGAN HIDUP').toUpperCase())}</td></tr>
         <tr><td>Pengguna Anggaran</td><td>:</td><td>${esc(pj.pa)}</td></tr>
-        <tr><td>${pj.bpp ? 'Bendahara Pengeluaran Pembantu' : 'Bendahara Pengeluaran'}</td><td>:</td><td>${esc(pj.bp)}</td></tr></table><div class="bx-bln">${blnSel(doc, bln)}</div></div>`;
+        <tr><td>${pj.bpp ? 'Bendahara Pengeluaran Pembantu' : 'Bendahara Pengeluaran'}</td><td>:</td><td>${esc(pj.bp)}</td></tr>${(o.extra || []).map(([a, b]) => `<tr><td>${esc(a)}</td><td>:</td><td>${esc(b)}</td></tr>`).join('')}</table><div class="bx-bln">${blnSel(doc, bln)}</div></div>`;
   }
   function ttd(doc, ctx) {
     const pj = pejabat(doc, ctx.buku);
@@ -173,6 +173,7 @@
     const groups = new Map();
     for (const r of lap.bel || []) {
       r.pengeluaran = r.jumlah;
+      if ((ctx.sub && r.kl[0] !== ctx.sub) || (ctx.rek && r.kl[1] !== ctx.rek)) continue;
       const k = `${r.kl[0]}|${r.kl[1]}`;
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(r);
@@ -180,7 +181,6 @@
     const bel = new Map();
     for (const s of doc.subkegiatan || []) for (const b of s.belanja || []) bel.set(`${s.kode}|${b.kode}`, { s, b });
     const pj = pejabat(doc, ctx.buku);
-    const tahun = String(lap.periode || '').slice(0, 4);
     const pages = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, rows]) => {
       const x = bel.get(k) || { s: {}, b: {} };
       const pagu = Number(x.b.pagu) || 0;
@@ -194,10 +194,10 @@
       const ini = tot.gj + tot.bj + tot.ug + tot.tu;
       const sm = (lbl, cells, last, bold) => `<tr class="sm${bold ? ' bd' : ''}"><td colspan="4">${lbl}</td>${cells}<td class="n">${last}</td></tr>`;
       const e = '<td></td><td></td><td></td><td></td>';
-      return `<div class="bx bx-pg">${kop(doc, ctx, 'BUKU REKAPITULASI PENGELUARAN', 'PER RINCIAN OBJEK')}
-      <table class="bx-rc bx-hd"><colgroup><col style="width:108pt"><col style="width:13.4pt"><col style="width:300pt"></colgroup><tbody>
+      return `<div class="bx bx-pg">${kop(doc, ctx, 'BUKU REKAPITULASI PENGELUARAN', 'PER RINCIAN OBJEK', { extra: [['Kode Kegiatan', x.s.kode || k.split('|')[0]], ['Nama Sub Kegiatan', x.s.nama || '']] })}
+      <table class="bx-rc bx-hd bx-hd-x"><colgroup><col style="width:124pt"><col style="width:12pt"><col style="width:380pt"></colgroup><tbody>
         <tr><td>Kode Rekening</td><td>:</td><td>${esc(x.b.kode || k.split('|')[1])}</td></tr><tr><td>Nama Rekening</td><td>:</td><td>${esc(x.b.nama || '')}</td></tr>
-        <tr><td>Pagu APBD</td><td>:</td><td>Rp. ${rp2(pagu)}</td></tr><tr><td>Tahun Anggaran</td><td>:</td><td>${esc(tahun)}</td></tr></tbody></table>
+        <tr><td>Pagu APBD</td><td>:</td><td>Rp. ${rp2(pagu)}</td></tr></tbody></table>
       <table class="bx-tb"><colgroup><col style="width:24pt"><col style="width:52pt"><col style="width:58pt"><col style="width:132pt"><col style="width:54pt"><col style="width:54pt"><col style="width:54pt"><col style="width:54pt"><col style="width:56.5pt"></colgroup>
         <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Tanggal</th><th rowspan="2">No. BKU</th><th rowspan="2">Uraian</th><th colspan="4">PENGELUARAN</th><th rowspan="2">Saldo (Rp.)</th></tr>
           <tr class="hd"><th>LS - GJ</th><th>LS - BJ</th><th>UP/GU</th><th>TU</th></tr>
@@ -210,6 +210,19 @@
       ${ttd(doc, ctx)}</div>`;
     });
     return pages.join('') || `<div class="bx">${kop(doc, ctx, 'BUKU REKAPITULASI PENGELUARAN', 'PER RINCIAN OBJEK')}<p style="padding:20pt;font-size:8pt">Tidak ada pengeluaran belanja pada periode dan akun ini.</p></div>`;
+  }
+
+  /** Pilihan filter laporan 06: sub kegiatan dan kode rekening yang punya pengeluaran pada periode. */
+  function rincianOpts(doc) {
+    const sub = new Map(), rek = new Map();
+    const bel = new Map();
+    for (const s of doc.subkegiatan || []) for (const b of s.belanja || []) bel.set(`${s.kode}|${b.kode}`, { s, b });
+    for (const r of doc.lap?.bel || []) {
+      const x = bel.get(`${r.kl[0]}|${r.kl[1]}`) || { s: {}, b: {} };
+      sub.set(r.kl[0], x.s.nama || '');
+      rek.set(`${r.kl[0]}|${r.kl[1]}`, { sub: r.kl[0], kode: r.kl[1], nama: x.b.nama || '' });
+    }
+    return { subs: [...sub].sort((a, b) => a[0].localeCompare(b[0])).map(([kode, nama]) => ({ kode, nama })), reks: [...rek.values()].sort((a, b) => a.kode.localeCompare(b.kode)) };
   }
 
   // ------------------------------------------------------------------ 07 — LPJ Bendahara Pengeluaran (TU / UP-GU / LS)
@@ -838,5 +851,5 @@
     { id: 'bp-31b', no: '31', judul: 'Daftar Rekapitulasi Kegiatan PPTK', desc: 'Jumlah kegiatan, pagu dan realisasi per PPTK', render: rekapPptk, o: 'landscape' },
     { id: 'bp-32', no: '32', judul: 'Kartu Kendali Realisasi Anggaran per PPTK', desc: 'Satu halaman per PPTK: pagu, realisasi bulan lalu, LS/UPGU/TU, sisa', render: realisasiPptk },
   ];
-  window.LapBP = { LIST, isBpBook, tglTutupDefault, terbilang, norm, BP_NAME };
+  window.LapBP = { rincianOpts, LIST, isBpBook, tglTutupDefault, terbilang, norm, BP_NAME };
 })();

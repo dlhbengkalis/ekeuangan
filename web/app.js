@@ -1576,6 +1576,7 @@
     if (rep.bp) {
       ctx.buku = S.buku || 'BP';
       ctx.tgl = params.get('tgl') || window.LapBP.tglTutupDefault(d.lap?.periode || '');
+      ctx.sub = params.get('sub') || ''; ctx.rek = params.get('rek') || '';
     }
     if (rep.needSppd) {
       try {
@@ -1598,6 +1599,8 @@
         ${rep.bp ? `<label class="small muted">Akun</label><select class="input" id="pp-akun" style="width:250px;height:36px">${['BP', ...(d.ibku?.pencatat || []).filter((p) => !window.LapBP.isBpBook(p)).sort()].map((b) => `<option value="${esc(b)}" ${b === ctx.buku ? 'selected' : ''}>${esc(b === 'BP' ? 'Bendahara Pengeluaran (BP)' : b)}</option>`).join('')}</select>
           <label class="small muted">Bulan</label><select class="input" id="pp-bln" style="width:150px;height:36px">${(d.ibku?.bulan || []).map((m) => `<option value="${m}" ${m === d.lap?.periode ? 'selected' : ''}>${BULAN[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}</option>`).join('')}</select>
           <label class="small muted">Tanggal tutup</label><input class="input" id="pp-tgl-bp" type="date" style="width:150px;height:36px" value="${esc(ctx.tgl)}">
+          ${rep.id === 'bp-06' ? (() => { const o = window.LapBP.rincianOpts(d); return `<label class="small muted">Sub kegiatan</label><select class="input" id="pp-sub" style="width:260px;height:36px"><option value="">Semua sub kegiatan</option>${o.subs.map((x) => `<option value="${esc(x.kode)}" ${x.kode === ctx.sub ? 'selected' : ''}>${esc(x.kode)} — ${esc(x.nama)}</option>`).join('')}</select>
+          <label class="small muted">Kode rekening</label><select class="input" id="pp-rek" style="width:260px;height:36px"><option value="">Semua kode rekening</option>${o.reks.filter((x) => !ctx.sub || x.sub === ctx.sub).map((x) => `<option value="${esc(x.kode)}" ${x.kode === ctx.rek ? 'selected' : ''}>${esc(x.kode)} — ${esc(x.nama)}</option>`).join('')}</select>`; })() : ''}
           <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button>
           <input type="hidden" id="pp-paper" value="${paper}"><input type="hidden" id="pp-o" value="${orient}">` : ''}
         ${rep.rfk ? `<label class="small muted">s.d. bulan</label><select class="input" id="pp-bulan" style="width:130px;height:36px">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === ctx.bulan ? 'selected' : ''}>${n}</option>`).join('')}</select>
@@ -1619,7 +1622,10 @@
     };
     $('#pp-paper').addEventListener('change', upd); $('#pp-o').addEventListener('change', upd);
     if (rep.bp) {
-      const reload = async () => { S.buku = $('#pp-akun').value; S.bulan = $('#pp-bln').value; S.app = null; const q = new URLSearchParams(params); q.delete('auto'); q.delete('tgl'); const t = $('#pp-tgl-bp').value; if (t && t.slice(0, 7) === S.bulan) q.set('tgl', t); const h = `#/cetak/${id}?${q}`; if (location.hash === h) render(); else location.hash = h; };
+      const reload = async () => { S.buku = $('#pp-akun').value; S.bulan = $('#pp-bln').value; S.app = null; const q = new URLSearchParams(params); q.delete('auto'); q.delete('tgl'); q.delete('sub'); q.delete('rek'); const t = $('#pp-tgl-bp').value; if (t && t.slice(0, 7) === S.bulan) q.set('tgl', t); const h = `#/cetak/${id}?${q}`; if (location.hash === h) render(); else location.hash = h; };
+      const filt = () => { const q = new URLSearchParams(params); q.set('sub', $('#pp-sub').value); q.set('rek', $('#pp-rek')?.value || ''); q.delete('auto'); location.hash = `#/cetak/${id}?${q}`; };
+      $('#pp-sub')?.addEventListener('change', () => { const q = new URLSearchParams(params); q.set('sub', $('#pp-sub').value); q.delete('rek'); q.delete('auto'); location.hash = `#/cetak/${id}?${q}`; });
+      $('#pp-rek')?.addEventListener('change', filt);
       $('#pp-akun').addEventListener('change', reload); $('#pp-bln').addEventListener('change', reload); $('#pp-tgl-bp').addEventListener('change', reload);
     }
     if (rep.rfk) { $('#pp-bulan').addEventListener('change', upd); $('#pp-tgl').addEventListener('change', upd); }
