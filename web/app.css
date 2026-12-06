@@ -893,3 +893,17 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .dd-opt { padding: 7px 12px 7px 22px; font-size: 13px; cursor: pointer; line-height: 1.35; }
 .dd-opt:hover { background: var(--surface-2); }
 .dd-opt.on { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+/* 26 — Rekap Perjalanan Dinas Dalam Daerah */
+.bx-l26 { width: 771.2pt !important; }
+.bx-wide .bx-ls.bx-t26 { font-size: 4pt; line-height: 4.85pt; }
+.bx-wide .bx-ls.bx-t26 th, .bx-wide .bx-ls.bx-t26 td { padding: 0 1pt; }
+.bx-wide .bx-ls.bx-t26 thead th { vertical-align: middle; line-height: 4.8pt; }
+.bx-wide .bx-ls.bx-t26 tr.nm th { font-size: 4pt; line-height: 5.3pt; height: 5.3pt; padding: 0; white-space: nowrap; }
+.bx-wide .bx-ls.bx-t26 tbody tr { height: 15.1pt; } .bx-wide .bx-ls.bx-t26 tbody td { vertical-align: top; padding-top: .9pt; }
+.bx-wide .bx-ls.bx-t26 tbody td.n { text-align: right; } .bx-wide .bx-ls.bx-t26 tbody td.c { text-align: center; }
+.bx-wide .bx-ls.bx-t26 tbody tr.sm td { vertical-align: middle; padding-top: 0; height: 9pt; }
+.bx-ttd.tl.tl26 { font-size: 6pt; line-height: 7pt; } .bx-ttd.tl.tl26 .sp { height: 37pt; }
+.bx-ttd.tl.tl26 .kiri { left: 98.4pt; }
+.bx-l27 { width: 758.5pt !important; }
+.bx-wide .bx-ls.bx-t27 { line-height: 5.35pt; } .bx-wide .bx-ls.bx-t27 thead th { line-height: 4.8pt; }
+.bx-wide .bx-ls.bx-t27 tbody tr { height: 48.6pt; } .bx-wide .bx-ls.bx-t27 tbody tr.sm { height: 9pt; }
