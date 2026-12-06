@@ -799,3 +799,13 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .ttd16 .kiri, .ttd16 .kanan { position: absolute; top: 0; width: 200pt; }
 .ttd16 .kiri { left: 43pt; } .ttd16 .kanan { left: 288.4pt; }
 .ttd16 .sp { height: 57pt; }
+
+/* Laporan 17 (Register SPM/SP2D) */
+.bx-l17 { width: 759pt !important; }
+.bx-wide .bx-ls.bx-t7 { font-size: 7pt; line-height: 8.5pt; }
+.bx-wide .bx-ls.bx-t7 th, .bx-wide .bx-ls.bx-t7 td { padding: 0 2.7pt; }
+.bx-wide .bx-ls.bx-t7 tbody tr { height: auto; } .bx-wide .bx-ls.bx-t7 tbody td { vertical-align: top; }
+.bx-wide .bx-ls.bx-t7 tr.nm th { font-size: 7pt; line-height: 9pt; height: 9pt; padding: 0; }
+.bx-wide .bx-ls.bx-t7 tbody tr.sm td { height: 13.7pt; vertical-align: middle; }
+.bx-wide .bx-ls.bx-t7 td.n { text-align: right; } .bx-wide .bx-ls.bx-t7 td.c { text-align: center; }
+.bx-ttd.tl.tl17 { font-size: 8pt; line-height: 10pt; } .bx-ttd.tl.tl17 .sp { height: 49pt; }

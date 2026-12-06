@@ -596,11 +596,12 @@
     let tot = 0;
     const body = rows.map((x, i) => { tot += x.jumlah; return `<tr><td class="c">${String(i + 1).padStart(2, '0')}.</td><td class="c">${esc(x.noBku)}</td><td class="c">${esc(x.spmD || '')}</td><td class="c kd">${esc(x.noSpm)}</td><td class="c">${esc(x.sp2dD || '')}</td><td class="c kd">${esc(x.noSp2d)}</td><td class="c">${esc(JL[x.jenis] || x.jenis)}</td><td>${esc(x.uraian)}</td><td class="n">${rp2(x.jumlah)}</td><td>${esc(x.bidang)}</td></tr>`; }).join('');
     const [py, pm] = String(doc.lap?.periode || '').split('-').map(Number);
-    return `<div class="bx bx-wide">${kop2('DINAS LINGKUNGAN HIDUP', 'REGISTER SPM/SP2D')}<div class="j3" style="text-align:center;font-weight:700;font-size:11pt">BULAN ${esc((BLN[pm - 1] || '').toUpperCase())} TAHUN ANGGARAN ${py}</div>
-      <table class="bx-tb bx-w bx-l" style="margin-top:8pt"><colgroup><col style="width:22pt"><col style="width:64pt"><col style="width:46pt"><col style="width:84pt"><col style="width:46pt"><col style="width:84pt"><col style="width:34pt"><col style="width:200pt"><col style="width:78pt"><col style="width:100pt"></colgroup>
-        <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">No. BKU</th><th colspan="2">SPM</th><th colspan="2">SP2D</th><th rowspan="2">Jenis</th><th rowspan="2">Uraian</th><th rowspan="2">Jumlah SP2D (Rp)</th><th rowspan="2">BIDANG</th></tr><tr class="hd"><th>Tanggal</th><th>Nomor</th><th>Tanggal</th><th>Nomor</th></tr>
-        <tr class="nm">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
-        <tbody>${body}<tr class="sm bd"><td colspan="8" style="text-align:right">JUMLAH</td><td class="n">${rp2(tot)}</td><td></td></tr></tbody></table>${ttd(doc, ctx)}</div>`;
+    const W = [17.7, 67.4, 49.6, 78, 49.6, 77.9, 35.5, 212.7, 85.1, 85.5];
+    return `<div class="bx bx-wide bx-l12 bx-l17">${kopLS([[31, 12, 'PEMERINTAH KABUPATEN BENGKALIS'], [45, 12, 'DINAS LINGKUNGAN HIDUP'], [66, 11, 'REGISTER SPM/SP2D'], [79, 11, `BULAN ${(BLN[pm - 1] || '').toUpperCase()} TAHUN ANGGARAN ${py}`]])}
+      <table class="bx-tb bx-w bx-ls bx-t7" style="margin-top:77.8pt"><colgroup>${W.map((w) => `<col style="width:${w}pt">`).join('')}</colgroup>
+        <thead><tr style="height:14.7pt"><th rowspan="2">No.</th><th rowspan="2">No. BKU</th><th colspan="2">SPM</th><th colspan="2">SP2D</th><th rowspan="2">Jenis</th><th rowspan="2">Uraian</th><th rowspan="2">Jumlah SP2D (Rp)</th><th rowspan="2">BIDANG</th></tr><tr style="height:14.6pt"><th>Tanggal</th><th>Nomor</th><th>Tanggal</th><th>Nomor</th></tr>
+        <tr class="nm" style="height:9pt">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
+        <tbody>${body}<tr class="sm bd"><td colspan="8" style="text-align:right;padding-right:5pt">JUMLAH</td><td class="n">${rp2(tot)}</td><td></td></tr></tbody></table>${ttdLS(doc, ctx, 43.9, 'tl17')}</div>`;
   }
 
 
