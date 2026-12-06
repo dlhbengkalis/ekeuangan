@@ -1116,7 +1116,7 @@
         <td class="num nowrap ${x.vol > 0 && q.f > x.vol + 1e-9 ? 'warn' : ''}">${x.vol > 0 ? `${fmtVol(x.vol - q.f)} <span class="muted">${esc(x.sat)}</span>` : '<span class="muted">-</span>'}</td>
         <td class="num sd"><b class="${q.fp > 100.0000001 ? 'warn' : ''}">${pc(q.fp)}%</b>${bar(q.fp)}</td>
         <td class="num sd"><b class="${q.kp > 100.0000001 ? 'warn' : ''}">${pc(q.kp)}%</b>${bar(q.kp)}</td>
-        <td class="act-col"><div class="kode-act"><button class="icon-btn" title="${ro ? 'Lihat' : 'Ubah'} realisasi fisik dan keuangan" data-act="rfk-edit">${ic('edit')}</button></div></td></tr>`;
+        <td class="act-col"><div class="kode-act"><button class="icon-btn rfk-eb${(x.pekerjaan || []).length ? ' has-pk' : ''}" title="${ro ? 'Lihat' : 'Ubah'} realisasi fisik dan keuangan${(x.pekerjaan || []).length ? ` (${x.pekerjaan.length} pekerjaan)` : ''}" data-act="rfk-edit">${ic('edit')}</button></div></td></tr>`;
     }).join('');
     const tk = sum(reks, (x) => calc(x).k);
     const fw = pagu ? sum(reks, (x) => calc(x).fp * x.pagu) / pagu : 0;

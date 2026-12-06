@@ -1035,3 +1035,9 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .pbar.lo i { background: #E5484D; }
 .pbar.mid i { background: #F5B301; }
 .pbar.hi i { background: #2FA84F; }
+
+/* tombol ubah RFK: biru lembut; hijau mint bila rekening memiliki pekerjaan */
+#rfk-table .rfk-eb { color: #0B63E5; background: #E8F1FF; border-color: #C9DDFB; }
+#rfk-table .rfk-eb:hover { background: #D9E8FF; }
+#rfk-table .rfk-eb.has-pk { color: #1E8E4E; background: #E3F7EC; border-color: #BCE8CE; }
+#rfk-table .rfk-eb.has-pk:hover { background: #D2F1E0; }
