@@ -1159,7 +1159,6 @@ table.xl tr.xl-S td { background: #fff; }
 table.xl tfoot tr.xl-end td { height: 0; padding: 0; border: 0; border-top: 0.5pt solid #000; line-height: 0; font-size: 0; }
 
 /* cetak: satu sub kegiatan (judul sampai PPTK) tidak dipecah antarhalaman */
-table.xl tr.kt { break-after: avoid; page-break-after: avoid; }
 table.xl tr { break-inside: avoid; page-break-inside: avoid; }
 
 /* Format Cetak RFK: Inter */

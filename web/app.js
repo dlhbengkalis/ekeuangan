@@ -1525,9 +1525,6 @@
           { const pa = paOf(s); if (pa?.nama) { paIdx = rows.length; rows.push(xlInfo(xlLabel(pa.label || 'PA', pa.nama), withX)); } }
           rows.push(xlInfo(xlLabel('PPTK', pptkNama(s.pptk)), withX));
           rows.push(`<tr class="xl-gap">${'<td></td>'.repeat(withX ? 16 : 15)}</tr>`);
-          // dijaga bersama: judul Program/Kegiatan + nama sub kegiatan + lokasi + "Nama Pekerjaan" bersama rincian pertama; baris PA bersama PPTK
-          for (let q = grpStart; q <= nameIdx; q++) rows[q] = rows[q].replace('<tr class="xl-', '<tr class="kt xl-');
-          if (paIdx >= 0) rows[paIdx] = rows[paIdx].replace('<tr class="xl-', '<tr class="kt xl-');
           grpStart = rows.length;
         }
       }
