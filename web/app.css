@@ -1088,3 +1088,10 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 /* sorotan hanya mengubah warna; ukuran/ketebalan teks tetap */
 .rf-t tbody tr.cur td:first-child, .rf-t tbody tr:hover td:first-child, .rf-t tbody:hover tr.cur:not(:hover) td:first-child { font-weight: 400; }
 .rf-t tbody tr td, .rf-t tbody tr td .input { transition: none; }
+/* form ubah RFK: lebar kolom tetap (kolom Realisasi Fisik diperkecil) agar tata letak tidak bergeser saat disorot */
+.rf-t { table-layout: fixed; }
+.rf-t th:nth-child(1), .rf-t td:nth-child(1) { width: 96px; }
+.rf-t th:nth-child(2), .rf-t td:nth-child(2) { width: 24%; }
+.rf-t th:nth-child(3), .rf-t td:nth-child(3) { width: 31%; }
+.rf-t th:nth-child(4), .rf-t td:nth-child(4), .rf-t th:nth-child(5), .rf-t td:nth-child(5) { width: 15%; }
+.rf-t th, .rf-t td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
