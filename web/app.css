@@ -949,3 +949,6 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .bx-wide .bx-ls.bx-t21 tbody td.n, .bx-wide .bx-ls.bx-t21 tfoot td.n { font-size: 4.1pt; padding: 0 .5pt; white-space: nowrap; letter-spacing: -.02pt; }
 .bx-wide .bx-ls.bx-t21 tbody td { padding-left: .8pt; padding-right: .8pt; }
 .bx-wide .bx-ls.bx-t21 tbody td.kd { white-space: nowrap; font-size: 4.6pt; padding: 0 .3pt; }
+#dpa-table th, #dpa-table td { font-size: 12px; }
+#dpa-table .tag { font-size: 10.5px; }
+#dpa-table tr.item-row td { background: #FBFDFF; }

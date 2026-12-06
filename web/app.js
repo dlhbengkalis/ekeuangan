@@ -178,6 +178,12 @@
     ['laporan', 'Laporan BP/BPP', 'clipcheck'],
     ['laporan-rfk', 'Laporan RFK', 'rfkrep'],
   ];
+  const dpaJenis = () => {
+    const a = S.app, t = (a?.tahunList || []).find((x) => String(x.tahun) === String(a?.taAktif));
+    const j = String(t?.jenis || a?.meta?.jenisDokumen || '').toUpperCase();
+    return /PERGESERAN/.test(j) ? 'DPA Pergeseran' : /DPPA|PERUBAHAN/.test(j) ? 'DPPA' : 'DPA';
+  };
+  const dpaNamaLengkap = (j) => (j === 'DPPA' ? 'Dokumen Pelaksanaan Perubahan Anggaran' : j === 'DPA Pergeseran' ? 'Dokumen Pelaksanaan Anggaran (Pergeseran)' : 'Dokumen Pelaksanaan Anggaran');
   const NAV_BAWAH = [['pengaturan', 'Pengaturan Data', 'settings'], ['pengguna', 'Pengguna', 'users']];
   const avatarHtml = (u) => `<div class="avatar">${u?.foto ? `<img src="${esc(u.foto)}" alt="">` : esc(initials(u?.nama))}</div>`;
   const taPicker = () => {
@@ -192,8 +198,8 @@
       <aside class="sidebar">
         <div class="brand"><img src="/logo-bengkalis.png" alt=""><div><b>e-keuangan</b><span>DLH Kab. Bengkalis</span></div></div>
         <div class="menu-label"><span>Menu</span><button class="icon-btn collapse-btn" data-act="toggle-nav" title="${S.collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}">${ic(S.collapsed ? 'chevR' : 'chevL')}</button></div>
-        <nav class="nav">${NAV.map(([id, label, icon]) =>
-          `<a href="#/${id}" class="${id === active ? 'active' : ''}" title="${label}">${ic(icon)}<span>${label}</span></a>`).join('')}</nav>
+        <nav class="nav">${NAV.map(([id, label0, icon]) => { const label = id === 'dpa' ? dpaJenis() : label0;
+          return `<a href="#/${id}" class="${id === active ? 'active' : ''}" title="${label}">${ic(icon)}<span>${label}</span></a>`; }).join('')}</nav>
         <nav class="nav nav-bottom">${isAdmin() ? NAV_BAWAH.map(([id, label, icon]) =>
           `<a href="#/${id}" class="${id === active ? 'active' : ''}" title="${label}">${ic(icon)}<span>${label}</span></a>`).join('') : ''}</nav>
         <div class="side-foot">
@@ -334,8 +340,10 @@
           const key = `${s.kode}|${b.kode}`, orek = openRek.has(key), dr = `data-kode="${esc(s.kode)}" data-rek="${esc(b.kode)}"`, rin = b.rincian || [];
           rows.push(`<tr class="rek"><td><div class="kode-cell" style="padding-left:22px"><button class="arr" data-act="toggle-rek" ${dr} title="${orek ? 'Tutup' : 'Buka'} rincian objek belanja">${orek ? '▾' : '▸'}</button><span class="muted">${esc(b.kode)}</span></div></td>
             <td>${esc(b.nama)} ${b.manual ? '<span class="tag">manual</span>' : ''}${rin.length ? ` <span class="tag grey">${rin.length} rincian</span>` : ''}</td>
-            <td class="num">${rp(b.pagu)}</td><td class="num">${rp(b.realSpj)}</td><td class="num">${rp(b.pagu - b.realSpj)}</td><td class="num">${pc(pct(b.realSpj, b.pagu))}</td>${actCell(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', dr) + abtn('Ubah rekening', 'edit-rek', 'edit', dr) + abtn('Hapus rekening', 'del-rek', 'trash', dr))}</tr>`);
+            <td class="num">${rp(b.pagu)}</td><td class="num">${rp(b.realSpj)}</td><td class="num">${rp(b.pagu - b.realSpj)}</td><td class="num">${pc(pct(b.realSpj, b.pagu))}</td>${actCell(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', dr) + abtn('Item & satuan', 'edit-item', 'doc', dr) + abtn('Ubah rekening', 'edit-rek', 'edit', dr) + abtn('Hapus rekening', 'del-rek', 'trash', dr))}</tr>`);
           if (!orek) continue;
+          const its = b.item || [];
+          rows.push(`<tr class="rinc-row item-row"><td></td><td colspan="6"><table class="rinc"><thead><tr><th>Item${b.itemDpa ? '' : ' <span class="tag grey">awal dari RFK</span>'}</th><th class="num">Volume</th><th>Satuan</th></tr></thead><tbody>${its.map((x) => `<tr><td>${esc(x.nama)}</td><td class="num">${fmtKoef(x.vol)}</td><td>${esc(x.sat || '')}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Belum ada item. Gunakan tombol Item &amp; satuan pada baris rekening.</td></tr>'}</tbody></table></td></tr>`);
           const tot = rin.reduce((t, x) => t + x.total, 0), sel = b.pagu - tot, klp = b.kelompok || [];
           const item = (x) => `<tr><td style="padding-left:18px">${esc(x.uraian)}${x.spesifikasi ? `<div class="muted spek">Spesifikasi: ${esc(x.spesifikasi)}</div>` : ''}</td><td class="num">${fmtKoef(x.koefisien)}</td><td>${esc(x.satuan)}</td><td class="num">${rp(x.hargaSatuan)}</td><td class="num">${rp(x.total)}</td>
               <td><div class="row-actions">${canWrite() ? abtn('Ubah rincian', 'edit-rinc', 'edit', `${dr} data-id="${esc(x.id)}"`) + abtn('Hapus rincian', 'del-rinc', 'trash', `${dr} data-id="${esc(x.id)}"`) : ''}</div></td></tr>`;
@@ -351,7 +359,7 @@
       }
     }
     const rk = d.ringkasan;
-    $('#app').innerHTML = shell('dpa', 'Dokumen Pelaksanaan Anggaran', `${esc(d.meta.jenisDokumen || '')}`, `
+    $('#app').innerHTML = shell('dpa', dpaNamaLengkap(dpaJenis()), `${esc(d.meta.jenisDokumen || '')}`, `
       <div class="toolbar tb-sm"><div class="search">${ic('search')}<input class="input" id="dpa-q" placeholder="Cari kode atau sub kegiatan…" value="${esc(S.dpaQ || '')}"></div>
         <div class="grow"></div>${canWrite() ? `<button class="btn primary btn-xs" data-act="add-prog">${ic('plus')} Program</button>` : ''}</div>
       <div class="table-wrap"><table class="data" id="dpa-table"><thead><tr><th>Kode</th><th>Program / Sub Kegiatan / Rekening/Rincian Belanja</th><th class="num">Pagu (Rp)</th><th class="num">Realisasi SPJ (Rp)</th><th class="num">Sisa (Rp)</th><th class="num">%</th><th class="act-col"></th></tr></thead>
@@ -376,6 +384,19 @@
       <datalist id="dl-bidang">${d.bidang.map((b) => `<option value="${esc(b.nama)}">`).join('')}</datalist>
       <datalist id="dl-pptk">${d.pptk.map((p) => `<option value="${esc(p.nama)}">`).join('')}</datalist>`,
       async (fd) => { await api(dpaUrl(k), { method: 'PUT', body: { nama: fd.get('nama'), bidang: fd.get('bidang'), pptk: fd.get('pptk'), programKode: fd.get('programKode') } }); await dpaDone('Sub kegiatan diubah.'); });
+  }
+  function dpaEditItem(k, r) {
+    const b = findRek(k, r), its = (b?.item || []).length ? b.item : [{ nama: '', vol: 0, sat: '' }];
+    const row = (x) => `<div class="item-row-f" style="display:grid;grid-template-columns:1fr 90px 100px 32px;gap:6px;margin-bottom:6px"><input class="input" name="it_nama" placeholder="Item" value="${esc(x.nama || '')}"><input class="input num" name="it_vol" inputmode="decimal" placeholder="Volume" value="${x.vol ? fmtKoef(x.vol) : ''}"><input class="input" name="it_sat" placeholder="Satuan" value="${esc(x.sat || '')}"><button type="button" class="icon-btn" data-rm-item title="Hapus baris">${ic('trash')}</button></div>`;
+    const bg = modal(`Item & Satuan — ${r}`, `<div class="muted small" style="margin-bottom:8px">${esc(b?.nama || '')}. Item ini menjadi daftar pekerjaan rekening pada RFK${b?.itemDpa ? '' : ' (awalnya mengikuti RFK; disimpan ke DPA saat Anda menekan Simpan)'}.</div><div id="item-list">${its.map(row).join('')}</div><button type="button" class="btn btn-xs" id="item-add">${ic('plus')} Tambah item</button>`,
+      async (fd) => {
+        const nm = fd.getAll('it_nama'), vl = fd.getAll('it_vol'), st = fd.getAll('it_sat');
+        const items = nm.map((n, i) => ({ nama: String(n).trim(), vol: parseKoef(vl[i]) || 0, sat: String(st[i] || '').trim() })).filter((x) => x.nama);
+        await api(dpaUrl(k, r, '/item'), { method: 'PUT', body: { items } }); S.dpaOpen.add(k); S.dpaOpenRek.add(`${k}|${r}`); await dpaDone('Item & satuan disimpan; RFK ikut berubah.');
+      });
+    const root = bg?.querySelector ? bg : document;
+    root.querySelector('#item-add')?.addEventListener('click', () => { root.querySelector('#item-list').insertAdjacentHTML('beforeend', row({})); });
+    root.querySelector('#item-list')?.addEventListener('click', (e) => { const x = e.target.closest('[data-rm-item]'); if (x) x.closest('.item-row-f').remove(); });
   }
   function dpaEditRek(k, r) {
     const b = findRek(k, r);
@@ -1820,6 +1841,7 @@
       }
       if (act === 'edit-sub') return dpaEditSub(a.dataset.kode);
       if (act === 'edit-rek') return dpaEditRek(a.dataset.kode, a.dataset.rek);
+      if (act === 'edit-item') return dpaEditItem(a.dataset.kode, a.dataset.rek);
       if (act === 'add-rinc') return dpaRincForm(a.dataset.kode, a.dataset.rek, null, a.dataset.klp || null);
       if (act === 'add-klp') return dpaKlpForm(a.dataset.kode, a.dataset.rek, null);
       if (act === 'edit-klp') return dpaKlpForm(a.dataset.kode, a.dataset.rek, findRek(a.dataset.kode, a.dataset.rek)?.kelompok?.find((x) => x.id === a.dataset.id));

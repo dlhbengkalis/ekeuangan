@@ -39,7 +39,7 @@ export interface ManualState {
   bkuNextNo?: number | null;
   ibku?: { lines: IbkuLine[]; opts?: IbkuOpts } | null;
   /** Perubahan DPA (nama/pagu/hapus) atas sub kegiatan & rekening dokumen dasar. rek: kunci "sub|rek". */
-  overrides?: { sub: Record<string, { nama?: string | null; hapus?: boolean; bidang?: string | null; pptk?: string | null; programKode?: string | null }>; rek: Record<string, { nama?: string | null; pagu?: number | null; hapus?: boolean }> };
+  overrides?: { sub: Record<string, { nama?: string | null; hapus?: boolean; bidang?: string | null; pptk?: string | null; programKode?: string | null }>; rek: Record<string, { nama?: string | null; pagu?: number | null; hapus?: boolean; items?: Array<{ nama: string; vol: number; sat: string }> | null }> };
   /** Program yang ditambah/diubah/dihapus lewat menu DPA (kode -> nama/hapus). */
   programs?: Record<string, { nama?: string | null; hapus?: boolean }>;
   /** Rincian objek belanja per rekening: koefisien × harga satuan = total. */
@@ -149,6 +149,7 @@ export function compose(base: Any, manual: ManualState): Any {
         const ro = ov.rek[`${s.kode}|${b.kode}`];
         if (!ro) continue;
         if (ro.nama) b.nama = ro.nama;
+        if (ro.items) b.items = ro.items;
         if (ro.pagu && ro.pagu > 0) { b.pagu = ro.pagu; b.anggaranB18 = ro.pagu; b.sisa = ro.pagu - (b.realSpj || 0); changed = true; }
       }
       if (changed) touched.add(s.kode);
@@ -850,7 +851,7 @@ async function loadManual(ta: number, isBase: boolean): Promise<ManualState> {
   const overrides: NonNullable<ManualState['overrides']> = { sub: {}, rek: {} };
   for (const o of ovr as Any[]) {
     if (o.rek_kode === '') overrides.sub[o.sub_kode] = { nama: o.nama, hapus: o.dihapus, bidang: o.bidang, pptk: o.pptk, programKode: o.program_kode };
-    else overrides.rek[`${o.sub_kode}|${o.rek_kode}`] = { nama: o.nama, pagu: o.pagu == null ? null : Number(o.pagu), hapus: o.dihapus };
+    else overrides.rek[`${o.sub_kode}|${o.rek_kode}`] = { nama: o.nama, pagu: o.pagu == null ? null : Number(o.pagu), hapus: o.dihapus, items: Array.isArray(o.items) ? o.items : null };
   }
   const manualSubKodes = new Set(subs.map((s: Any) => s.kode));
   const bkuRow = (r: Any) => ({
@@ -953,7 +954,7 @@ function refsOf(doc: Any, cfg?: Any | null) {
   return { pa: doc.meta?.pa || {}, pejabat: doc.pejabat || [], pptk, bidang };
 }
 
-async function buildDoc(q?: URLSearchParams) {
+async function buildDoc(q?: URLSearchParams, withItem = false) {
   const { base, ta, baseTa, isBase } = await baseFor(q);
   const [manual, ib0] = await Promise.all([loadManual(ta, isBase), loadIbku().catch(() => ({ lines: [] as IbkuLine[], opening: null, extra: [] as string[] }))]);
   const ib = isBase ? ib0 : { lines: ib0.lines.filter((l) => String(l.tanggal).startsWith(String(ta))), opening: null, extra: ib0.extra.filter((e) => e.startsWith(String(ta))) };
@@ -970,6 +971,18 @@ async function buildDoc(q?: URLSearchParams) {
   }
   const out = compose(base2, manual);
   out.refs = refsOf(out, cfg);
+  if (withItem) {
+    // item & satuan per rekening: isian DPA bila ada, selain itu awalnya mengikuti rincian pekerjaan pada master RFK
+    try {
+      const rm = (await sql`select doc from ekeuangan.rfk_master where id = 1`)[0]?.doc;
+      const pk = new Map<string, Any[]>();
+      if (rm) for (const it of syncRfkMaster(rm, out).items as Any[]) if (it.lv === 'R') pk.set(`${it.sub}|${it.kode}`, it.pekerjaan || []);
+      for (const sb of out.subkegiatan as Any[]) for (const b of sb.belanja as Any[]) {
+        b.item = Array.isArray(b.items) ? b.items : (pk.get(`${sb.kode}|${b.kode}`) || []).map((x: Any) => ({ nama: x.nama, vol: Number(x.vol) || 0, sat: x.sat || '' }));
+        b.itemDpa = Array.isArray(b.items);
+      }
+    } catch (_e) { /* tanpa item RFK */ }
+  }
   const extra = await sql`select tahun, jenis from ekeuangan.dpa_tahun order by tahun`.catch(() => [] as Any[]);
   out.tahunList = [{ tahun: baseTa, jenis: String((await loadBase()).meta?.jenisDokumen || ''), dasar: true }, ...extra.map((r: Any) => ({ tahun: Number(r.tahun), jenis: r.jenis, dasar: false }))]
     .sort((a, b) => a.tahun - b.tahun);
@@ -983,6 +996,14 @@ async function buildDoc(q?: URLSearchParams) {
  * bila kodenya cocok. Kunci rekening lama dipertahankan agar realisasi yang sudah diinput tetap terbaca. */
 const kn = (k: unknown) => String(k ?? '').split('.').map((x) => (/^\d+$/.test(x) ? String(Number(x)) : x.trim())).join('.');
 const tn = (v: unknown) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+// Item & satuan per rekening yang diisi di menu DPA menjadi daftar pekerjaan RFK (catatan/status lama dipertahankan bila namanya sama)
+function pekerjaanDariItem(items: Any[], lama: Any[]): Any[] {
+  const byName = new Map<string, Any>(lama.map((p: Any) => [tn(p.nama), p]));
+  return items.map((it: Any) => {
+    const o = byName.get(tn(it.nama));
+    return { x: o?.x || [], sat: String(it.sat || ''), vol: Number(it.vol) || 0, nama: String(it.nama || ''), selesai: !!o?.selesai };
+  });
+}
 function syncRfkMaster(rfk: Any, doc: Any): Any {
   const items: Any[] = rfk?.items || [];
   const rekBy = new Map<string, Any>(), rekOfSub = new Map<string, Any[]>(), subBy = new Map<string, Any>(), subByName = new Map<string, Any>();
@@ -1046,7 +1067,7 @@ function syncRfkMaster(rfk: Any, doc: Any): Any {
       }
       out.push({
         lv: 'R', key: r?.key || `${s.kode}.${b.kode}`, sub: s.kode, kode: b.kode, kodePenuh: `${s.kode}.${b.kode}`, nama: b.nama,
-        pagu: Number(b.pagu) || 0, vol, sat, bm: String(b.kode).startsWith('5.2.'), pekerjaan: r?.pekerjaan || [], baru: !r,
+        pagu: Number(b.pagu) || 0, vol, sat, bm: String(b.kode).startsWith('5.2.'), pekerjaan: Array.isArray(b.items) ? pekerjaanDariItem(b.items, r?.pekerjaan || []) : (r?.pekerjaan || []), baru: !r,
       });
     }
   }
@@ -1094,7 +1115,7 @@ async function handle(req: Request): Promise<Response> {
   // semua endpoint di bawah wajib login
   const me = await currentUser(req);
 
-  if (path === '/api/app' && m === 'GET') return json(req, await buildDoc(url.searchParams));
+  if (path === '/api/app' && m === 'GET') return json(req, await buildDoc(url.searchParams, true));
 
 
   // ----- profil akun aktif
@@ -1456,6 +1477,15 @@ async function handle(req: Request): Promise<Response> {
           on conflict (tahun, sub_kode, rek_kode) do update set dihapus = true, diubah = now()`;
         await sql`delete from ekeuangan.dpa_rincian where tahun = ${ta} and sub_kode = ${kode} and rek_kode = ${rek}`;
         await sql`delete from ekeuangan.dpa_kelompok where tahun = ${ta} and sub_kode = ${kode} and rek_kode = ${rek}`;
+        return json(req, { ok: true });
+      }
+      // item & satuan rekening (menjadi daftar pekerjaan pada RFK)
+      if (seg[6] === 'item' && seg.length === 7 && m === 'PUT') {
+        const b = await body();
+        const raw = Array.isArray(b.items) ? b.items : [];
+        const items = raw.map((x: Any) => ({ nama: str(x?.nama, 300), vol: Math.max(0, Number(x?.vol) || 0), sat: str(x?.sat, 40) })).filter((x: Any) => x.nama).slice(0, 200);
+        await sql`insert into ekeuangan.dpa_override (tahun, sub_kode, rek_kode, items) values (${ta}, ${kode}, ${rek}, ${sql.json(items)})
+          on conflict (tahun, sub_kode, rek_kode) do update set items = excluded.items, diubah = now()`;
         return json(req, { ok: true });
       }
       // rincian belanja (kelompok) di bawah rekening; rincian objek belanja berada di dalamnya
