@@ -1055,3 +1055,10 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .rf-t tfoot tr.rf-r td { background: #E3F7EC; color: #1E8E4E; }
 .rf-t tfoot tr.rf-s td { background: #FDEAEA; color: #C62828; }
 .rf-t tfoot tr td.warn { color: var(--red); }
+
+/* form ubah RFK: kolom isian lebih persegi; bulan periode pengisian berwarna hijau */
+.rfk-form .input { border-radius: 6px; border-color: #AEB8C6; }
+.rfk-form .input:focus { border-color: var(--blue); }
+.rf-t tbody tr.cur td { background: #E3F7EC; }
+.rf-t tbody tr.cur td:first-child { color: #1E8E4E; font-weight: 600; }
+.rf-t tbody tr.cur td.in .input { background: #fff; border-color: #6CC59A; }

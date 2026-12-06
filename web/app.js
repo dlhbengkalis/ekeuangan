@@ -1178,7 +1178,7 @@
           <input type="checkbox" class="pk-selesai" title="Selesai" ${p.selesai ? 'checked' : ''} ${ro ? 'disabled' : ''}></div></div>`;
     const body = `<div class="rfk-form">
       <table class="rf-t"><thead><tr><th>Bulan</th><th class="num">Realisasi Fisik${x.sat ? ` (${esc(x.sat)})` : ''}</th><th class="num">Realisasi Keuangan (Rp)</th><th class="num">Fisik (%)</th><th class="num">Keu (%)</th></tr></thead>
-      <tbody>${BULAN.map((n, i) => `<tr><td>${n}</td><td class="in">${inp('f', i, F[i])}</td><td class="in">${inp('k', i, Kv[i])}</td><td class="num" data-c="fp-${i}"></td><td class="num" data-c="kp-${i}"></td></tr>`).join('')}</tbody>
+      <tbody>${BULAN.map((n, i) => `<tr${i + 1 === S.rfkBln ? ' class="cur" title="Periode pengisian"' : ''}><td>${n}</td><td class="in">${inp('f', i, F[i])}</td><td class="in">${inp('k', i, Kv[i])}</td><td class="num" data-c="fp-${i}"></td><td class="num" data-c="kp-${i}"></td></tr>`).join('')}</tbody>
       <tfoot><tr class="rf-a"><td>Anggaran</td><td class="num">${fmtVol(x.vol)} ${esc(x.sat)}</td><td class="num">${rp(x.pagu)}</td><td></td><td></td></tr>
         <tr class="rf-r"><td>Realisasi</td><td class="num" data-c="tf"></td><td class="num" data-c="tk"></td><td class="num" data-c="tfp"></td><td class="num" data-c="tkp"></td></tr>
         <tr class="rf-s"><td>Sisa</td><td class="num" data-c="sf"></td><td class="num" data-c="sk"></td><td></td><td></td></tr></tfoot></table>
