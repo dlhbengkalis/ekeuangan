@@ -1011,3 +1011,10 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .pk-g label { display: flex; flex-direction: column; gap: 2px; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .pk-g .input { height: 30px; font-size: 12.5px; text-transform: none; letter-spacing: 0; color: var(--text); }
 .pk-g .input.num { text-align: right; }
+
+/* RFK form pekerjaan: susunan baris 1 (nama | nilai | centang | hapus), baris 2 (CV/PT | masa | waktu) */
+.pk-r1 { display: grid; grid-template-columns: minmax(0, 1fr) 150px 22px 34px; gap: 8px; align-items: center; }
+.pk-r2 { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 8px; }
+.pk-r1 .pk-nama { height: auto; min-height: 52px; padding: 6px 10px; font-size: 12.5px; font-weight: 600; line-height: 1.35; resize: none; }
+.pk-r1 .pk-nilai, .pk-r2 .input { height: 32px; font-size: 12.5px; }
+.pk-r1 .pk-selesai { width: 18px; height: 18px; margin: 0; }
