@@ -641,3 +641,4 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .rep .ic.clk{cursor:pointer}.rep .ic.clk:hover{background:var(--blue);color:#fff}
 
 .rep.nb{grid-template-columns:48px minmax(0,1fr)}
+.rep.nb{padding:4px 20px}.rep.nb .ic{width:36px;height:36px;border-radius:10px}.rep.nb .ic svg{width:18px;height:18px}
