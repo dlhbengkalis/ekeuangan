@@ -284,6 +284,112 @@
       ${ttd(doc, ctx)}</div>`;
   }
 
+  // ------------------------------------------------------------------ 09 — SPJ Belanja Fungsional (B18)
+  const NM_REK = { '5': 'BELANJA DAERAH', '5.1': 'BELANJA OPERASI', '5.1.01': 'Belanja Pegawai', '5.1.02': 'Belanja Barang dan Jasa', '5.1.03': 'Belanja Bunga', '5.1.04': 'Belanja Subsidi', '5.1.05': 'Belanja Hibah', '5.1.06': 'Belanja Bantuan Sosial',
+    '5.2': 'BELANJA MODAL', '5.2.01': 'Belanja Modal Tanah', '5.2.02': 'Belanja Peralatan dan Mesin', '5.2.03': 'Belanja Gedung dan Bangunan', '5.2.04': 'Belanja Jalan, Jaringan, dan Irigasi', '5.2.05': 'Belanja Aset Tetap Lainnya', '5.2.06': 'Belanja Aset Lainnya',
+    '5.3': 'BELANJA TIDAK TERDUGA', '5.4': 'BELANJA TRANSFER' };
+  function spjFungsional(doc, ctx) {
+    const bpView = isBpBook(ctx.buku);
+    const subs = (doc.subkegiatan || []).filter((s) => (bpView || norm(s.bidang) === norm(ctx.buku))).sort((a, b) => String(a.kode).localeCompare(String(b.kode)));
+    const vec = (b) => { const c = []; for (const j of J4) { const l = Number(b.split?.lalu?.[j]) || 0, i = Number(b.split?.ini?.[j]) || 0; c.push(l, i, l + i); } return c; };
+    const sdOf = (c) => c[2] + c[5] + c[8] + c[11];
+    const zero = () => ({ pagu: 0, c: Array(12).fill(0) });
+    const addTo = (a, pagu, c) => { a.pagu += pagu; c.forEach((v, k) => { a.c[k] += v; }); };
+    const row = (no, kode, uraian, a, cls) => `<tr class="${cls || ''}"><td class="c">${no}</td><td class="c kd">${esc(kode)}</td><td>${esc(uraian)}</td><td class="n">${r0(a.pagu)}</td>${a.c.map((v) => `<td class="n">${r0(v)}</td>`).join('')}<td class="n">${r0(sdOf(a.c))}</td><td class="n">${r0(a.pagu - sdOf(a.c))}</td></tr>`;
+    const hier = new Map(), all = zero(), bid = new Map();
+    for (const s of subs) for (const b of s.belanja || []) {
+      if (!(b.pagu > 0)) continue;
+      const c = vec(b);
+      addTo(all, b.pagu, c);
+      const p = String(b.kode).split('.');
+      for (let n = 1; n <= 3 && n <= p.length; n++) { const k = p.slice(0, n).join('.'); if (!hier.has(k)) hier.set(k, zero()); addTo(hier.get(k), b.pagu, c); }
+      const bn = s.bidang || '-'; if (!bid.has(bn)) bid.set(bn, zero()); addTo(bid.get(bn), b.pagu, c);
+    }
+    let html = [...hier.entries()].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true })).map(([k, a]) => row('', k, NM_REK[k] || '', a)).join('');
+    html += row('', '', 'JUMLAH', all, 'sm bd');
+    html += row('', '', 'Dinas Lingkungan Hidup', all);
+    const order = [...bid.keys()].sort((a, b) => (norm(a) === norm(BP_NAME) ? -1 : norm(b) === norm(BP_NAME) ? 1 : a.localeCompare(b)));
+    for (const k of order) html += row('', '', k, bid.get(k));
+    subs.forEach((s, i) => {
+      const bl = (s.belanja || []).filter((b) => b.pagu > 0);
+      if (!bl.length) return;
+      const a = zero(); bl.forEach((b) => addTo(a, b.pagu, vec(b)));
+      html += row(String(i + 1).padStart(2, '0') + '.', s.kode, s.nama, a, 'bd');
+      for (const b of bl.sort((x, y) => String(x.kode).localeCompare(String(y.kode)))) { const z = zero(); addTo(z, b.pagu, vec(b)); html += row('', b.kode, b.nama, z); }
+    });
+    const th = (t, cs) => `<th colspan="${cs}">${t}</th>`;
+    const sub3 = ['s.d. bulan lalu', 'bulan ini', 's.d. bulan ini'].map((t) => `<th>${t}</th>`).join('');
+    return `<div class="bx bx-wide">${kop(doc, ctx, 'LAPORAN PERTANGGUNG JAWABAN BENDAHARA PENGELUARAN', '(SPJ BELANJA – FUNGSIONAL)')}
+      <table class="bx-tb bx-w"><colgroup><col style="width:14pt"><col style="width:52pt"><col style="width:96pt"><col style="width:47pt">${'<col style="width:42pt">'.repeat(12)}<col style="width:46pt"><col style="width:44pt"></colgroup>
+        <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Kode Kegiatan</th><th rowspan="2">Uraian</th><th rowspan="2">Jumlah Anggaran (Rp.)</th>${th('SPJ - LS Gaji (Rp.)', 3)}${th('SPJ - LS Barang dan Jasa (Rp.)', 3)}${th('SPJ - UP/GU (Rp.)', 3)}${th('SPJ - TU (Rp.)', 3)}<th rowspan="2">Jumlah SPJ (LS + UP/GU + TU) s.d. bulan ini</th><th rowspan="2">Sisa Pagu Anggaran</th></tr><tr class="hd">${sub3.repeat(4)}</tr></thead>
+        <tbody>${html}</tbody></table>${ttd(doc, ctx)}</div>`;
+  }
+
+  // ------------------------------------------------------------------ 11 & 15 — Register Penutupan Kas / Berita Acara Opname Cash
+  const KERTAS = [100000, 50000, 20000, 10000, 5000, 2000, 1000], LOGAM = [1000, 500, 200, 100, 50, 25];
+  /** Pecahan uang: ctx.pc "100000:40,50000:1" (kertas, lalu logam dengan awalan L) atau diisi otomatis (pecahan terbesar dulu). */
+  function kasData(doc, ctx) {
+    const lap = doc.lap || {}, bpView = isBpBook(ctx.buku), s = lap.sisa || {};
+    const bk = lap.books || {}; const key = Object.keys(bk).find((n) => norm(n) === norm(ctx.buku)); const x = bk[key] || { kas: {}, bank: {}, pgu: {}, ptu: {} };
+    const b = lap.bku || {};
+    let sdM, sdK;
+    if (bpView) { sdM = (b.laluM || 0) + (b.iniBpM || 0) + (b.iniBppM || 0); sdK = (b.laluK || 0) + (b.iniBpK || 0) + (b.iniBppK || 0); }
+    else { sdM = (doc.bkuSaldoAwal || 0) + (doc.bku || []).reduce((a, r) => a + (r.penerimaan || 0), 0); sdK = (doc.bku || []).reduce((a, r) => a + (r.pengeluaran || 0), 0); }
+    const kas = bpView ? s.kasBp || 0 : x.kas.saldo || 0, bank = bpView ? s.bankBp || 0 : x.bank.saldo || 0;
+    const panjar = bpView ? s.panjarBp || 0 : Math.abs((x.pgu.saldo || 0) + (x.ptu.saldo || 0)), pajak = bpView ? s.pajak || 0 : 0;
+    const cnt = {}; let rest = Math.floor(kas);
+    const pc = String(ctx.pc || '').split(',').filter(Boolean);
+    if (pc.length) for (const t of pc) { const [d, n] = t.split(':'); cnt[d] = Number(n) || 0; }
+    else for (const d of KERTAS) { cnt[d] = Math.floor(rest / d); rest -= cnt[d] * d; }
+    const kertas = KERTAS.reduce((a, d) => a + (cnt[d] || 0) * d, 0), logam = LOGAM.reduce((a, d) => a + (cnt['L' + d] || 0) * d, 0);
+    const fisik = kertas + logam, diff = Math.abs(kas - fisik);
+    return { sdM, sdK, saldoBuku: sdM - sdK, kas, bank, panjar, pajak, cnt, kertas, logam, fisik, diff, ket: diff === 0 ? 'NIHIL' : 'KETIADAAN PECAHAN UANG KECIL' };
+  }
+  const kop2 = (l2, l3) => `<div class="bx-kop"><img src="/logo-bengkalis.png" alt=""><div class="bx-judul"><div class="j1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="j2">${esc(l2)}</div><div class="j3">${esc(l3)}</div></div></div>`;
+  const dl = (a, b2, bold) => `<div class="r${bold ? ' bd' : ''}"><span>${a}</span><span>${b2}</span></div>`;
+  function penutupanKas(doc, ctx) {
+    const k = kasData(doc, ctx), pj = pejabat(doc, ctx.buku), lap = doc.lap || {};
+    const [py, pm] = String(lap.periode || '').split('-').map(Number);
+    const prevP = pm === 1 ? `${py - 1}-12` : `${py}-${String(pm - 1).padStart(2, '0')}`;
+    const lalu = tglPanjang(tglTutupDefault(prevP));
+    const rp = (v) => `Rp. &nbsp;${rp2(v)}`;
+    const pec = (arr, pre, unit) => arr.map((d) => dl(`Pecahan &nbsp; Rp. ${nf0.format(d)} &nbsp;= &nbsp;${k.cnt[pre + d] || 0} &nbsp;${unit}`, rp((k.cnt[pre + d] || 0) * d))).join('');
+    const total = k.bank + k.kas + k.panjar + k.pajak;
+    return `<div class="bx bx-doc">${kop2('DINAS LINGKUNGAN HIDUP', 'REGISTER PENUTUPAN KAS')}
+      <div style="margin-top:28pt">
+      ${dl('Tanggal Penutupan Kas : ' + esc(tglPanjang(ctx.tgl)), '')}${dl('Nama Penutup Kas : ' + esc(pj.bpJab + ' Dinas Lingkungan Hidup Kabupaten Bengkalis'), '')}
+      ${dl('Tanggal Penutupan Kas yang Lalu : ' + esc(lalu), '')}${dl('Jumlah Transaksi s/d bulan : ' + esc(BLN[pm - 1] + ' ' + py), '')}
+      <div style="height:6pt"></div>
+      ${dl('— Jumlah Penerimaan s/d tanggal ' + esc(tglPanjang(ctx.tgl)), rp(k.sdM))}${dl('— Jumlah Pengeluaran s/d tanggal ' + esc(tglPanjang(ctx.tgl)), rp(k.sdK))}
+      ${dl('Saldo Buku', rp(k.saldoBuku), 1)}${dl('Saldo Kas ' + esc(pj.bpJab.charAt(0) + pj.bpJab.slice(1).toLowerCase()), rp(k.fisik))}
+      <div style="height:4pt"></div>Terdiri atas :
+      <div class="bd">1. &nbsp;Uang Kertas :</div>${pec(KERTAS, '', 'lembar')}
+      <div class="bd">2. &nbsp;Uang Logam :</div>${pec(LOGAM, 'L', 'keping')}
+      <div class="bd">3. &nbsp;Kertas berharga dan bagian kas yang dizinkan ordonasi terdiri dari :</div><div>&nbsp;&nbsp;&nbsp;&nbsp;(SP2D, Wesel, Cek, Saldo Bank, materai)</div>
+      ${dl('— Saldo Bank Riau Kepri Cab Bengkalis', rp(k.bank))}${dl('— Saldo Kas Tunai', rp(k.kas))}${dl('— Panjar pada PPTK/Bagian/Bidang', rp(k.panjar))}${dl('— Pajak yang belum disetorkan', rp(k.pajak))}
+      ${dl('Total', rp(total), 1)}${dl('Perbedaan Positif / Negatif', rp(k.diff))}
+      <div class="bd" style="margin-top:4pt">4. &nbsp;Penjelasan perbedaan baik positif maupun negatif :</div><div style="padding-left:12pt">${k.ket}</div></div>
+      ${ttd(doc, ctx)}</div>`;
+  }
+  const hariIni = (iso) => { const t = parseIso(iso); return `${HARI[t.dow].toLowerCase()} tanggal ${terbilang(t.d).toLowerCase()} bulan ${BLN[t.m - 1].toLowerCase()} tahun ${terbilang(t.y).toLowerCase()}`; };
+  function opnameCash(doc, ctx) {
+    const k = kasData(doc, ctx), pj = pejabat(doc, ctx.buku), rp = (v) => `Rp. &nbsp;${rp2(v)}`;
+    return `<div class="bx bx-doc">${kop2('DINAS LINGKUNGAN HIDUP', 'BERITA ACARA PENUTUPAN KAS')}<div class="j3" style="text-align:center;font-weight:700;margin-top:2pt">OPNAME CASH</div>
+      <div style="margin-top:20pt;text-align:justify">Pada hari ini, ${hariIni(ctx.tgl)}, yang bertanda tangan dibawah ini :
+      <div class="r2"><span>Nama</span><span>: ${esc(pj.pa)}</span></div><div class="r2"><span>Jabatan</span><span>: ${esc(pj.paJab.charAt(0) + pj.paJab.slice(1).toLowerCase())}</span></div>
+      <p>Sesuai dengan Peraturan Dalam Negeri Nomor 13 Tahun 2006, tentang Pedoman Pengelolaan Keuangan Daerah, dalam hal ini kami melakukan pemeriksaan setempat (Opname Cash) pada :</p>
+      <div class="r2"><span>Nama</span><span>: ${esc(pj.bp)}</span></div><div class="r2"><span>Jabatan</span><span>: ${esc(pj.bpJab.charAt(0) + pj.bpJab.slice(1).toLowerCase())}</span></div>
+      <p>Berdasarkan Keputusan Bupati Bengkalis, ditugaskan mengurus uang, selanjutnya berdasarkan hasil pemeriksaan kas (Opname Cash), serta bukti-bukti yang berada dalam pengurusan itu, kami menemukan kenyataan sebagai berikut :</p>
+      <p>Jumlah uang yang kami hitung dihadapan pejabat tersebut adalah :</p>
+      ${dl('a) Uang Kertas', rp(k.kertas))}${dl('b) Uang Logam', rp(k.logam))}${dl('c) SP2D dan alat pembayaran lainnya yang belum dicairkan', rp(0))}${dl('d) Saldo Bank', rp(k.bank))}${dl('e) Surat/Panjar/barang/benda berharga yang diizinkan', rp(k.panjar))}
+      ${dl('&nbsp;&nbsp;&nbsp;Jumlah', rp(k.fisik + k.bank + k.panjar), 1)}
+      <p>Saldo uang menurut Buku Umum Bendahara Pengeluaran/Bendahara Pengeluaran Pembantu,</p>
+      ${dl('Saldo Kas', rp(k.kas))}${dl('Uang Panjar', rp(k.panjar))}${dl('Perbedaan positif/negatif antara saldo kas dan saldo buku', rp(k.diff))}
+      <p>Penjelasan perbedaan positif/negatif, ${k.diff === 0 ? 'NIHIL' : 'Karena Kesulitan Uang Recehan'}.</p></div>
+      <div class="bx-ttd" style="margin-top:20pt"><div class="kiri" style="left:46.6pt">Yang diperiksa,<br>${esc(pj.bpJab)}<div class="sp"></div>${esc(pj.bp)}<br>NIP. ${esc(pj.bpNip)}</div>
+        <div class="kanan">Bengkalis, ${esc(tglPanjang(ctx.tgl))}<br>Yang Memeriksa,<br>${esc(pj.paJab)}<div class="sp"></div>${esc(pj.pa)}<br>NIP. ${esc(pj.paNip)}</div></div></div>`;
+  }
+
   const LIST = [
     { id: 'bp-01', no: '01', judul: 'BKU — Buku Kas Umum', desc: 'Buku Kas Umum bulan terpilih: saldo bulan lalu, transaksi, jumlah BP/BPP, dan rincian sisa kas', render: bku },
     { id: 'bp-02', no: '02', judul: 'Buku Pembantu Kas Tunai', desc: 'Mutasi kas tunai bulan terpilih (BP; BPP ikut akun bidang)', render: pembantu('kas') },
@@ -293,6 +399,9 @@
     { id: 'bp-06', no: '06', judul: 'Rekap Pengeluaran per Rincian Objek', desc: 'Satu halaman per rekening belanja: LS-GJ, LS-BJ, UP/GU, TU, pagu dan sisa pagu', render: rincianObjek },
     { id: 'bp-07', no: '07', judul: 'LPJ Bendahara (TU / GU / LS)', desc: 'Laporan pertanggungjawaban per jenis dana: TU, UP/GU, LS', render: lpjBuku },
     { id: 'bp-08', no: '08', judul: 'SPJ Belanja – Administratif', desc: 'SPJ per sub kegiatan (LS Gaji, LS Barang/Jasa, UP/GU, TU) dan blok penerimaan/pengeluaran', render: spjAdm, o: 'landscape' },
+    { id: 'bp-09', no: '09', judul: 'SPJ Belanja – Fungsional (B18)', desc: 'SPJ per rekening: hierarki rekening, per bidang, per sub kegiatan dan rekening', render: spjFungsional, o: 'landscape' },
+    { id: 'bp-11', no: '11', judul: 'Register Penutupan Kas', desc: 'Penutupan kas akhir bulan: saldo buku, pecahan uang, bank, tunai, panjar, pajak', render: penutupanKas },
+    { id: 'bp-15', no: '15', judul: 'Berita Acara Opname Cash', desc: 'Berita acara pemeriksaan kas (opname cash)', render: opnameCash },
   ];
   window.LapBP = { LIST, isBpBook, tglTutupDefault, terbilang, norm, BP_NAME };
 })();

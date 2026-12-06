@@ -634,3 +634,4 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .bx-hd td{padding:0 2pt;font-size:7pt;line-height:8.5pt;border:0}
 .bx-wide .bx-w{font-size:5.2pt;line-height:6.4pt;table-layout:fixed}.bx-wide .bx-w td,.bx-wide .bx-w th{padding:1pt 1.5pt}
 .paper.bx-paper.landscape{width:841.9pt;padding:28pt 28pt 24pt}
+.bx-doc{font-size:8pt;line-height:12pt;padding:0 8pt}.bx-doc .r{display:flex;justify-content:space-between}.bx-doc .r2{display:flex;gap:0}.bx-doc .r2 span:first-child{width:80pt}.bx-doc .bd{font-weight:700}.bx-doc p{margin:6pt 0}
