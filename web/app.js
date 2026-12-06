@@ -1462,7 +1462,7 @@
           }
           { const pa = paOf(s); if (pa?.nama) rows.push(xlInfo(xlLabel(pa.label || 'PA', pa.nama), withX)); }
           rows.push(xlInfo(xlLabel('PPTK', pptkNama(s.pptk)), withX));
-          rows.push(`<tr class="xl-gap"><td colspan="${withX ? 16 : 15}"></td></tr>`);
+          rows.push(`<tr class="xl-gap">${'<td></td>'.repeat(withX ? 16 : 15)}</tr>`);
         }
       }
     });
