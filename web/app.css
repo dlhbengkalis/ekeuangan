@@ -1077,3 +1077,11 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .pk-tot span { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .pk-tot b { font-size: 13px; font-variant-numeric: tabular-nums; }
 .pk-tot b.warn { color: var(--red); }
+
+/* sorot kuning mengikuti bulan yang ditunjuk mouse; tanpa hover, bulan periode yang menyala */
+.rf-t tbody tr:hover td { background: #FFF5CC; }
+.rf-t tbody tr:hover td:first-child { color: #8A6100; font-weight: 600; }
+.rf-t tbody tr:hover td.in .input { border-color: #E3B93C; }
+.rf-t tbody:hover tr.cur:not(:hover) td { background: transparent; }
+.rf-t tbody:hover tr.cur:not(:hover) td:first-child { color: inherit; font-weight: 400; }
+.rf-t tbody:hover tr.cur:not(:hover) td.in .input { border-color: #AEB8C6; }

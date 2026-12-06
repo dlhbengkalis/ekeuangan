@@ -1187,8 +1187,8 @@
         <tr class="rf-r"><td>Realisasi</td><td class="num" data-c="tf"></td><td class="num" data-c="tk"></td><td class="num" data-c="tfp"></td><td class="num" data-c="tkp"></td></tr>
         <tr class="rf-s"><td>Sisa</td><td class="num" data-c="sf"></td><td class="num" data-c="sk"></td><td></td><td></td></tr></tfoot></table>
       ${ro || !r.bkuSet.size ? '' : '<div class="rf-note">Realisasi keuangan bulan yang sudah ada di BKU terisi otomatis (abu-abu, tidak dapat diubah).</div>'}
-      <div class="pk-sec"><div class="pk-tr"><div class="pk-title">Pekerjaan</div>
-        <div class="pk-tot"><span>Total Nilai Kontrak</span><b data-c="pk-total"></b></div>
+      <div class="pk-sec"><div class="pk-tr"><div class="pk-title">Pekerjaan/Kontrak</div>
+        <div class="pk-tot"><span>Total Nilai</span><b data-c="pk-total"></b></div>
         <div class="pk-tot"><span>Selisih Anggaran</span><b data-c="pk-sel"></b></div></div><div class="pk-list">${(x.pekerjaan || []).map(pkCard).join('')}</div>
         ${ro ? '' : `<button type="button" class="btn" data-pk-add>${ic('plus')} Tambah pekerjaan</button>`}</div></div>`;
     const bg = modal(`Realisasi Fisik dan Keuangan`, body, async (fd) => {
