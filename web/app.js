@@ -1691,10 +1691,9 @@
     const meta = (r) => r.rfk ? 'Realisasi s.d. bulan dipilih' : `Periode ${esc(d.meta.periode)}`;
     const body = groups.map((g) => `<div class="rep-group"><h3>${esc(g)}</h3><div class="rep-list">${list.filter((r) => r.grp === g).map((r) => `
       <div class="rep${r.rfk ? '' : ' nb'}" data-rep="${r.id}"><div class="ic clk" data-act="rep-view" title="Pratinjau">${ic(r.rfk ? 'rfkrep' : 'doc')}</div>
-        <div><b>${esc(r.judul)}</b><p>${esc(r.desc)}</p></div>
+        <div${r.rfk ? ' class="clk" data-act="rep-view" title="Buka pratinjau"' : ''}><b>${esc(r.judul)}</b><p>${esc(r.desc)}</p></div>
         ${r.rfk ? `<div class="meta">${meta(r)}<span>${r.paper || 'A4'} · ${r.o === 'portrait' ? 'tegak' : 'mendatar'}</span></div>
-        <div class="acts">${r.bulan ? `<select class="input" data-bulan style="width:150px;height:36px">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === defBulan ? 'selected' : ''}>${n}${saved.has(i + 1) ? ' ✓' : ''}</option>`).join('')}</select>` : ''}
-          <button class="btn sm" data-act="rep-view">${ic('eye')} Pratinjau</button><button class="btn sm primary" data-act="rep-print">${ic('print')} Cetak</button></div>` : ''}</div>`).join('')}</div></div>`).join('');
+        <div class="acts">${r.bulan ? `<select class="input" data-bulan style="width:150px;height:36px">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === defBulan ? 'selected' : ''}>${n}${saved.has(i + 1) ? ' ✓' : ''}</option>`).join('')}</select>` : ''}</div>` : ''}</div>`).join('')}</div></div>`).join('');
     $('#app').innerHTML = shell(rfkMode ? 'laporan-rfk' : 'laporan', rfkMode ? 'Laporan RFK' : 'Laporan BP/BPP',
       rfkMode ? 'Format cetak Laporan Realisasi Fisik dan Keuangan sesuai lembar Excel RFK (A4)' : 'Laporan, buku pembantu, dan jurnal Bendahara Pengeluaran / Bendahara Pengeluaran Pembantu', body);
     { const last = S.lastRep && $(`.rep[data-rep="${S.lastRep}"]`); if (last) { last.classList.add('rep-last'); last.scrollIntoView({ block: 'center' }); } }
