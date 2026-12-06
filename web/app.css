@@ -772,3 +772,16 @@ table.bx-rc { border-collapse: collapse; table-layout: fixed; margin-top: 0; }
 .pv-sheet .pv-no { position: absolute; font: 6pt Arial, sans-serif; line-height: 7pt; color: #000; }
 @media screen { .paper.pv-src { display: none !important; } .pv-sheet { min-height: 0 !important; } }
 @media print { .pv-pages { display: none !important; } }
+
+/* Laporan 14 (BKU versi SIPD) */
+.rg-zero { position: relative; height: 0; display: flow-root; }
+.bx-l14 .bx-tb { width: 538.5pt; }
+.bx-tb.bx-t14 tr.hd th { height: 23.3pt; } .bx-tb.bx-t14 tr.nm th { height: 7.8pt; }
+.bx-tb.bx-t14 tr.sl td { height: 15.4pt; padding-top: 4.6pt; padding-bottom: 0; }
+.bx-tb.bx-t14 tr.sm td { height: 15pt; }
+.sp14-box { margin-top: 10pt; }
+.sp14 { display: flex; font-size: 7pt; line-height: 8.5pt; height: 8.5pt; }
+.sp14 .a { width: 155.9pt; } .sp14 .c { width: 7.2pt; } .sp14 .r { width: 27.4pt; } .sp14 .v { width: 66pt; text-align: right; }
+.bx-l14 .bx-ttd.ttd11 { margin-top: 49pt; }
+.bx-tb.bx-t14 tr.hd th { padding-top: 3.6pt; }
+.bx-l14 .bx-ttd.ttd11 { height: 86pt; }

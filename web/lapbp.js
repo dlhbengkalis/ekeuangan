@@ -527,14 +527,19 @@
     const akhir = bpView ? lalu + iniM - iniK : (doc.bku?.length ? doc.bku[doc.bku.length - 1].saldo : awal);
     const tg = (d) => { const m = String(d).match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${+m[1]} ${BLN[+m[2] - 1]} ${m[3]}` : esc(d); };
     const body = rows.map((r) => `<tr><td class="c">${tg(r.tanggal)}</td><td class="c">${bkuNo(r.noBku)}</td><td>${esc(r.uraian)}</td><td class="c kd">${esc((r.kl && r.kl.length ? r.kl : [r.kode || '']).join('\n')).replace(/\n/g, '<br>')}</td><td class="n">${dash(r.penerimaan)}</td><td class="n">${dash(r.pengeluaran)}</td><td class="n">${money(r.saldo)}</td></tr>`).join('');
-    const lbl = (a, v) => `<div style="display:flex;gap:6pt;font-size:8pt;line-height:12pt"><span style="width:200pt">${a}</span><span>: Rp.</span><span style="width:90pt;text-align:right">${money(v)}</span></div>`;
-    return `<div class="bx">${kop2('BUKU KAS UMUM', '').replace('<div class="j3"></div>', '')}
-      <div class="bx-idn" style="margin-top:8pt"><table><tr><td>Perangkat Daerah</td><td>:</td><td>${esc((doc.meta?.opd || 'DINAS LINGKUNGAN HIDUP').toUpperCase())}</td></tr><tr><td>Pengguna Anggaran</td><td>:</td><td>${esc(pejabat(doc, ctx.buku).pa)}</td></tr><tr><td>${pejabat(doc, ctx.buku).bpp ? 'Bendahara Pengeluaran Pembantu' : 'Bendahara Pengeluaran'}</td><td>:</td><td>${esc(pejabat(doc, ctx.buku).bp)}</td></tr></table></div>
-      <table class="bx-tb" style="margin-top:6pt"><colgroup><col style="width:62pt"><col style="width:60pt"><col style="width:150pt"><col style="width:64pt"><col style="width:67pt"><col style="width:67pt"><col style="width:68.5pt"></colgroup>
-        <thead><tr class="hd"><th>Tanggal</th><th>No. BKU</th><th>Uraian</th><th>Kode Rekening</th><th>Penerimaan (Rp.)</th><th>Pengeluaran (Rp.)</th><th>Saldo (Rp.)</th></tr><tr class="nm"><th>(1)</th><th>(2)</th><th>(3)</th><th>(4)</th><th>(5)</th><th>(6)</th><th>(7)</th></tr></thead>
+    const lbl = (a, v) => `<div class="sp14"><span class="a">${a}</span><span class="c">:</span><span class="r">Rp.</span><span class="v">${money(v)}</span></div>`;
+    const pjd = pejabat(doc, ctx.buku), Y0 = 33;
+    const at = (y, x, h, st = '', cls = '') => `<div class="rg ${cls}" style="top:${(y - Y0).toFixed(1)}pt;left:${(x - 28.4).toFixed(1)}pt;${st}">${h}</div>`;
+    const idn = (y, a2, b2) => { const st = 'font-size:7pt;line-height:8.5pt;height:8.5pt'; return at(y, 33.8, a2, st) + at(y, 139.9, ':', st) + at(y, 148.4, b2, st); };
+    const kopT = (y, t) => at(y, 0, esc(t), 'left:62.3pt;width:477pt;text-align:center;font-size:14pt;line-height:17pt;height:17pt', 'bd');
+    return `<div class="bx bx-doc bx-rgd bx-l14"><div class="rg-zero"><img src="/logo-bengkalis.png" alt="" style="position:absolute;left:7.1pt;top:-.4pt;width:42.6pt;height:57.3pt;object-fit:contain">${kopT(39, 'PEMERINTAH KABUPATEN BENGKALIS')}${kopT(56, 'BUKU KAS UMUM')}
+        ${idn(98, 'Perangkat Daerah', esc((doc.meta?.opd || 'DINAS LINGKUNGAN HIDUP').toUpperCase()))}${idn(106.5, 'Pengguna Anggaran', esc(pjd.pa))}${idn(115, pjd.bpp ? 'Bendahara Pengeluaran Pembantu' : 'Bendahara Pengeluaran', esc(pjd.bp))}
+        ${at(105, 0, esc(blnTxt(doc).toUpperCase()), 'left:0;width:538.5pt;text-align:right;font-size:10pt;line-height:12pt;height:12pt', 'bd')}</div>
+      <table class="bx-tb bx-t14" style="margin-top:102.4pt"><colgroup>${[62.9, 53.8, 142.2, 63.7, 71.8, 71.7, 72.4].map((w) => `<col style="width:${w}pt">`).join('')}</colgroup>
+        <thead><tr class="hd"><th>Tanggal</th><th>No. BKU</th><th>Uraian</th><th>Kode Rekening</th><th>Penerimaan (Rp.)</th><th>Pengeluaran (Rp.)</th><th>Saldo (Rp.)</th></tr><tr class="nm"><th>(1)</th><th>(1)</th><th>(3)</th><th>(4)</th><th>(5)</th><th>(6)</th><th>(7)</th></tr></thead>
         <tbody><tr class="sl"><td></td><td></td><td class="bd">SALDO BULAN ${esc(prev.toUpperCase())}</td><td></td><td class="n bd">${rp2(bpView ? b.laluM : awal)}</td><td class="n bd">${rp2(bpView ? b.laluK : 0)}</td><td class="n bd">${money(lalu)}</td></tr>${body}
           <tr class="sm bd"><td colspan="6">Saldo</td><td class="n">${money(akhir)}</td></tr></tbody></table>
-      <div style="margin-top:6pt">${lbl('Saldo Sampai Bulan Lalu (UP/GU/TU)', lalu)}${lbl('Saldo Bulan Ini (UP/GU/TU)', iniM - iniK)}${lbl('Saldo Sampai Bulan Ini (UP/GU/TU)', akhir)}</div>${ttd(doc, ctx)}</div>`;
+      <div class="sp14-box">${lbl('Saldo Sampai Bulan Lalu (UP/GU/TU)', lalu)}${lbl('Saldo Bulan Ini (UP/GU/TU)', iniM - iniK)}${lbl('Saldo Sampai Bulan Ini (UP/GU/TU)', akhir)}</div>${ttd(doc, ctx, 'ttd11')}</div>`;
   }
 
   // ------------------------------------------------------------------ 16 — Resume Pelaporan Penatausahaan Keuangan
