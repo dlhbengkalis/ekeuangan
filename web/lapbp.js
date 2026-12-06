@@ -317,7 +317,7 @@
           <tr style="height:9.9pt">${sub3.repeat(4)}</tr>
           <tr class="nm" style="height:6.6pt">${NUM.map((n) => `<th>(${n})</th>`).join('')}</tr></thead>
         <tbody>${body}<tr class="sm bd"><td colspan="3">JUMLAH</td><td class="n">${r0(tot.pagu)}</td>${tot.c.map((v) => `<td class="n">${r0(v)}</td>`).join('')}<td class="n">${r0(tsd)}</td><td class="n">${r0(tot.pagu - tsd)}</td><td class="n">${tot.pagu ? Math.round((tsd / tot.pagu) * 100) : 0}</td><td class="n">${tot.pagu ? 100 - Math.round((tsd / tot.pagu) * 100) : 0}</td></tr>
-          ${bpView ? `${pen.html}<tr><td colspan="19">&nbsp;</td></tr>${pgl.html}${blk('SALDO KAS', saldo, 1, 0)}` : ''}</tbody></table>${ttdLS(doc, ctx, 40, 'tl8')}</div>`;
+          ${bpView ? `${pen.html}<tr><td colspan="20">&nbsp;</td></tr>${pgl.html}${blk('SALDO KAS', saldo, 1, 0)}` : ''}</tbody></table>${ttdLS(doc, ctx, 40, 'tl8')}</div>`;
   }
 
   // ------------------------------------------------------------------ 09 — SPJ Belanja Fungsional (B18)
