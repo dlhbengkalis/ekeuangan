@@ -1604,7 +1604,42 @@
       ttd: () => ttd(null, paRight(), S.app.meta.tanggalLaporan) },
 
     // --- Laporan RFK: format cetak sesuai lembar Excel RFK APBD (A4), dihitung dari input realisasi s.d. bulan dipilih
-    { id: 'rfk-lengkap', rfk: true, grp: 'Format Cetak RFK', judul: 'RFK — Program, Kegiatan, Sub Kegiatan & Rekening', desc: 'Lembar "RFK": seluruh belanja termasuk gaji & TPP, sampai rincian rekening, pekerjaan, lokasi, PA/KPA, dan PPTK', o: 'landscape', bulan: true, noKop: true,
+    { id: 'rfk-resume', rfk: true, grp: 'Format Cetak RFK', judul: 'Resume RFK', desc: 'Pagu, realisasi fisik & keuangan (di luar gaji, gaji, keseluruhan), dan progres pengadaan', o: 'portrait', bulan: true, noKop: true, cls: 'rs-paper', margin: '8mm 24mm 10mm 24mm',
+      body: (d, ctx) => {
+        const all = RC.compute(S.rfk2.master, S.rfk2.idx, ctx.bulan);
+        const ng = RC.compute(S.rfk2.master, S.rfk2.idx, ctx.bulan, { filter: (s) => !RC.isGaji(s) });
+        const g = RC.compute(S.rfk2.master, S.rfk2.idx, ctx.bulan, { filter: RC.isGaji });
+        const pg = S.rfk2.master.pengadaan || {};
+        const m2 = (v) => (Number(v) || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const m0 = (v) => (Number(v) || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+        // baris: [huruf, uraian, nilai, satuan, kelas nilai]
+        const ln = (huruf, a, b, u = '', cls = '') => `<tr><td></td><td>${huruf}</td><td>${a}</td><td class="eq">${b === null ? '' : '='}</td><td class="num${cls}">${b ?? ''}</td><td class="un">${u}</td></tr>`;
+        const grp = (t, bold) => ln('', '- Realisasi Fisik (%)', pc(t.fisik), '%', bold ? ' b' : '') + ln('', '- Realisasi Keuangan (%)', pc(t.keu), '%', bold ? ' b' : '')
+          + ln('', '- Realisasi Keuangan (Rp.)', bold ? m0(t.rp) : m2(t.rp), '', ` ul${bold ? ' b' : ''}`) + ln('', '- Sisa Anggaran', m2(t.sisa));
+        const pkt = (a, v) => `<tr><td></td><td></td><td>${a}</td><td class="eq">=</td><td class="num pk" colspan="2"><span>${fmtVol(v)}</span><i>paket</i></td></tr>`;
+        const gap = '<tr class="gap"><td colspan="6"></td></tr>';
+        return `<img class="rs-kop" src="/kop-dlh.png" alt="Kop surat Dinas Lingkungan Hidup Kabupaten Bengkalis">
+          <div class="rs-title"><div>RESUME LAPORAN REALISASI FISIK DAN KEUANGAN</div><div>${esc(S.rfk2.master.opd)} KABUPATEN BENGKALIS</div><div>KONDISI S/D TANGGAL ${esc(ctx.tgl.toUpperCase())}</div></div>
+          <table class="xl-resume"><colgroup><col style="width:7mm"><col style="width:5.5mm"><col><col style="width:6mm"><col style="width:33mm"><col style="width:6mm"></colgroup><tbody>
+          <tr><td><b>1.</b></td><td colspan="5"><b>Jumlah Pagu Anggaran</b></td></tr>
+          ${ln('a.', 'Jumlah Anggaran Belanja Gaji dan TPP', m2(g.pagu))}${ln('b.', 'Jumlah Anggaran Belanja Program/Kegiatan/Sub Kegiatan', m2(ng.pagu), '', ' ul')}
+          <tr><td></td><td></td><td><b>Total Pagu Anggaran</b></td><td></td><td class="num b">${m2(all.pagu)}</td><td></td></tr>
+          <tr><td></td><td></td><td colspan="4">Terdiri dari : ${all.nProgram} Program dan ${all.nKegiatan} Kegiatan / ${all.nSub} Sub Kegiatan</td></tr>
+          ${gap}
+          <tr><td><b>2.</b></td><td colspan="5"><b>Realisasi Fisik dan Keuangan</b></td></tr>
+          <tr><td></td><td>a.</td><td colspan="4">Belanja Program/Kegiatan/Sub Kegiatan (Diluar Gaji dan TPP)</td></tr>${grp(ng)}
+          ${gap}
+          <tr><td></td><td>b.</td><td colspan="4">Belanja Gaji dan TPP</td></tr>${grp(g)}
+          ${gap}
+          <tr><td></td><td>c.</td><td colspan="4">Belanja Keseluruhan</td></tr>${grp(all, true)}
+          ${gap}
+          <tr><td><b>3.</b></td><td colspan="5"><b>Progres Pengadaan Barang/Jasa</b></td></tr>
+          <tr><td></td><td>a.</td><td colspan="4">Paket Penyedia Terumumkan yang bersumber dari APBD</td></tr>
+          ${pkt('- Jumlah Keseluruhan Paket Penyedia Terumumkan', pg.paket)}${pkt('- Jumlah PL yang telah dilaksanakan', pg.dilaksanakan)}${pkt('- Jumlah PL yang sedang dilaksanakan', pg.sedang)}
+          ${pg.catatan ? `<tr><td></td><td></td><td colspan="4" class="note">${esc(pg.catatan)}</td></tr>` : ''}
+          <tr><td></td><td>b.</td><td colspan="4">Pengadaan Langsung (PL) yang bersumber dari DAK</td></tr></tbody></table>`;
+      }, ttd: (ctx) => { const k = S.rfk2.master.kepala || {}; return `<div class="rs-ttd">Bengkalis, ${esc(ctx.tgl)}<br>&nbsp;${esc(k.jabatan1 || 'KEPALA DINAS LINGKUNGAN HIDUP')}<br>${esc(k.jabatan2 || 'KABUPATEN BENGKALIS')}<div class="sp"></div><b>${esc(k.nama || '')}</b><br>${esc(k.pangkat || '')}<br>NIP. ${esc(k.nip || '')}</div>`; } },
+    { id: 'rfk-lengkap', rfk: true, grp: 'Format Cetak RFK', judul: 'RFK (Program, Kegiatan, Sub Kegiatan & Rekening)', desc: 'Lembar "RFK": seluruh belanja termasuk gaji & TPP, sampai rincian rekening, pekerjaan, lokasi, PA/KPA, dan PPTK', o: 'landscape', bulan: true, noKop: true,
       body: (d, ctx) => {
         const t = RC.compute(S.rfk2.master, S.rfk2.idx, ctx.bulan);
         return xlHead(ctx, ['LAPORAN REALISASI FISIK DAN KEUANGAN', `BELANJA OPERASIONAL SUB KEGIATAN APBD KABUPATEN BENGKALIS TAHUN ANGGARAN ${S.rfk2.master.tahun}`], [
@@ -1612,7 +1647,7 @@
           ['Realisasi Fisik', `${pc(t.fisik)} %`], ['Realisasi Keuangan', `${pc(t.keu)} %`], ['( Rp. )', `Rp. ${rp(t.rp)}`]])
           + rfkXlTable(t, { detail: true, withX: true });
       }, ttd: (ctx) => xlTtd(ctx) },
-    { id: 'rfk-tanpa-gaji', rfk: true, grp: 'Format Cetak RFK', judul: 'RFK (2) — di Luar Gaji & TPP', desc: 'Lembar "RFK (2)": ringkas per program, kegiatan, dan sub kegiatan tanpa belanja gaji dan TPP', o: 'landscape', bulan: true, noKop: true,
+    { id: 'rfk-tanpa-gaji', rfk: true, grp: 'Format Cetak RFK', judul: 'RFK (di Luar Gaji & TPP)', desc: 'Lembar "RFK (2)": ringkas per program, kegiatan, dan sub kegiatan tanpa belanja gaji dan TPP', o: 'landscape', bulan: true, noKop: true,
       body: (d, ctx) => {
         const t = RC.compute(S.rfk2.master, S.rfk2.idx, ctx.bulan, { filter: (s) => !RC.isGaji(s) });
         return xlHead(ctx, ['LAPORAN REALISASI FISIK DAN KEUANGAN', `BELANJA OPERASIONAL KEGIATAN APBD KABUPATEN BENGKALIS TAHUN ANGGARAN ${S.rfk2.master.tahun}`], [
@@ -1620,7 +1655,7 @@
           ['Realisasi Fisik', `${pc(t.fisik)} %`], ['Realisasi Keuangan', `${pc(t.keu)} %`], ['( Rp. )', `Rp. ${rp(t.rp)}`]])
           + rfkXlTable(t, { detail: false, withX: false });
       }, ttd: (ctx) => xlTtd(ctx) },
-    { id: 'rfk-gaji', rfk: true, grp: 'Format Cetak RFK', judul: 'GAJI — Penyediaan Gaji & Tunjangan ASN', desc: 'Lembar "GAJI": realisasi per rekening belanja gaji dan tunjangan ASN', o: 'landscape', bulan: true, noKop: true,
+    { id: 'rfk-gaji', rfk: true, grp: 'Format Cetak RFK', judul: 'RFK Gaji & TPP', desc: 'Lembar "GAJI": realisasi per rekening belanja gaji dan tunjangan ASN', o: 'landscape', bulan: true, noKop: true,
       body: (d, ctx) => {
         const t = RC.compute(S.rfk2.master, S.rfk2.idx, ctx.bulan, { filter: RC.isGaji });
         const s = t.subs[0] || { kids: [], pagu: 0, rp: 0, fisik: 0, keu: 0, sisa: 0 };
@@ -1641,35 +1676,6 @@
             ${j.rows.map((x, i) => `<tr class="xl-S"><td class="c">${i + 1}</td><td>${esc(x.nama)}</td><td class="num">${fmtNum(x.pagu)}</td><td class="num">${fmtNum(x.bobot, 2)}</td><td class="num">${fmtNum(x.fisik, 2)}</td><td class="num">${fmtNum(x.tertimbang, 2)}</td><td class="num">${fmtNum(x.keu, 2)}</td><td class="num">${fmtNum(x.rp)}</td></tr>`).join('')}
             <tr class="xl-tot"><td></td><td>JUMLAH</td><td class="num">${fmtNum(j.pagu)}</td><td class="num">${fmtNum(100, 2)}</td><td class="num">${fmtNum(j.tertimbang, 2)}</td><td class="num">${fmtNum(j.tertimbang, 2)}</td><td class="num">${fmtNum(j.keu, 2)}</td><td class="num">${fmtNum(j.rp)}</td></tr></tbody></table>`;
       }, ttd: (ctx) => xlTtd(ctx) },
-    { id: 'rfk-resume', rfk: true, grp: 'Format Cetak RFK', judul: 'RESUME — Resume Laporan RFK', desc: 'Lembar "RESUME": pagu, realisasi fisik & keuangan (di luar gaji, gaji, keseluruhan), dan progres pengadaan', o: 'portrait', bulan: true, noKop: true,
-      body: (d, ctx) => {
-        const all = RC.compute(S.rfk2.master, S.rfk2.idx, ctx.bulan);
-        const ng = RC.compute(S.rfk2.master, S.rfk2.idx, ctx.bulan, { filter: (s) => !RC.isGaji(s) });
-        const g = RC.compute(S.rfk2.master, S.rfk2.idx, ctx.bulan, { filter: RC.isGaji });
-        const pg = S.rfk2.master.pengadaan || {};
-        const ln = (a, b, c = '') => `<tr><td></td><td></td><td>${a}</td><td class="eq">=</td><td class="num">${b}</td><td>${c}</td></tr>`;
-        const grp = (t) => ln('- Realisasi Fisik (%)', pc(t.fisik), '%') + ln('- Realisasi Keuangan (%)', pc(t.keu), '%') + ln('- Realisasi Keuangan (Rp.)', rp(t.rp)) + ln('- Sisa Anggaran', rp(t.sisa));
-        return `<div class="xl-title"><div class="t1">RESUME LAPORAN REALISASI FISIK DAN KEUANGAN</div><div class="t1">${esc(S.rfk2.master.opd)} KABUPATEN BENGKALIS</div><div class="t1">KONDISI S/D TANGGAL ${esc(ctx.tgl.toUpperCase())}</div></div>
-          <table class="xl-resume"><colgroup><col style="width:7mm"><col style="width:7mm"><col><col style="width:6mm"><col style="width:42mm"><col style="width:12mm"></colgroup><tbody>
-          <tr><td>1.</td><td colspan="5"><b>Jumlah Pagu Anggaran</b></td></tr>
-          <tr><td></td><td>a.</td><td>Jumlah Anggaran Belanja Gaji dan TPP</td><td class="eq">=</td><td class="num">${rp(g.pagu)}</td><td></td></tr>
-          <tr><td></td><td>b.</td><td>Jumlah Anggaran Belanja Program/Kegiatan/Sub Kegiatan</td><td class="eq">=</td><td class="num">${rp(ng.pagu)}</td><td></td></tr>
-          <tr><td></td><td></td><td><b>Total Pagu Anggaran</b></td><td></td><td class="num"><b>${rp(all.pagu)}</b></td><td></td></tr>
-          <tr><td></td><td></td><td colspan="4">Terdiri dari : ${all.nProgram} Program dan ${all.nKegiatan} Kegiatan / ${all.nSub} Sub Kegiatan</td></tr>
-          <tr class="gap"><td colspan="6"></td></tr>
-          <tr><td>2.</td><td colspan="5"><b>Realisasi Fisik dan Keuangan</b></td></tr>
-          <tr><td></td><td>a.</td><td colspan="4">Belanja Program/Kegiatan/Sub Kegiatan (Diluar Gaji dan TPP)</td></tr>${grp(ng)}
-          <tr class="gap"><td colspan="6"></td></tr>
-          <tr><td></td><td>b.</td><td colspan="4">Belanja Gaji dan TPP</td></tr>${grp(g)}
-          <tr class="gap"><td colspan="6"></td></tr>
-          <tr><td></td><td>c.</td><td colspan="4">Belanja Keseluruhan</td></tr>${grp(all)}
-          <tr class="gap"><td colspan="6"></td></tr>
-          <tr><td>3.</td><td colspan="5"><b>Progres Pengadaan Barang/Jasa</b></td></tr>
-          <tr><td></td><td>a.</td><td colspan="4">Paket Penyedia Terumumkan yang bersumber dari APBD</td></tr>
-          ${ln('- Jumlah Keseluruhan Paket Penyedia Terumumkan', fmtVol(pg.paket), 'paket')}${ln('- Jumlah PL yang telah dilaksanakan', fmtVol(pg.dilaksanakan), 'paket')}${ln('- Jumlah PL yang sedang dilaksanakan', fmtVol(pg.sedang), 'paket')}
-          ${pg.catatan ? `<tr><td></td><td></td><td colspan="4" class="note">${esc(pg.catatan)}</td></tr>` : ''}
-          <tr><td></td><td>b.</td><td colspan="4">Pengadaan Langsung (PL) yang bersumber dari DAK</td></tr></tbody></table>`;
-      }, ttd: (ctx) => xlTtd(ctx, true) },
   ];
 
   // Laporan BP/BPP format baku (modul lapbp.js): diurutkan sesuai nomor pada paket format
@@ -1692,8 +1698,7 @@
     const body = groups.map((g) => `<div class="rep-group"><h3>${esc(g)}</h3><div class="rep-list">${list.filter((r) => r.grp === g).map((r) => `
       <div class="rep${r.rfk ? '' : ' nb'}" data-rep="${r.id}"><div class="ic clk" data-act="rep-view" title="Pratinjau">${ic(r.rfk ? 'rfkrep' : 'doc')}</div>
         <div${r.rfk ? ' class="clk" data-act="rep-view" title="Buka pratinjau"' : ''}><b>${esc(r.judul)}</b><p>${esc(r.desc)}</p></div>
-        ${r.rfk ? `<div class="meta">${meta(r)}<span>${r.paper || 'A4'} · ${r.o === 'portrait' ? 'tegak' : 'mendatar'}</span></div>
-        <div class="acts">${r.bulan ? `<select class="input" data-bulan style="width:150px;height:36px">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === defBulan ? 'selected' : ''}>${n}${saved.has(i + 1) ? ' ✓' : ''}</option>`).join('')}</select>` : ''}</div>` : ''}</div>`).join('')}</div></div>`).join('');
+        ${r.rfk ? `<div class="acts">${r.bulan ? `<select class="input" data-bulan style="width:150px;height:36px">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === defBulan ? 'selected' : ''}>${n}${saved.has(i + 1) ? ' ✓' : ''}</option>`).join('')}</select>` : ''}</div>` : ''}</div>`).join('')}</div></div>`).join('');
     $('#app').innerHTML = shell(rfkMode ? 'laporan-rfk' : 'laporan', rfkMode ? 'Laporan RFK' : 'Laporan BP/BPP',
       rfkMode ? 'Format cetak Laporan Realisasi Fisik dan Keuangan sesuai lembar Excel RFK (A4)' : 'Laporan, buku pembantu, dan jurnal Bendahara Pengeluaran / Bendahara Pengeluaran Pembantu', body);
     { const last = S.lastRep && $(`.rep[data-rep="${S.lastRep}"]`); if (last) { last.classList.add('rep-last'); last.scrollIntoView({ block: 'center' }); } }

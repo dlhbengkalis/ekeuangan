@@ -1115,3 +1115,21 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .rfk-tools .dd-opt.on { color: #0B63E5; font-weight: 700; background: #E8F1FF; }
 .rfk-tools .dd-opt.on:hover { background: #D6E6FF; }
 .rep > div.clk { cursor: pointer; } .rep > div.clk:hover b { color: var(--blue); }
+
+/* Resume RFK: format sesuai berkas PDF (kop surat, huruf sans-serif, kolom "=" dan nilai rata kanan) */
+.xl-paper.rs-paper { font-family: InterLocal, Inter, Arial, Helvetica, sans-serif; font-size: 9.5pt; padding: 8mm 24mm 10mm; color: #000; }
+.rs-paper .rs-kop { display: block; width: 100%; height: auto; margin-bottom: 4pt; }
+.rs-paper .rs-title { text-align: center; font-weight: 700; font-size: 9.5pt; line-height: 13.7pt; margin: 17pt 0 29pt; }
+.rs-paper table.xl-resume { table-layout: fixed; width: calc(100% - 15mm); margin-left: 15mm; font-size: 9.5pt; line-height: 13.7pt; }
+.rs-paper table.xl-resume td { padding: 0; vertical-align: top; }
+.rs-paper table.xl-resume td.eq { text-align: center; }
+.rs-paper table.xl-resume td.num { text-align: right; white-space: nowrap; }
+.rs-paper table.xl-resume td.num.b { font-weight: 700; }
+.rs-paper table.xl-resume td.num.ul { border-bottom: 0.75pt solid #000; }
+.rs-paper table.xl-resume td.un { padding-left: 2.5mm; }
+.rs-paper table.xl-resume td.pk span { display: inline-block; min-width: 10mm; }
+.rs-paper table.xl-resume td.pk i { display: inline-block; font-style: normal; width: 12mm; text-align: left; margin-left: 3mm; }
+.rs-paper table.xl-resume tr.gap td { height: 10pt; }
+.rs-paper table.xl-resume td.note { font-style: italic; }
+.rs-paper .rs-ttd { margin: 30pt 0 0 85mm; font-size: 9.5pt; line-height: 13.7pt; break-inside: avoid; }
+.rs-paper .rs-ttd .sp { height: 39pt; }
