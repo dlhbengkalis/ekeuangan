@@ -951,11 +951,13 @@ table.bx-tb.bx-t32 { width: 534.5pt; font-size: 5pt; line-height: 6pt; }
 .bx-wide .bx-ls.bx-t21 tbody td.kd { white-space: nowrap; font-size: 4.6pt; padding: 0 .3pt; }
 #dpa-table th, #dpa-table td { font-size: 12px; }
 #dpa-table .tag { font-size: 10.5px; }
-/* 12: tanda tangan tidak boleh sendirian di halaman terakhir — ikut membawa beberapa baris data terakhir */
-.bx-l12 .bx-ttd { break-before: avoid; break-inside: avoid; }
-.bx-l12 .bx-ls tbody tr:nth-last-child(-n+4) { break-after: avoid; }
+/* 12: tanda tangan (baris terakhir tabel) tidak boleh sendirian di halaman terakhir — ikut membawa beberapa baris data terakhir */
 .bx-l12 .bx-ls tbody tr { break-inside: avoid; }
-.bx-l12 .bx-ttd.tl { height: 80pt; }
+.bx-l12 .bx-ls tbody tr:nth-last-child(-n+6) { break-after: avoid; }
+.bx-l12 .bx-ls tbody tr.ttd-row > td { border: 0 !important; padding: 39pt 0 0 !important; height: auto; }
+.bx-ttd.tl.tlf { display: flex; height: auto; margin-top: 0 !important; }
+.bx-ttd.tl.tlf .kiri, .bx-ttd.tl.tlf .kanan { position: static; flex: none; }
+.bx-ttd.tl.tlf .kiri { margin-left: 81.8pt; } .bx-ttd.tl.tlf .kanan { margin-left: 176.9pt; }
 /* 21/22: kode sejalur, angka tidak melewati kolom */
 .bx-wide .bx-ls.bx-t21 th.kdh { white-space: nowrap; font-size: 4.6pt; padding: 0 .3pt; }
 .bx-wide .bx-ls.bx-t21 tbody tr.bd td.n, .bx-wide .bx-ls.bx-t21 tbody tr.sm td.n { font-size: 3.6pt; letter-spacing: -.04pt; }

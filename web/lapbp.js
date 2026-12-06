@@ -486,7 +486,7 @@
       <table class="bx-tb bx-w bx-ls" style="margin-top:77.8pt"><colgroup>${W.map((w) => `<col style="width:${w}pt">`).join('')}</colgroup>
         <thead><tr style="height:17.7pt">${th('', 0, 2)}${th('Kode Kegiatan/<br>Rekening Belanja', 0, 2)}${th('Uraian Belanja', 0, 2)}${th('Jumlah Anggaran', 0, 2)}${th('SPJ Fungsional (B18)', 2)}${th('Pra Realisasi ( Pra SPJ )', 3)}${th('Total Reasisasi', 0, 2)}${th('%<br>Realisasi', 0, 2)}${th('Sisa Pagu Anggaran', 0, 2)}${th('%<br>Realisasi', 0, 2)}</tr>
         <tr style="height:15pt">${th('Realisasi')}${th('%<br>Realisasi')}${th('Panjar UP/GU')}${th('Panjar TU')}${th('%<br>Realisasi')}</tr>
-        <tr class="nm" style="height:7.7pt">${W.map((_, n) => `<th>(${n + 1})</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>${ttdLS(doc, ctx)}</div>`;
+        <tr class="nm" style="height:7.7pt">${W.map((_, n) => `<th>(${n + 1})</th>`).join('')}</tr></thead><tbody>${body}<tr class="ttd-row"><td colspan="13">${ttdLS(doc, ctx, 0, 'tlf')}</td></tr></tbody></table></div>`;
   }
 
   // ------------------------------------------------------------------ 13 — Laporan Realisasi Belanja Daerah per Bagian/Bidang
