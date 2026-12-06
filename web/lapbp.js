@@ -71,7 +71,7 @@
     return `<div class="bx-kop"><img src="/logo-bengkalis.png" alt=""><div class="bx-judul"><div class="j1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="j2">${esc(judul)}</div>${sub ? `<div class="j3">${esc(sub)}</div>` : ''}</div></div>
       <div class="bx-idn${o.extra ? ' bx-idn-x' : ''}"><table><tr><td>SKPD</td><td>:</td><td>${esc((doc.meta?.opd || 'DINAS LINGKUNGAN HIDUP').toUpperCase())}</td></tr>
         <tr><td>Pengguna Anggaran</td><td>:</td><td>${esc(pj.pa)}</td></tr>
-        <tr><td>${pj.bpp ? 'Bendahara Pengeluaran Pembantu' : 'Bendahara Pengeluaran'}</td><td>:</td><td>${esc(pj.bp)}</td></tr>${(o.extra || []).map(([a, b]) => `<tr><td>${esc(a)}</td><td>:</td><td>${esc(b)}</td></tr>`).join('')}</table><div class="bx-bln">${blnSel(doc, bln)}</div></div>`;
+        <tr><td>${pj.bpp ? 'Bendahara Pengeluaran Pembantu' : 'Bendahara Pengeluaran'}</td><td>:</td><td>${esc(pj.bp)}</td></tr>${(o.extra || []).map(([a, b]) => `<tr><td>${esc(a)}</td><td>:</td><td>${esc(b)}</td></tr>`).join('')}</table>${o.noBln ? '' : `<div class="bx-bln">${blnSel(doc, bln)}</div>`}</div>`;
   }
   function ttd(doc, ctx) {
     const pj = pejabat(doc, ctx.buku);
@@ -194,10 +194,11 @@
       const ini = tot.gj + tot.bj + tot.ug + tot.tu;
       const sm = (lbl, cells, last, bold) => `<tr class="sm${bold ? ' bd' : ''}"><td colspan="4">${lbl}</td>${cells}<td class="n">${last}</td></tr>`;
       const e = '<td></td><td></td><td></td><td></td>';
-      return `<div class="bx bx-pg">${kop(doc, ctx, 'BUKU REKAPITULASI PENGELUARAN', 'PER RINCIAN OBJEK', { extra: [['Kode Kegiatan', x.s.kode || k.split('|')[0]], ['Nama Sub Kegiatan', x.s.nama || '']] })}
+      return `<div class="bx bx-pg">${kop(doc, ctx, 'BUKU REKAPITULASI PENGELUARAN', 'PER RINCIAN OBJEK', { extra: [['Kode Kegiatan', x.s.kode || k.split('|')[0]], ['Nama Sub Kegiatan', x.s.nama || '']], noBln: true })}
       <table class="bx-rc bx-hd bx-hd-x"><colgroup><col style="width:124pt"><col style="width:12pt"><col style="width:380pt"></colgroup><tbody>
         <tr><td>Kode Rekening</td><td>:</td><td>${esc(x.b.kode || k.split('|')[1])}</td></tr><tr><td>Nama Rekening</td><td>:</td><td>${esc(x.b.nama || '')}</td></tr>
         <tr><td>Pagu APBD</td><td>:</td><td>Rp. ${rp2(pagu)}</td></tr></tbody></table>
+      <div class="bx-bln-r">${blnSel(doc, '')}</div>
       <table class="bx-tb"><colgroup><col style="width:24pt"><col style="width:52pt"><col style="width:58pt"><col style="width:132pt"><col style="width:54pt"><col style="width:54pt"><col style="width:54pt"><col style="width:54pt"><col style="width:56.5pt"></colgroup>
         <thead><tr class="hd"><th rowspan="2">No.</th><th rowspan="2">Tanggal</th><th rowspan="2">No. BKU</th><th rowspan="2">Uraian</th><th colspan="4">PENGELUARAN</th><th rowspan="2">Saldo (Rp.)</th></tr>
           <tr class="hd"><th>LS - GJ</th><th>LS - BJ</th><th>UP/GU</th><th>TU</th></tr>
