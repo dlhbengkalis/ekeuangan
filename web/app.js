@@ -667,7 +667,7 @@
     wire(f.kodeDpa); wire(f.kodeBelanja);
     // kolom Rp: pemisah ribuan otomatis + dua digit desimal (,00)
     const rpLive = (el) => { const raw = el.value.replace(/[^\d,]/g, ''); const k = raw.indexOf(','); const ip = (k < 0 ? raw : raw.slice(0, k)).replace(/^0+(?=\d)/, ''); const dec = k < 0 ? null : raw.slice(k + 1).replace(/,/g, '').slice(0, 2); el.value = ip.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (dec === null ? '' : ',' + dec); };
-    const rpBlur = (el) => { rpLive(el); if (!el.value) return; const k = el.value.indexOf(','); el.value = k < 0 ? el.value + ',00' : el.value + '0'.repeat(3 - (el.value.length - k)); };
+    const rpBlur = (el) => { rpLive(el); if (!el.value) return; const k = el.value.indexOf(','); if (k >= 0) el.value = el.value.slice(0, k); };
     for (const n of ['jumlah', 'nilaiSpjPajak', 'nilaiSp2d']) { f[n].addEventListener('input', () => rpLive(f[n])); f[n].addEventListener('blur', () => rpBlur(f[n])); if (f[n].value) rpBlur(f[n]); }
     f.kodeDpa.addEventListener('change', () => { f.kodeBelanja.innerHTML = rekOpts(f.kodeDpa.value, ''); kodeOnly(f.kodeBelanja); });
     if (!edit) f.kategori.addEventListener('change', () => { if (IBKU_MK[f.kategori.value]) f.mk.value = IBKU_MK[f.kategori.value]; else f.mk.value = 'M'; });
@@ -1399,6 +1399,7 @@
     }
   }
   function sppdForm(x, fromList) {
+    const rp = (v) => Math.round(Number(v) || 0).toLocaleString('id-ID');
     const edit = !!x?.id; const v = (k, def = '') => esc(x?.[k] ?? def);
     const h = (k) => esc(x?.hotel?.[k] ?? ''); const t = (w, k) => esc(x?.tiket?.[w]?.[k] ?? '');
     const fld = (label, name, extra = '', c = 3, rpf = false) => `<div class="field" style="grid-column:span ${c}"><label>${label}</label><input class="input${rpf ? ' rp-in' : ''}" name="${name}" ${rpf ? 'inputmode="numeric" style="text-align:right" ' : ''}${extra}></div>`;
@@ -1418,12 +1419,11 @@
       <div class="field" style="grid-column:1/-1"><label>Sub Kegiatan</label><select class="input" name="subKode"><option value="">Sub Kegiatan: pilih</option>${subCur2 ? `<option value="${esc(subCur2)}" selected>${esc(subCur2)}</option>` : ''}</select></div>
       ${sec('SPPD')}
       ${fld('No. SPPD', 'sppdNo', `value="${v('sppdNo')}"`, 2)}${fld('Nama Pegawai', 'namaPegawai', `value="${v('namaPegawai')}" list="dl-peg" required`, 3)}${fld('Tujuan', 'kotaTujuan', `value="${v('kotaTujuan')}" list="dl-tuj"`, 3)}${fld('Tgl. Berangkat', 'berangkat', `type="date" value="${v('berangkat')}"`, 2)}${fld('Tgl. Kembali', 'kembali', `type="date" value="${v('kembali')}"`, 2)}
-      ${fld('Maksud / Keperluan', 'keperluan', `value="${v('keperluan')}"`, 8)}${fld('Lembaga / Instansi (Visum)', 'instansiTujuan', `value="${v('instansiTujuan')}"`, 4)}
-      <div class="field" style="grid-column:span 4"><label>Nilai Kwitansi (Rp)</label><input class="input" id="sp-kw" readonly value="${rp(x?.nilaiKw || 0)}" style="text-align:right;font-weight:700"></div>
-      <div class="field" style="grid-column:span 4"><label>Total Biaya SPPD (Rp)</label><input class="input" id="sp-total" readonly style="text-align:right;font-weight:700"></div>
-      <div class="field" style="grid-column:span 4"><label>Selisih (Rp)</label><input class="input" id="sp-sel" readonly style="text-align:right;font-weight:700"></div>
-      <div class="field" style="grid-column:span 6"><label>Status Persetujuan</label><select class="input" name="status">${['Menunggu', 'Disetujui', 'Ditolak'].map((o) => `<option ${o === (x?.status || 'Menunggu') ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
-      <div class="field" style="grid-column:span 6"><label>Status Pembayaran</label><select class="input" name="statusBayar" ${x?.nilaiKw > 0 ? 'disabled title="Otomatis Dibayar (tercatat di BKU)"' : ''}>${['Belum', 'Dibayar'].map((o) => `<option ${o === (x?.nilaiKw > 0 ? 'Dibayar' : x?.statusBayar || 'Belum') ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+      ${fld('Maksud / Keperluan', 'keperluan', `value="${v('keperluan')}"`, 12)}
+      ${fld('Lembaga / Instansi (Visum)', 'instansiTujuan', `value="${v('instansiTujuan')}"`, 3)}
+      <div class="field" style="grid-column:span 3"><label>Nilai Kwitansi (Rp)</label><input class="input" id="sp-kw" readonly value="${rp(x?.nilaiKw || 0)}" style="text-align:right;font-weight:700"></div>
+      <div class="field" style="grid-column:span 3"><label>Total Biaya SPPD (Rp)</label><input class="input" id="sp-total" readonly style="text-align:right;font-weight:700"></div>
+      <div class="field" style="grid-column:span 3"><label>Selisih (Rp)</label><input class="input" id="sp-sel" readonly style="text-align:right;font-weight:700"></div>
       ${sec('Transportasi')}
       ${money('Darat (Rp)', 'transportDarat', x?.transportDarat)}${money('Laut (Rp)', 'transportLaut', x?.transportLaut)}${money('Taksi (Rp)', 'transportTaksi', x?.transportTaksi)}
       ${money('Uang Harian (Rp)', 'uangHarian', x?.uangHarian, 3)}<div class="field" style="grid-column:span 3"><label>Total Uang Harian (Rp)</label><input class="input" id="sp-utot" readonly style="text-align:right;font-weight:700"></div>${money('Representasi (Rp)', 'representasi', x?.representasi, 3)}${money('Kontribusi (Rp)', 'kontribusi', x?.kontribusi, 3)}
@@ -1433,7 +1433,9 @@
       <div class="field" style="grid-column:span 4"><label>Total Biaya Hotel (Rp)</label><input class="input" id="sp-htot" readonly style="text-align:right;font-weight:700"></div>
       <label class="field sp-chk" style="grid-column:1/-1;display:flex;flex-direction:row;gap:8px;align-items:center;padding:2px 0"><input type="checkbox" name="bayar30" ${x?.bayar30 ? 'checked' : ''}> Tanpa Menginap (biaya hotel dibayarkan 30% dari biaya per malam)</label>
       <label class="field sp-chk" style="grid-column:1/-1;display:flex;flex-direction:row;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" id="use-flight"> Perjalanan menggunakan pesawat (tampilkan isian tiket)</label>
-      <div id="flight-blok" style="display:none">${flight('pergi', 'Tiket Pesawat — Berangkat')}${flight('pulang', 'Tiket Pesawat — Kembali')}</div></div>`;
+      <div id="flight-blok" style="display:none">${flight('pergi', 'Tiket Pesawat — Berangkat')}${flight('pulang', 'Tiket Pesawat — Kembali')}</div>
+      <div class="field" style="grid-column:span 6"><label>Status Persetujuan</label><select class="input" name="status">${['Menunggu', 'Disetujui', 'Ditolak'].map((o) => `<option ${o === (x?.status || 'Menunggu') ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+      <div class="field" style="grid-column:span 6"><label>Status Pembayaran</label><select class="input" name="statusBayar" ${x?.nilaiKw > 0 ? 'disabled title="Otomatis Dibayar (tercatat di BKU)"' : ''}>${['Belum', 'Dibayar'].map((o) => `<option ${o === (x?.nilaiKw > 0 ? 'Dibayar' : x?.statusBayar || 'Belum') ? 'selected' : ''}>${o}</option>`).join('')}</select></div></div>`;
     S.flModal = true;
     const bg = modal(edit || fromList ? 'Edit Perjalanan Dinas' : 'Tambah Perjalanan Dinas', html, async (fd) => {
       const g = (k) => String(fd.get(k) || '');
@@ -1454,7 +1456,7 @@
     f.classList.add('wide');
     // kolom Rp: pemisah ribuan otomatis + ,00; rata kanan
     const rpLive = (el) => { const raw = el.value.replace(/[^\d,]/g, ''); const k = raw.indexOf(','); const ip = (k < 0 ? raw : raw.slice(0, k)).replace(/^0+(?=\d)/, ''); const dec = k < 0 ? null : raw.slice(k + 1).replace(/,/g, '').slice(0, 2); el.value = ip.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (dec === null ? '' : ',' + dec); };
-    const rpBlur = (el) => { rpLive(el); if (!el.value) return; const k = el.value.indexOf(','); el.value = k < 0 ? el.value + ',00' : el.value + '0'.repeat(3 - (el.value.length - k)); };
+    const rpBlur = (el) => { rpLive(el); if (!el.value) return; const k = el.value.indexOf(','); if (k >= 0) el.value = el.value.slice(0, k); };
     const total = () => {
       const n = (k) => parseNum(f[k]?.value);
       const hari = f.berangkat.value && f.kembali.value ? dayDiff(f.berangkat.value, f.kembali.value) + 1 : 0;
