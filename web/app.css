@@ -1186,3 +1186,10 @@ table.xl tr.xl-P td, table.xl tr.xl-K td { background: #fff; }
 #sppd-table.rsz td:last-child { overflow: visible; }
 #sppd-table.rsz td:last-child .row-actions { flex-wrap: nowrap; white-space: nowrap; }
 #sppd-table.rsz td:last-child .row-actions { justify-content: flex-start; }
+/* judul kolom di dalam kotak isian (form SPT); tanggal memakai teks petunjuk di atas kolom tanggal bawaan */
+.dtw { position: relative; }
+.dtw .ph { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: inherit; display: none; }
+@supports selector(::-webkit-datetime-edit) {
+  .dtw:not(.has):not(:focus-within) .ph { display: block; }
+  .dtw:not(.has):not(:focus-within) input::-webkit-datetime-edit { color: transparent; }
+}

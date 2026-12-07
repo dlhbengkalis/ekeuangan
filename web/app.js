@@ -996,24 +996,24 @@
     const dasarRow = (v) => `<div class="peg-row"><input class="input" name="dasar" placeholder="Dasar SPT (peraturan / surat / nota dinas)" value="${esc(v)}"><button type="button" class="icon-btn" data-peg-del title="Hapus dasar">${ic('x')}</button></div>`;
     const dasar0 = (m.laporan?.dasar || []);
     const tuj0L = splitTuj(m.kotaTujuan || f.tujuan || ''); const tujL = [...tuj]; tuj0L.forEach((t) => { if (!tujL.includes(t)) tujL.unshift(t); });
-    const tujOpts = (v) => `<option value="">— pilih tujuan —</option>${tujL.map((n) => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}`;
+    const tujOpts = (v) => `<option value="">Tujuan (boleh lebih dari satu)</option>${tujL.map((n) => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}`;
     const tujRow = (v) => `<div class="peg-row"><select class="input" name="tujuan">${tujOpts(v)}</select><button type="button" class="icon-btn" data-peg-del title="Hapus tujuan">${ic('x')}</button></div>`;
     const html = `<div class="grid2 sppd-form">
       <h3 class="sp-h">Nota Dinas</h3>
-      <div class="field" style="grid-column:span 8"><label>Nomor Nota Dinas</label><input class="input" name="notaNo" value="${esc(m.laporan?.notaNo || '')}"></div>
-      <div class="field" style="grid-column:span 4"><label>Tgl. Nota Dinas</label><input class="input" type="date" name="notaTgl" value="${esc(m.laporan?.notaTgl || '')}"></div>
+      <div class="field" style="grid-column:span 8"><input class="input" name="notaNo" placeholder="Nomor Nota Dinas" aria-label="Nomor Nota Dinas" value="${esc(m.laporan?.notaNo || '')}"></div>
+      <div class="field dtw" style="grid-column:span 4"><input class="input" type="date" name="notaTgl" aria-label="Tgl. Nota Dinas" value="${esc(m.laporan?.notaTgl || '')}"><span class="ph">Tgl. Nota Dinas</span></div>
       <h3 class="sp-h">SPT</h3>
-      <div class="field" style="grid-column:span 5"><label>No. SPT</label><input class="input" name="sptNo" value="${esc(g?.sptNo || '')}"></div>
-      <div class="field" style="grid-column:span 3"><label>Tgl. SPT</label><input class="input" type="date" name="sptTgl" value="${esc(g?.sptTgl || '')}"></div>
-      <div class="field" style="grid-column:span 4"><label>Jenis</label><select class="input" name="jenis"><option value="dalam" ${jns !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${jns === 'luar' ? 'selected' : ''}>Luar daerah</option></select></div>
+      <div class="field" style="grid-column:span 5"><input class="input" name="sptNo" placeholder="No. SPT" aria-label="No. SPT" value="${esc(g?.sptNo || '')}"></div>
+      <div class="field dtw" style="grid-column:span 3"><input class="input" type="date" name="sptTgl" aria-label="Tgl. SPT" value="${esc(g?.sptTgl || '')}"><span class="ph">Tgl. SPT</span></div>
+      <div class="field" style="grid-column:span 4"><select class="input" name="jenis" aria-label="Jenis"><option value="dalam" ${jns !== 'luar' ? 'selected' : ''}>Jenis: Dalam daerah</option><option value="luar" ${jns === 'luar' ? 'selected' : ''}>Jenis: Luar daerah</option></select></div>
       <h3 class="sp-h">Dasar SPT</h3>
       <div id="dasar-list" style="grid-column:1/-1">${(dasar0.length ? dasar0 : ['']).map(dasarRow).join('')}</div>
       <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="dasar-add">${ic('plus')} Tambah dasar</button></div>
-      <div class="field" style="grid-column:1/-1"><label>Maksud / Keperluan</label><textarea class="input" name="keperluan" rows="2" style="text-align:left;padding:10px 14px;line-height:1.5">${esc(m.keperluan || f.maksud || '')}</textarea></div>
-      <div class="field" style="grid-column:span 6"><label>Tujuan <span class="muted">(boleh lebih dari satu)</span></label><div id="tuj-list">${(tuj0L.length ? tuj0L : ['']).map(tujRow).join('')}</div><div><button type="button" class="btn btn-xs" id="tuj-add">${ic('plus')} Tambah tujuan</button></div></div>
-      <div class="field" style="grid-column:span 6"><label>Lembaga / Instansi (Visum)</label><input class="input" name="instansiTujuan" value="${esc(m.instansiTujuan || '')}"></div>
-      <div class="field" style="grid-column:span 6"><label>Tgl. Berangkat</label><input class="input" type="date" name="berangkat" value="${esc(m.berangkat || '')}"></div>
-      <div class="field" style="grid-column:span 6"><label>Tgl. Kembali</label><input class="input" type="date" name="kembali" value="${esc(m.kembali || '')}"></div>
+      <div class="field" style="grid-column:1/-1"><textarea class="input" name="keperluan" rows="2" placeholder="Maksud / Keperluan" aria-label="Maksud / Keperluan" style="text-align:left;padding:10px 14px;line-height:1.5">${esc(m.keperluan || f.maksud || '')}</textarea></div>
+      <div class="field" style="grid-column:span 6"><div id="tuj-list">${(tuj0L.length ? tuj0L : ['']).map(tujRow).join('')}</div><div><button type="button" class="btn btn-xs" id="tuj-add">${ic('plus')} Tambah tujuan</button></div></div>
+      <div class="field" style="grid-column:span 6"><input class="input" name="instansiTujuan" placeholder="Lembaga / Instansi (Visum)" aria-label="Lembaga / Instansi (Visum)" value="${esc(m.instansiTujuan || '')}"></div>
+      <div class="field dtw" style="grid-column:span 6"><input class="input" type="date" name="berangkat" aria-label="Tgl. Berangkat" value="${esc(m.berangkat || '')}"><span class="ph">Tgl. Berangkat</span></div>
+      <div class="field dtw" style="grid-column:span 6"><input class="input" type="date" name="kembali" aria-label="Tgl. Kembali" value="${esc(m.kembali || '')}"><span class="ph">Tgl. Kembali</span></div>
       <h3 class="sp-h">Pegawai yang ditugaskan</h3>
       <div id="peg-list" style="grid-column:1/-1">${names.map(pegRow).join('')}</div>
       <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="peg-add">${ic('plus')} Tambah pegawai</button></div></div>`;
@@ -1041,6 +1041,7 @@
     const lst = $('#peg-list', bg);
     $('#peg-add', bg).addEventListener('click', () => { lst.insertAdjacentHTML('beforeend', pegRow('')); lst.lastElementChild.querySelector('select').focus(); });
     const delRow = (e) => { const d = e.target.closest('[data-peg-del]'); if (d) { const l = d.closest('.peg-row').parentNode; if (l.children.length > 1) d.closest('.peg-row').remove(); else d.closest('.peg-row').querySelector('input,select').value = ''; } };
+    bg.querySelectorAll('.dtw input').forEach((i) => { const t = () => i.parentNode.classList.toggle('has', !!i.value); i.addEventListener('input', t); i.addEventListener('change', t); t(); });
     const tl = $('#tuj-list', bg); $('#tuj-add', bg).addEventListener('click', () => { tl.insertAdjacentHTML('beforeend', tujRow('')); tl.lastElementChild.querySelector('select').focus(); }); tl.addEventListener('click', delRow);
     lst.addEventListener('click', delRow);
     const dl = $('#dasar-list', bg); dl.addEventListener('click', delRow);
