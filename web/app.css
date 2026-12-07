@@ -1171,3 +1171,6 @@ table.xl tr { break-inside: avoid; page-break-inside: avoid; }
 
 /* tabel RFK: baris Program dan Kegiatan tanpa blok warna */
 table.xl tr.xl-P td, table.xl tr.xl-K td { background: #fff; }
+
+/* Kolom kanan dashboard bisa digulir bila kartu kecocokan RFK-BKU membuat isi lebih tinggi dari layar */
+@media (min-width: 981px) { .dash > .dash-right { overflow-y: auto; min-height: 0; padding-right: 4px; } }

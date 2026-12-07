@@ -281,7 +281,7 @@
             ${tile('target', '#D97706', 'Saldo Panjar', res['Saldo Panjar']?.sd)}
           </div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+        <div class="dash-right" style="display:flex;flex-direction:column;gap:16px;min-width:0">
           <div class="card">
             <div class="card-h"><h2>Realisasi RFK</h2><a class="link-btn" href="#/cetak/rfk-lengkap">${ic('rfkrep')} Laporan RFK</a></div>
             <div class="money-cards" id="rfk-cards">
@@ -290,7 +290,7 @@
             </div>
           </div>
           <div class="card" id="rfk-cocok" style="display:none"></div>
-          <div class="card" style="flex:1;min-height:0">
+          <div class="card" style="flex:1 0 240px;min-height:240px">
             <div class="card-h"><h2>Realisasi per Bidang</h2><span class="muted small">pagu · % SPJ</span></div>
             <div class="bidang-list">${bidang.map((b) => `<div class="bar-row"><div class="nm" title="${esc(bidNm(b.nama))}">${esc(bidNm(b.nama))}</div><div class="progress"><i style="width:${Math.min(100, b.persen).toFixed(1)}%"></i></div><div class="num small">${pc(b.persen)}%</div></div>`).join('')}</div>
           </div>
