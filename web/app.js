@@ -1030,6 +1030,8 @@
     const pkt = [pg.pangkat, pg.golongan ? `(${pg.golongan})` : ''].filter(Boolean).join(' ');
     const sub = (a, t) => `<div class="sub"><span>${a}</span><span>${t}</span></div>`;
     const row = (n, l, r) => `<tr><td>${n}</td><td>${l}</td><td>${r}</td></tr>`;
+    // baris bertingkat (a./b./c.): sisi kiri dan kanan selaras per butir meskipun salah satu sisi turun baris
+    const grp = (n, pairs) => pairs.map(([l, r], i) => `<tr class="${i === 0 ? 'g1' : i === pairs.length - 1 ? 'gl' : 'gm'}">${i === 0 ? `<td rowspan="${pairs.length}">${n}</td>` : ''}<td>${l}</td><td>${r}</td></tr>`).join('');
     const ro = (a, t) => `<div class="sub"><span>${a}</span><span>${t || ''}</span></div>`;
     const alat = m.tiket?.pergi?.maskapai || Number(m.tiket?.pergi?.harga) ? 'Pesawat udara' : (m.transportLaut ? 'Kapal laut' : 'Kendaraan darat / dinas');
     const kb = it.bku?.kodeBelanja || (SPPD_KB + (m.jenis === 'luar' ? '.00001' : '.00003'));
@@ -1043,14 +1045,14 @@
       <table class="spd-t"><colgroup><col style="width:4.3%"><col style="width:43.7%"><col style="width:52%"></colgroup>
       ${row('1.', 'Pejabat Pembuat Komitmen / PA / KPA', sc.pa?.jab ? esc(sc.pa.jab) : esc(kp.jabatan1 ? `${kp.jabatan1} ${kp.jabatan2 || ''}`.trim() : 'Kepala Dinas Lingkungan Hidup Kabupaten Bengkalis').replace(/\b(\w)(\w*)/g, (x, a, b) => a + b.toLowerCase()).replace(/\bDinas Lingkungan Hidup Kabupaten Bengkalis\b/i, 'Dinas Lingkungan Hidup Kabupaten Bengkalis'))}
       ${row('2.', 'Nama/NIP Pegawai yang melaksanakan<br>Perjalanan Dinas', `<b>${esc(it.nama)}</b>${pg.nip ? `<br>${out ? 'NIR' : 'NIP'}. ${esc(pg.nip)}` : ''}`)}
-      ${row('3.', `${sub('a.', 'Pangkat dan Golongan')}${sub('b.', 'Jabatan dan Instansi')}${sub('c.', 'Tingkat Biaya Perjalanan Dinas')}`, `${ro('a.', out ? '-' : esc(pkt))}${ro('b.', esc([pg.jabatan, SATKER].filter(Boolean).join(', ')))}${ro('c.', esc(tk))}`)}
+      ${grp('3.', [[sub('a.', 'Pangkat dan Golongan'), ro('a.', out ? '-' : esc(pkt))], [sub('b.', 'Jabatan dan Instansi'), ro('b.', esc([pg.jabatan, SATKER].filter(Boolean).join(', ')))], [sub('c.', 'Tingkat Biaya Perjalanan Dinas'), ro('c.', esc(tk))]])}
       ${row('4.', 'Maksud Perjalanan Dinas', `<div style="min-height:24pt">${esc(m.keperluan || it.maksud || '')}</div>`)}
       ${row('5.', 'Alat Angkut yang dipergunakan', esc(alat))}
-      ${row('6.', `${sub('a.', 'Tempat Berangkat')}${sub('b.', 'Tempat Tujuan')}`, `${ro('a.', 'Bengkalis')}${ro('b.', esc(tujuan))}`)}
-      ${row('7.', `${sub('a.', 'Lamanya Perjalanan Dinas')}${sub('b.', 'Tanggal berangkat')}${sub('c.', 'Tanggal harus kembali')}`, `${ro('a.', hari ? `${hari} (${TERB[hari] || hari}) hari` : '')}${ro('b.', m.berangkat ? esc(TGL_PJG(m.berangkat)) : '')}${ro('c.', m.kembali ? esc(TGL_PJG(m.kembali)) : '')}`)}
+      ${grp('6.', [[sub('a.', 'Tempat Berangkat'), ro('a.', 'Bengkalis')], [sub('b.', 'Tempat Tujuan'), ro('b.', esc(tujuan))]])}
+      ${grp('7.', [[sub('a.', 'Lamanya Perjalanan Dinas'), ro('a.', hari ? `${hari} (${TERB[hari] || hari}) hari` : '')], [sub('b.', 'Tanggal berangkat'), ro('b.', m.berangkat ? esc(TGL_PJG(m.berangkat)) : '')], [sub('c.', 'Tanggal harus kembali'), ro('c.', m.kembali ? esc(TGL_PJG(m.kembali)) : '')]])}
       <tr><td>8.</td><td>Pengikut : Nama</td><td class="p0"><div class="two"><span style="text-align:center">Tanggal Lahir</span><span style="text-align:center">Keterangan</span></div></td></tr>
       <tr class="pk"><td></td><td><div class="sub"><span>1.</span><span></span></div><div class="sub"><span>2.</span><span></span></div><div class="sub"><span>3.</span><span></span></div></td><td class="p0"><div class="two" style="height:100%"><span></span><span></span></div></td></tr>
-      ${row('9.', `Pembebanan Anggaran${sub('a.', 'Instansi')}${sub('b.', 'Kode Mata Anggaran Akun')}`, `<br>${ro('a.', esc(SATKER))}${ro('b.', esc(kode))}`)}
+      ${grp('9.', [['Pembebanan Anggaran', ''], [sub('a.', 'Instansi'), ro('a.', esc(SATKER))], [sub('b.', 'Kode Mata Anggaran Akun'), ro('b.', esc(kode))]])}
       ${row('10.', 'Keterangan lain-lain', '')}
       <tr><td colspan="3" class="sg"><div class="sgb">Dikeluarkan di Bengkalis<br>Tanggal ${esc(TGL_PJG(m.sptTgl || it.sptTgl))}<br><br>Pengguna Anggaran/Kuasa Pengguna Anggaran<div class="gap2"></div>${esc(pa.nama || '[Nama PA/KPA]')}<br>NIP. ${esc(pa.nip || '000000 000000 0 000')}</div></td></tr>
       </table>`;

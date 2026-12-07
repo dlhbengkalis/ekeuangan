@@ -1258,3 +1258,5 @@ button.bku-blok.no:hover { background: #fecaca; }
 .kw table.kw-t tbody td.c, .kw table.kw-t tbody td:nth-child(2) { border-right: 0; }
 .kw table.kw-t tbody td { border-left: .75pt solid #000; } .kw table.kw-t tbody td:first-child { border-left: 0; }
 .kw-f { display: grid; grid-template-columns: 1fr 1fr; text-align: center; padding: 14pt 6pt 8pt; border-top: .75pt solid #000; margin-top: 0; }
+.spd table.spd-t tr.g1 td { border-bottom: 0; padding-bottom: 0; } .spd table.spd-t tr.gm td { border-top: 0; border-bottom: 0; padding-top: 0; padding-bottom: 0; } .spd table.spd-t tr.gl td { border-top: 0; padding-top: 0; }
+.spd table.spd-t tr.g1 td[rowspan] { border-bottom: .75pt solid #000; } .spd table.spd-t tr.g1 .sub, .spd table.spd-t tr.gm .sub, .spd table.spd-t tr.gl .sub { margin: 2pt 0; }
