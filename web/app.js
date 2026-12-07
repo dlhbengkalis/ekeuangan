@@ -772,7 +772,7 @@
         ${stk(esc(g.sptNo), esc(g.sptTgl ? fmtTgl(g.sptTgl) : ''))}
         <td class="stk">${g.members.map((y, i) => `<span>${g.members.length > 1 ? i + 1 + '. ' : ''}<b class="lnk" data-act="sp-bku" data-mi="${i}" title="Klik untuk mengedit transaksi BKU">${esc(y.nama) || '<i class="muted">—</i>'}</b></span>`).join('')}</td>
         ${stk(esc(f.tujuan), esc(mm?.instansiTujuan || ''))}
-        <td class="stk"><span class="clip lnk" data-act="sp-bku" data-mi="-1" title="Klik untuk mengedit transaksi BKU" style="max-width:380px">${esc(f.maksud) || '<i class="muted">—</i>'}</span></td>
+        <td class="stk"><span class="clip" style="max-width:380px">${esc(f.maksud) || '<i class="muted">—</i>'}</span></td>
         ${stk(waktu(mm), lama(mm))}
         <td><div class="row-actions"><button class="icon-btn" title="Pratinjau Nota Dinas" data-act="sp-print-nd">${ic('eye')}<b class="sp-lbl">Nota Dinas</b></button><button class="icon-btn" title="Pratinjau SPT" data-act="sp-print-spt">${ic('eye')}<b class="sp-lbl">SPT</b></button>${W ? `<button class="icon-btn" title="Ubah SPT" data-act="spt-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus SPT" data-act="spt-del">${ic('trash')}</button>` : ''}</div></td></tr>`; }).join('');
       content = `<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama</span></th><th>Tujuan<br><span class="muted">Kota · Instansi</span></th><th>Maksud / Keperluan</th><th>Waktu Pelaksanaan<br><span class="muted">Tanggal · Lama</span></th><th></th></tr></thead>
