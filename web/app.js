@@ -1018,7 +1018,7 @@
       <h3 class="sp-h">Dasar SPT</h3>
       <div id="dasar-list" style="grid-column:1/-1">${(dasar0.length ? dasar0 : ['']).map(dasarRow).join('')}</div>
       <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="dasar-add">${ic('plus')} Tambah dasar</button></div>
-      <div class="field" style="grid-column:1/-1"><textarea class="input" name="keperluan" rows="2" placeholder="Maksud / Keperluan" aria-label="Maksud / Keperluan" style="text-align:left;padding:10px 14px;line-height:1.5">${esc(m.keperluan || f.maksud || '')}</textarea></div>
+      <div class="field" style="grid-column:1/-1"><textarea class="input" name="keperluan" rows="1" placeholder="Maksud / Keperluan" aria-label="Maksud / Keperluan" style="text-align:left;padding:10px 14px;line-height:1.5;min-height:0;height:auto;resize:vertical;overflow:hidden">${esc(m.keperluan || f.maksud || '')}</textarea></div>
       <h3 class="sp-h">Pelaksanaan</h3>
       <div class="field dtw" style="grid-column:span 6"><input class="input" type="date" name="berangkat" aria-label="Tgl. Berangkat" value="${esc(m.berangkat || '')}"><span class="ph">Tgl. Berangkat</span></div>
       <div class="field dtw" style="grid-column:span 6"><input class="input" type="date" name="kembali" aria-label="Tgl. Kembali" value="${esc(m.kembali || '')}"><span class="ph">Tgl. Kembali</span></div>
@@ -1051,6 +1051,7 @@
     const lst = $('#peg-list', bg);
     $('#peg-add', bg).addEventListener('click', () => { lst.insertAdjacentHTML('beforeend', pegRow('')); lst.lastElementChild.querySelector('select').focus(); });
     const delRow = (e) => { const d = e.target.closest('[data-peg-del]'); if (d) { const l = d.closest('.peg-row').parentNode; if (l.children.length > 1) d.closest('.peg-row').remove(); else d.closest('.peg-row').querySelector('input,select').value = ''; } };
+    const kep = bg.querySelector('textarea[name=keperluan]'); if (kep) { const fit = () => { kep.style.height = 'auto'; kep.style.height = kep.scrollHeight + 2 + 'px'; }; kep.addEventListener('input', fit); setTimeout(fit, 30); }
     bg.querySelectorAll('.dtw input').forEach((i) => { const t = () => i.parentNode.classList.toggle('has', !!i.value); i.addEventListener('input', t); i.addEventListener('change', t); t(); });
     const il = $('#ins-list', bg); $('#ins-add', bg).addEventListener('click', () => { il.insertAdjacentHTML('beforeend', insRow('')); il.lastElementChild.querySelector('input').focus(); });
     const tl = $('#tuj-list', bg); $('#tuj-add', bg).addEventListener('click', () => { tl.insertAdjacentHTML('beforeend', tujRow('')); tl.lastElementChild.querySelector('select').focus(); }); tl.addEventListener('click', delRow); il.addEventListener('click', delRow);
