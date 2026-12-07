@@ -1214,3 +1214,4 @@ button.bku-blok.no:hover { background: #fecaca; }
 .peg-grip:hover { color:#2563eb; background:#eff6ff; }
 .peg-row.dragging { opacity:.65; box-shadow:0 4px 14px rgba(37,99,235,.25); border-radius:12px; }
 .peg-row.dragging .peg-grip { cursor:grabbing; }
+.modal-h .hd-act { display:flex; align-items:center; gap:8px; } .modal-h .hd-act .btn.primary { margin-top:0; padding:0 18px; }
