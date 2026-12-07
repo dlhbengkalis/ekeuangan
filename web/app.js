@@ -1082,7 +1082,8 @@
     const bayar = it.bku ? Number(it.nilai) || 0 : 0;
     const thn = String(m.berangkat || it.tglBku || it.sptTgl || '').slice(0, 4) || String(new Date().getFullYear());
     const tuj = m.kotaTujuan || it.tujuan || '';
-    const uraian = `Pembayaran biaya perjalanan dinas An. ${it.nama || ''} dalam rangka ${m.keperluan || it.maksud || ''}${tuj ? ' ke ' + spTujuanFull(tuj) : ''}${it.sppdNo ? ' dasar SPD Nomor : ' + it.sppdNo : ''}`.replace(/\s+/g, ' ').trim();
+    const insK = String(m.instansiTujuan || '').split(/\s*;\s*/).filter(Boolean).join(', ');
+    const uraian = `Pembayaran biaya perjalanan dinas An. ${it.nama || ''} dalam rangka melaksanakan ${m.keperluan || it.maksud || ''}${insK ? ' ke ' + insK : ''}${tuj ? ' di ' + spTujuanFull(tuj) : ''}`.replace(/\s+/g, ' ').trim();
     const tb = window.LapBP?.terbilang ? `${window.LapBP.terbilang(Math.floor(jml))} Rupiah` : '';
     const rz = (v) => (Math.abs(Number(v) || 0) < 0.005 ? '-' : rp(v));
     const cell = (v) => `<td class="rp"><span>Rp.</span><span>${rz(v)}</span></td>`;
