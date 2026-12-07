@@ -817,7 +817,15 @@
     tb.classList.add('rsz');
     const apply = () => { [...cg.children].forEach((c, i) => { c.style.width = w[i] + 'px'; }); tb.style.width = w.reduce((x, y) => x + y, 0) + 'px'; };
     const save = () => { try { localStorage.setItem('sptColW', JSON.stringify(w)); } catch {} };
-    apply();
+    // kolom aksi: lebar mengikuti isi tombol (pas dengan "Nota Dinas")
+    const fitAct = () => {
+      const ra = [...tb.querySelectorAll('tbody td:last-child .row-actions')]; if (!ra.length) return;
+      ra.forEach((r) => { r.style.width = 'max-content'; });
+      const need = Math.max(...ra.map((r) => r.getBoundingClientRect().width)) + 20;
+      ra.forEach((r) => { r.style.width = ''; });
+      if (need > 60) { w[w.length - 1] = Math.ceil(need); apply(); }
+    };
+    apply(); fitAct(); if (document.fonts?.ready) document.fonts.ready.then(fitAct);
     ths.slice(0, -1).forEach((th, i) => {
       const h = document.createElement('span'); h.className = 'col-rz'; h.title = 'Geser untuk mengubah lebar kolom (klik ganda = bawaan)';
       th.appendChild(h);

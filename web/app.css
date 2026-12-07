@@ -1185,3 +1185,4 @@ table.xl tr.xl-P td, table.xl tr.xl-K td { background: #fff; }
 .col-rz:hover::after, .col-rz.on::after { background: var(--primary, #2f7de1); }
 #sppd-table.rsz td:last-child { overflow: visible; }
 #sppd-table.rsz td:last-child .row-actions { flex-wrap: nowrap; white-space: nowrap; }
+#sppd-table.rsz td:last-child .row-actions { justify-content: flex-start; }
