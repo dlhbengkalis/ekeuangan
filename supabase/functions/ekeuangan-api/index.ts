@@ -1768,7 +1768,7 @@ async function handle(req: Request): Promise<Response> {
       if (!r.tanggal) throw new HttpError(400, 'Tanggal wajib diisi.');
       if (!IBKU_KATEGORI.includes(r.kategori)) throw new HttpError(400, 'Kategori transaksi tidak dikenal.');
       if (r.mk !== 'M' && r.mk !== 'K') throw new HttpError(400, 'M/K harus M (penerimaan) atau K (pengeluaran).');
-      if (!(r.jumlah > 0)) throw new HttpError(400, 'Jumlah harus lebih dari 0.');
+      if (!(r.jumlah > 0) && !r.sppdId) throw new HttpError(400, 'Jumlah harus lebih dari 0.');
       if (BELANJA_KAT.has(r.kategori) && (!r.kodeDpa || !r.kodeBelanja)) throw new HttpError(400, 'Kode DPA dan Kode Belanja wajib untuk transaksi belanja.');
       if (r.jenisDana && !(r.jenisDana in JENIS_KEY)) throw new HttpError(400, 'Jenis dana harus UP/GU, TU, LSG, LSB SKPD, atau LSB.');
       return { r, pasangan: b.pasangan === true };

@@ -1202,13 +1202,13 @@
         <div class="field"><label>Pencatatan oleh</label><input class="input" name="pencatat" value="${esc(S.buku && !['BP', 'ALL'].includes(S.buku) ? S.buku : BP_NAME)}"></div>
         <div class="field"><label>Kode DPA (sub kegiatan)</label><select class="input" name="kodeDpa"><option value="">—</option>${subs.map((x) => `<option value="${esc(x.kode)}">${esc(x.kode)} — ${esc(x.nama.slice(0, 90))}</option>`).join('')}</select></div>
         <div class="field"><label>Kode belanja</label><select class="input" name="kodeBelanja">${rekOpts('', '')}</select></div>
-        <div class="field"><label>Jumlah (Rp)</label><input class="input" name="jumlah" inputmode="numeric" style="text-align:right" value="${total ? rp(total) : ''}" required></div>
+        <div class="field"><label>Jumlah (Rp)</label><input class="input" name="jumlah" inputmode="numeric" style="text-align:right" value="${rp(total || 0)}"></div>
         <div class="field" style="grid-column:1/-1"><label>Uraian</label><textarea class="input" name="uraian" rows="2" required>${esc(uraian)}</textarea></div></div>`;
       const bgx = modal('Tambah ke BKU', html, async (fd) => {
         const body = Object.fromEntries(fd.entries());
         body.mk = 'K'; body.jumlah = Math.round(parseNum(body.jumlah)); body.rekanan = mm.namaPegawai || ''; body.sppdId = mm.id;
         if (!body.kodeDpa || !body.kodeBelanja) throw new Error('Pilih Kode DPA dan Kode belanja.');
-        if (!(body.jumlah > 0)) throw new Error('Jumlah harus lebih dari 0.');
+        if (!(body.jumlah >= 0)) body.jumlah = 0;
         const r = await api(`${base}/ibku`, { method: 'POST', body });
         const no = r.rows?.[0]?.noBku || body.noBku;
         await api(`${base}/sppd/${encodeURIComponent(mm.id)}`, { method: 'PUT', body: { jenis: mm.jenis, noBku: no, namaPegawai: mm.namaPegawai, keperluan: mm.keperluan, instansiTujuan: mm.instansiTujuan, kotaTujuan: mm.kotaTujuan, sptNo: mm.sptNo, sptTgl: mm.sptTgl, sppdNo: mm.sppdNo, berangkat: mm.berangkat, kembali: mm.kembali,
