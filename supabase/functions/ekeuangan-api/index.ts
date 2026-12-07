@@ -318,7 +318,7 @@ export interface IbkuLine {
   id: string; noBku: string; tanggal: string; uraian: string; jumlah: number; kategori: string; mk: string;
   kodeDpa: string; kodeBelanja: string; jenisDana: string; pencatat: string;
   spmNo?: string; spmTgl?: string | null; sp2dNo?: string; sp2dTgl?: string | null; noCek?: string; nilaiSp2d?: number;
-  nilaiSpjPajak?: number; ntpn?: string; billing?: string; kodeAkun?: string; kodeJenisPajak?: string;
+  nilaiSpjPajak?: number; ntpn?: string; billing?: string; kodeAkun?: string; kodeJenisPajak?: string; dibuat?: string;
   rekanan?: string; npwp?: string; sppdId?: string | null;
 }
 export interface IbkuOpts { bulan?: string | null; buku?: string | null; opening?: Any | null; extraBulan?: string[] }
@@ -912,7 +912,7 @@ const lineRow = (r: Any): IbkuLine => ({
   kategori: r.kategori, mk: r.mk, kodeDpa: r.kode_dpa, kodeBelanja: r.kode_belanja, jenisDana: r.jenis_dana, pencatat: r.pencatat,
   spmNo: r.spm_no, spmTgl: iso(r.spm_tgl), sp2dNo: r.sp2d_no, sp2dTgl: iso(r.sp2d_tgl), noCek: r.no_cek, nilaiSp2d: Number(r.nilai_sp2d),
   nilaiSpjPajak: Number(r.nilai_spj_pajak), ntpn: r.ntpn, billing: r.billing, kodeAkun: r.kode_akun, kodeJenisPajak: r.kode_jenis_pajak,
-  rekanan: r.rekanan, npwp: r.npwp, sppdId: r.sppd_id,
+  rekanan: r.rekanan, npwp: r.npwp, sppdId: r.sppd_id, dibuat: r.dibuat ? new Date(r.dibuat).toISOString() : '',
 });
 async function loadIbku(): Promise<{ lines: IbkuLine[]; opening: Any | null; extra: string[] }> {
   const [rows, st, per] = await Promise.all([
@@ -1830,6 +1830,7 @@ async function handle(req: Request): Promise<Response> {
       bayar30: !!r.bayar_30, transportDarat: Number(r.transport_darat), transportLaut: Number(r.transport_laut), transportTaksi: Number(r.transport_taksi),
       kontribusi: Number(r.kontribusi), representasi: Number(r.representasi), hotel: r.hotel || {}, tiket: r.tiket || {},
       status: r.status || 'Menunggu', statusBayar: r.status_bayar || 'Belum', catatanStatus: r.catatan_status || '', laporan: r.laporan || {},
+      dibuat: r.dibuat ? new Date(r.dibuat).toISOString() : '',
     });
     if (!key && m === 'GET') {
       const rows = await sql`select * from ekeuangan.sppd order by berangkat nulls last, urut`;

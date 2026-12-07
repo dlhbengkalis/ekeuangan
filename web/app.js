@@ -732,12 +732,13 @@
     const fin = (x) => { x.jns = jnsOf(x); x.status = x.m?.status || 'Menunggu'; x.bayar = x.bku ? 'Dibayar' : (x.m?.statusBayar || 'Belum'); x.total = x.m ? sppdTotal(x.m).total : 0; return x; };
     const items = [...uniq.values()].map((l) => {
       const p = parseSppdUraian(l.uraian), m = master.get(l.noBku);
-      return fin({ key: m ? m.id : '', bku: l, m, noBku: l.noBku, tglBku: l.tanggal, sptNo: m?.sptNo || '', sptTgl: m?.sptTgl || '',
+      return fin({ dibuat: (m?.dibuat || l.dibuat || ''), key: m ? m.id : '', bku: l, m, noBku: l.noBku, tglBku: l.tanggal, sptNo: m?.sptNo || '', sptTgl: m?.sptTgl || '',
         nama: fmtNama(m?.namaPegawai || p.nama), sppdNo: m?.sppdNo || p.sppdNo, tujuan: m?.kotaTujuan || p.kec, maksud: m?.keperluan || p.maksud, nilai: Number(l.jumlah) || 0, p });
     });
     const bkuNos = new Set(items.map((x) => x.noBku));
-    for (const m of S.sppd) if (!m.noBku || !bkuNos.has(m.noBku)) items.push(fin({ key: m.id, m, noBku: m.noBku || '', tglBku: '', sptNo: m.sptNo, sptTgl: m.sptTgl, nama: fmtNama(m.namaPegawai), sppdNo: m.sppdNo, tujuan: m.kotaTujuan, maksud: m.keperluan, nilai: sppdTotal(m).total, manual: true }));
-    items.sort((a, b) => String(a.tglBku || '9').localeCompare(String(b.tglBku || '9')) || String(a.noBku).localeCompare(String(b.noBku), 'en', { numeric: true }));
+    for (const m of S.sppd) if (!m.noBku || !bkuNos.has(m.noBku)) items.push(fin({ dibuat: m.dibuat || '', key: m.id, m, noBku: m.noBku || '', tglBku: '', sptNo: m.sptNo, sptTgl: m.sptTgl, nama: fmtNama(m.namaPegawai), sppdNo: m.sppdNo, tujuan: m.kotaTujuan, maksud: m.keperluan, nilai: sppdTotal(m).total, manual: true }));
+    // terbaru dientri di atas (waktu entri); bila sama, nomor BKU terbesar dulu
+    items.sort((a, b) => String(b.dibuat || '').localeCompare(String(a.dibuat || '')) || String(b.noBku).localeCompare(String(a.noBku), 'en', { numeric: true }));
     S.sppdItems = items;
     S.sppdTarik = null;
     const q = (S.sppdQ || '').toLowerCase();
