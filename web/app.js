@@ -663,6 +663,13 @@
   };
   // Baris SPPD otomatis dari BKU: pengeluaran (K) dengan kode belanja 5.1.02.04.001*; uraian diekstrak
   const SPPD_KB = '5.1.02.04.001';
+  // nama pegawai: huruf besar semua, kecuali gelar (gelar depan seperti Hj./Drs. dan gelar belakang setelah koma dipertahankan)
+  const fmtNama = (v) => {
+    const t = String(v || '').replace(/\s+/g, ' ').trim(); if (!t) return '';
+    const i = t.indexOf(','), head = i < 0 ? t : t.slice(0, i), tail = i < 0 ? '' : t.slice(i);
+    const m = head.match(/^((?:(?:Hj|H|Drs|Dra|Dr|Ir|Prof|drg|dr)\.?\s+)*)(.*)$/i);
+    return (m[1] || '') + m[2].toUpperCase() + tail;
+  };
   const parseSppdUraian = (u) => {
     const t = String(u || '').replace(/\s+/g, ' ').trim();
     const nama = (t.match(/\bAn\.?\s*(.+?)\s+dalam rangka\b/i) || [])[1] || '';
@@ -702,7 +709,7 @@
   const spDirty = () => { S.sppdBase = null; S.spm = null; };
   async function sppdEnsure(it) {
     if (it.m) return it.m.id;
-    const r = await api('/api/penatausahaan/sppd', { method: 'POST', body: { jenis: it.jns === 'biasa' ? 'luar' : 'dalam', noBku: it.noBku, namaPegawai: it.nama || '(tanpa nama)', keperluan: it.maksud, kotaTujuan: it.tujuan, sppdNo: it.sppdNo, hotel: {}, tiket: { pergi: {}, pulang: {} } } });
+    const r = await api('/api/penatausahaan/sppd', { method: 'POST', body: { jenis: it.jns === 'biasa' ? 'luar' : 'dalam', noBku: it.noBku, namaPegawai: fmtNama(it.nama) || '(tanpa nama)', keperluan: it.maksud, kotaTujuan: it.tujuan, sppdNo: it.sppdNo, hotel: {}, tiket: { pergi: {}, pulang: {} } } });
     return r.id;
   }
   async function pageSppd() {
@@ -726,10 +733,10 @@
     const items = [...uniq.values()].map((l) => {
       const p = parseSppdUraian(l.uraian), m = master.get(l.noBku);
       return fin({ key: m ? m.id : '', bku: l, m, noBku: l.noBku, tglBku: l.tanggal, sptNo: m?.sptNo || '', sptTgl: m?.sptTgl || '',
-        nama: m?.namaPegawai || p.nama, sppdNo: m?.sppdNo || p.sppdNo, tujuan: m?.kotaTujuan || p.kec, maksud: m?.keperluan || p.maksud, nilai: Number(l.jumlah) || 0, p });
+        nama: fmtNama(m?.namaPegawai || p.nama), sppdNo: m?.sppdNo || p.sppdNo, tujuan: m?.kotaTujuan || p.kec, maksud: m?.keperluan || p.maksud, nilai: Number(l.jumlah) || 0, p });
     });
     const bkuNos = new Set(items.map((x) => x.noBku));
-    for (const m of S.sppd) if (!m.noBku || !bkuNos.has(m.noBku)) items.push(fin({ key: m.id, m, noBku: m.noBku || '', tglBku: '', sptNo: m.sptNo, sptTgl: m.sptTgl, nama: m.namaPegawai, sppdNo: m.sppdNo, tujuan: m.kotaTujuan, maksud: m.keperluan, nilai: sppdTotal(m).total, manual: true }));
+    for (const m of S.sppd) if (!m.noBku || !bkuNos.has(m.noBku)) items.push(fin({ key: m.id, m, noBku: m.noBku || '', tglBku: '', sptNo: m.sptNo, sptTgl: m.sptTgl, nama: fmtNama(m.namaPegawai), sppdNo: m.sppdNo, tujuan: m.kotaTujuan, maksud: m.keperluan, nilai: sppdTotal(m).total, manual: true }));
     items.sort((a, b) => String(a.tglBku || '9').localeCompare(String(b.tglBku || '9')) || String(a.noBku).localeCompare(String(b.noBku), 'en', { numeric: true }));
     S.sppdItems = items;
     S.sppdTarik = null;
@@ -1052,7 +1059,7 @@
     const spm = S.spm || { pegawai: [], tujuan: [] };
     const tuj = [...new Set([...spm.tujuan.map((r) => r.nama)])];
     const names = g ? g.members.map((y) => (pegFind(y.nama) || {}).nama || y.nama) : [''];
-    const pegOpts = (v) => { const L = spm.pegawai.map((r) => r.nama); if (v && !L.includes(v)) L.unshift(v); return `<option value="">— pilih pegawai —</option>${L.map((n) => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}`; };
+    const pegOpts = (v) => { v = fmtNama(v); const L = spm.pegawai.map((r) => fmtNama(r.nama)); if (v && !L.includes(v)) L.unshift(v); return `<option value="">— pilih pegawai —</option>${L.map((n) => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}`; };
     const pegRow = (v) => `<div class="peg-row"><select class="input" name="peg">${pegOpts(v)}</select><button type="button" class="icon-btn" data-peg-del title="Hapus pegawai">${ic('x')}</button></div>`;
     const dasarRow = (v) => `<div class="peg-row"><input class="input" name="dasar" placeholder="Dasar SPT (peraturan / surat / nota dinas)" value="${esc(v)}"><button type="button" class="icon-btn" data-peg-del title="Hapus dasar">${ic('x')}</button></div>`;
     const dasar0 = (m.laporan?.dasar || []);
@@ -1085,7 +1092,7 @@
       <div id="peg-list" style="grid-column:1/-1">${names.map(pegRow).join('')}</div>
       <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="peg-add">${ic('plus')} Tambah pegawai</button></div></div>`;
     const bg = modal(edit ? 'Edit SPT' : 'Tambah SPT', html, async (fd) => {
-      const names2 = [...new Set(fd.getAll('peg').map((v) => String(v).trim()).filter(Boolean))];
+      const names2 = [...new Set(fd.getAll('peg').map((v) => fmtNama(v)).filter(Boolean))];
       if (!names2.length) throw new Error('Isi minimal satu nama pegawai.');
       const sv = (k) => String(fd.get(k) || '');
       const common = { sptNo: sv('sptNo'), sptTgl: sv('sptTgl'), keperluan: sv('keperluan'), kotaTujuan: [...new Set(fd.getAll('tujuan').map((v) => String(v).trim()).filter(Boolean))].join(', '), instansiTujuan: [...new Set(fd.getAll('instansi').map((v) => String(v).trim()).filter(Boolean))].join('; '), berangkat: sv('berangkat'), kembali: sv('kembali') };
@@ -1097,7 +1104,7 @@
       for (const n of names2) {
         const mem = exist.find((y) => y.nama === n) || exist.find((y) => nmKey(y.nama) === nmKey(n));
         let id = mem?.m?.id;
-        if (id) await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...full(mem.m), ...common } });
+        if (id) await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...full(mem.m), ...common, namaPegawai: n } });
         else id = (await api('/api/penatausahaan/sppd', { method: 'POST', body: { ...empty, jenis: mem ? (mem.jns === 'biasa' ? 'luar' : 'dalam') : sv('jenis'), noBku: mem?.noBku || '', sppdNo: mem?.sppdNo || '', namaPegawai: n, ...common } })).id;
         await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}/laporan`, { method: 'PUT', body: { ...(mem?.m?.laporan || {}), dasar, notaNo: sv('notaNo'), notaTgl: sv('notaTgl'), ttdSpt: sv('ttdSpt') } });
       }
@@ -1135,7 +1142,7 @@
     const ttl = { pegawai: 'Pegawai', tujuan: 'Tujuan Perjalanan', ttd: 'Penandatangan' }[kind] || BIAYA_K.find((b) => b[0] === kind)[1];
     const bgm = modal(`${edit ? 'Ubah' : 'Tambah'} ${ttl}`, html, async (fd) => {
       const body = Object.fromEntries(fd.entries());
-      if (kind === 'pegawai') { const out = body.status === 'Outsourcing'; body.unit = body.status; if (out) { body.pangkat = ''; body.golongan = ''; } delete body.status; }
+      if (kind === 'pegawai') { body.nama = fmtNama(body.nama); const out = body.status === 'Outsourcing'; body.unit = body.status; if (out) { body.pangkat = ''; body.golongan = ''; } delete body.status; }
       if ('nilai' in body) body.nilai = parseNum(body.nilai);
       if ('urut' in body) body.urut = parseNum(body.urut) || 0;
       await api(`/api/penatausahaan/sppd-master/${kind}${edit ? '/' + r.id : ''}`, { method: edit ? 'PUT' : 'POST', body });
@@ -1190,7 +1197,7 @@
     const bg = modal(edit || fromList ? 'Edit Perjalanan Dinas' : 'Tambah Perjalanan Dinas', html, async (fd) => {
       const g = (k) => String(fd.get(k) || '');
       const fl = (w) => Object.fromEntries(['asal', 'tujuan', 'harga', 'tanggal', 'maskapai', 'kode', 'kursi', 'booking', 'noTiket'].map((k) => [k, g(`${w}_${k}`)]));
-      const body = { jenis: g('jenis'), noBku: g('noBku'), namaPegawai: g('namaPegawai'), keperluan: g('keperluan'), instansiTujuan: g('instansiTujuan'), kotaTujuan: g('kotaTujuan'),
+      const body = { jenis: g('jenis'), noBku: g('noBku'), namaPegawai: fmtNama(g('namaPegawai')), keperluan: g('keperluan'), instansiTujuan: g('instansiTujuan'), kotaTujuan: g('kotaTujuan'),
         sptNo: g('sptNo'), sptTgl: g('sptTgl'), sppdNo: g('sppdNo'), berangkat: g('berangkat'), kembali: g('kembali'), uangHarian: parseNum(g('uangHarian')), bayar30: fd.get('bayar30') === 'on',
         transportDarat: parseNum(g('transportDarat')), transportLaut: parseNum(g('transportLaut')), transportTaksi: parseNum(g('transportTaksi')), kontribusi: parseNum(g('kontribusi')), representasi: parseNum(g('representasi')),
         hotel: { menginap: g('h_menginap') || g('namaPegawai'), nama: g('h_nama'), alamat: g('h_alamat'), kamar: g('h_kamar'), checkin: g('h_checkin'), checkout: g('h_checkout'), perMalam: String(parseNum(g('h_perMalam')) || '') },
