@@ -680,8 +680,17 @@
     ['penginapan', 'Biaya Penginapan', 'Tujuan / Kota', 'Tingkat / Golongan', 'Tarif per malam (Rp)'],
     ['harian', 'Uang Harian', 'Tujuan / Provinsi', 'Tingkat / Golongan', 'Tarif per hari (Rp)'],
     ['representatif', 'Representatif', 'Tujuan / Kota', 'Tingkat / Jabatan', 'Tarif per hari (Rp)'],
-    ['tiket', 'Tiket Pesawat', 'Rute (asal - tujuan)', 'Kelas', 'Tarif (Rp)'],
+    ['tiket', 'Tiket Pesawat', 'Tujuan', 'Kelas', 'Tarif pergi-pulang (Rp)'],
+    ['batas', 'Batas Lama', 'Tujuan', 'Tingkat (kosong = semua)', 'Maks. hari perjalanan'],
   ];
+  const TINGKAT = ['Eselon II', 'Eselon III / Gol. IV', 'Eselon IV / Gol. III, II, I'];
+  // tingkat biaya pegawai: Kepala Dinas = Eselon II; Kabid/Sekretaris atau Gol. IV = Eselon III; selain itu Eselon IV / Gol. III ke bawah (PPPK/PW/outsourcing ikut tingkat terendah)
+  const tingkatOf = (p) => {
+    const j = String(p?.jabatan || '').trim(), g = String(p?.golongan || '').trim().toUpperCase();
+    if (/^kepala dinas\b/i.test(j)) return TINGKAT[0];
+    if (/^(kepala bidang|sekretaris)\b/i.test(j) || /^IV\b/.test(g)) return TINGKAT[1];
+    return TINGKAT[2];
+  };
   async function loadSpm() {
     if (S.spm) return;
     const g = (p) => api(p).then((r) => r.rows).catch(() => []);
@@ -774,12 +783,12 @@
       const bk = BIAYA_K.find((b) => b[0] === kind);
       const cols = bk ? [bk[2], 'Jenis', bk[3], bk[4]] : { pegawai: ['No.', 'Nama', 'NIP / NIR', 'Pangkat / Gol.', 'Jabatan', 'Status'], tujuan: ['Nama Tujuan', 'Jenis', 'Provinsi'], }[kind];
       const jl = (j) => (j === 'luar' ? 'Luar daerah' : 'Dalam daerah');
-      const cell = bk ? (r) => [`<b>${esc(r.tujuan)}</b>`, jl(r.jenis), esc(r.tingkat), rp(r.nilai)] : { pegawai: (r) => [esc(r.urut || ''), `<b>${esc(r.nama)}</b>`, esc(r.nip), esc(r.pangkat && r.golongan ? `${r.pangkat} (${r.golongan})` : (r.pangkat || r.golongan || '')), esc(r.jabatan), ['ASN', 'PPPK', 'PPPK PW', 'Outsourcing'].includes(r.unit) ? r.unit : 'ASN'], tujuan: (r) => [`<b>${esc(r.nama)}</b>`, jl(r.jenis), esc(r.provinsi)]}[kind];
+      const cell = bk ? (r) => [`<b>${esc(r.tujuan)}</b>`, jl(r.jenis), esc(r.tingkat), kind === 'batas' ? `${r.nilai} hari` : rp(r.nilai)] : { pegawai: (r) => [esc(r.urut || ''), `<b>${esc(r.nama)}</b>`, esc(r.nip), esc(r.pangkat && r.golongan ? `${r.pangkat} (${r.golongan})` : (r.pangkat || r.golongan || '')), esc(r.jabatan), ['ASN', 'PPPK', 'PPPK PW', 'Outsourcing'].includes(r.unit) ? r.unit : 'ASN'], tujuan: (r) => [`<b>${esc(r.nama)}</b>`, jl(r.jenis), esc(r.provinsi)]}[kind];
       const rows = (S.spm[kind] || []).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
       const numc = bk ? [3] : [];
       content = `<div class="seg sp-tabs" style="margin-bottom:10px;max-width:100%;overflow-x:auto">${[['pegawai', 'Pegawai'], ['tujuan', 'Tujuan Perjalanan'], ...BIAYA_K.map((b) => [b[0], b[1]])].map(([k, l]) => `<button class="${k === kind ? 'on' : ''}" data-act="sp-kind" data-kind="${k}">${l}</button>`).join('')}</div>
         <div class="table-wrap"><table class="data${kind === 'pegawai' ? ' sp-peg-tbl' : ''}"><thead><tr>${cols.map((c, i) => `<th${numc.includes(i) ? ' class="num"' : ''}>${c}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r) => `<tr data-mid="${r.id}">${cell(r).map((c, i) => `<td${numc.includes(i) ? ' class="num"' : ''}>${c}</td>`).join('')}<td><div class="row-actions">${W ? `<button class="icon-btn" title="Ubah" data-act="sp-m-edit">${ic('edit')}</button>` : ''}</div></td></tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="empty">Belum ada data.</td></tr>`}</tbody></table></div>
-        ${bk && ['transport', 'penginapan', 'harian'].includes(kind) ? '<p class="muted small">Tarif ini mengisi otomatis kolom terkait pada form perjalanan bila Tujuan cocok dengan nama di sini. Sesuaikan dengan Peraturan Bupati / SBU yang berlaku (verifikasi ke regulasi terbaru).</p>' : ''}`;
+        ${bk && ['transport', 'penginapan', 'harian', 'representatif', 'tiket', 'batas'].includes(kind) ? '<p class="muted small">Tarif ini mengisi otomatis kolom terkait pada form perjalanan (Edit/Tambah Perjalanan Dinas) bila Nama Pegawai (menentukan tingkat) dan Tujuan cocok dengan data master, serta mengikuti lama hari. Tingkat: Eselon II, Eselon III / Gol. IV, Eselon IV / Gol. III, II, I; kosong = berlaku untuk semua tingkat. Sesuaikan dengan Peraturan Bupati / SBU yang berlaku (verifikasi ke regulasi terbaru).</p>' : ''}`;
     }
     const addBtn = !W ? '' : tab === 'master' ? `<button class="btn primary btn-xs" data-act="sp-m-add">${ic('plus')} Tambah</button>` : (tab === 'spt' ? `<button class="btn primary btn-xs" data-act="spt-add">${ic('plus')} Tambah SPT</button>` : `<button class="btn primary btn-xs" data-act="sppd-add">${ic('plus')} Tambah SPPD</button>`);
     const jnsSel = tab !== 'master' ? `<select class="input" id="sp-jns" style="width:210px"><option value="">Semua Perjalanan Dinas</option><option value="biasa" ${S.sppdJns === 'biasa' ? 'selected' : ''}>Perjalanan Dinas Biasa</option><option value="kota" ${S.sppdJns === 'kota' ? 'selected' : ''}>Perjalanan Dinas Dalam Kota</option></select>` : '';
@@ -1091,20 +1100,41 @@
     $$('.rp-in', f).forEach((el) => { el.addEventListener('input', () => { rpLive(el); total(); }); el.addEventListener('blur', () => rpBlur(el)); });
     ['berangkat', 'kembali', 'h_checkin', 'h_checkout'].forEach((n) => f[n].addEventListener('change', total));
     f.bayar30.addEventListener('change', total);
-    // Standar Biaya: isi otomatis uang harian, penginapan/malam, transport darat dan jenis bila Tujuan cocok
+    // Standar Biaya: isi otomatis uang harian, penginapan, representasi, transport, taksi, tiket menurut tingkat pegawai, tujuan dan lama hari
     const hint = document.createElement('div'); hint.className = 'muted small'; hint.style.cssText = 'grid-column:1/-1;margin-top:-4px;display:none'; f.kotaTujuan.closest('.field').parentNode.insertBefore(hint, f.kotaTujuan.closest('.field').nextSibling);
+    const AUTO = ['uangHarian', 'representasi', 'transportDarat', 'transportTaksi', 'h_perMalam', 'pergi_harga', 'pulang_harga', 'h_checkin', 'h_checkout', 'pergi_tanggal', 'pulang_tanggal', 'pergi_asal', 'pergi_tujuan', 'pulang_asal', 'pulang_tujuan'];
+    // kolom yang diisi manual oleh pengguna tidak ditimpa; kolom hasil isi otomatis ikut diperbarui
+    AUTO.forEach((n) => { if (f[n]) f[n].addEventListener('input', (e) => { if (e.isTrusted) delete f[n].dataset.auto; }); });
     const applyStd = () => {
       const kt = f.kotaTujuan.value.trim().toLowerCase();
-      const fd = (k) => (spm[k] || []).find((r) => (r.tujuan || '').toLowerCase() === kt);
-      const hr = fd('harian'), pg = fd('penginapan'), tr = fd('transport');
-      if (!hr && !pg && !tr) { hint.style.display = 'none'; return; }
-      const put = (n, val) => { if (val && !parseNum(f[n].value)) { f[n].value = `${rp(val)},00`; } };
-      if (hr) put('uangHarian', hr.nilai); if (pg) put('h_perMalam', pg.nilai); if (tr) put('transportDarat', tr.nilai);
-      f.jenis.value = (hr || pg || tr).jenis;
-      hint.style.display = ''; hint.textContent = `Tarif master ${f.kotaTujuan.value.trim()}: uang harian Rp ${rp(hr?.nilai || 0)} · penginapan Rp ${rp(pg?.nilai || 0)}/malam · transport Rp ${rp(tr?.nilai || 0)} (hanya mengisi kolom yang masih kosong).`;
+      const rows = (k) => (spm[k] || []).filter((r) => (r.tujuan || '').toLowerCase() === kt);
+      const peg = (spm.pegawai || []).find((r) => String(r.nama).trim().toLowerCase() === f.namaPegawai.value.trim().toLowerCase());
+      const tk = peg ? tingkatOf(peg) : '';
+      const pick = (k) => { const a = rows(k); return a.find((r) => r.tingkat === tk) || a.find((r) => !r.tingkat); };
+      const nil = (k, tg) => { const a = rows(k).filter((r) => r.tingkat === tg); return a.length ? a[0] : null; };
+      if (!rows('harian').length && !rows('penginapan').length && !rows('transport').length && !rows('tiket').length) { hint.style.display = 'none'; return; }
+      const hari = f.berangkat.value && f.kembali.value ? dayDiff(f.berangkat.value, f.kembali.value) + 1 : 0;
+      const put = (n, val) => { const el = f[n]; if (!el || val == null) return; const kosong = typeof val === 'number' ? !parseNum(el.value) : !String(el.value).trim(); if (!kosong && !el.dataset.auto) return; el.value = typeof val === 'number' ? (val ? `${rp(val)}` : '') : val; if (el.value) el.dataset.auto = '1'; else delete el.dataset.auto; };
+      const hr = pick('harian'), pg = pick('penginapan'), rep = pick('representatif');
+      const dr = nil('transport', 'Darat'), tx = nil('transport', 'Taksi'), tt = rows('tiket')[0];
+      if (hr) put('uangHarian', hr.nilai);
+      if (pg) put('h_perMalam', pg.nilai); else put('h_perMalam', 0);
+      put('representasi', rep && hari ? rep.nilai * hari : 0);
+      put('transportDarat', dr ? dr.nilai : 0); put('transportTaksi', tx ? tx.nilai : 0);
+      if (tt) { put('pergi_harga', Math.round(tt.nilai / 2)); put('pulang_harga', tt.nilai - Math.round(tt.nilai / 2));
+        put('pergi_tanggal', f.berangkat.value); put('pulang_tanggal', f.kembali.value); put('pergi_asal', 'Pekanbaru'); put('pergi_tujuan', f.kotaTujuan.value.trim()); put('pulang_asal', f.kotaTujuan.value.trim()); put('pulang_tujuan', 'Pekanbaru'); }
+      if (!tt) { ['pergi_harga', 'pulang_harga'].forEach((n) => put(n, 0)); ['pergi_tanggal', 'pulang_tanggal', 'pergi_asal', 'pergi_tujuan', 'pulang_asal', 'pulang_tujuan'].forEach((n) => { if (f[n] && f[n].dataset.auto) put(n, ''); }); }
+      if (f.berangkat.value && f.kembali.value && hari > 1) { put('h_checkin', f.berangkat.value); put('h_checkout', f.kembali.value); }
+      f.jenis.value = (hr || pg || dr || tt)?.jenis || f.jenis.value;
+      const bt = rows('batas').find((r) => !r.tingkat || r.tingkat === tk);
+      const over = bt && hari > bt.nilai;
+      hint.style.display = ''; hint.style.color = over ? '#dc2626' : '';
+      hint.textContent = `Standar biaya ${f.kotaTujuan.value.trim()}${tk ? ` · ${tk}` : ' · pilih Nama Pegawai dari daftar agar tingkat terbaca'}: uang harian Rp ${rp(hr?.nilai || 0)}/hari · penginapan Rp ${rp(pg?.nilai || 0)}/malam · representasi Rp ${rp(rep?.nilai || 0)}/hari · transport Rp ${rp(dr?.nilai || 0)} · taksi Rp ${rp(tx?.nilai || 0)}${tt ? ` · tiket Rp ${rp(tt.nilai)} (PP)` : ''}. Lama ${hari || '-'} hari${bt ? ` (maks. ${bt.nilai} hari${over ? ' — MELEBIHI BATAS' : ''})` : ''}. Kolom yang sudah diisi manual tidak ditimpa.`;
       total();
     };
-    f.kotaTujuan.addEventListener('change', applyStd);
+    ['kotaTujuan', 'namaPegawai', 'berangkat', 'kembali'].forEach((n) => { f[n].addEventListener('change', applyStd); });
+    f.namaPegawai.addEventListener('input', () => { if (spm.pegawai.some((r) => r.nama === f.namaPegawai.value)) applyStd(); });
+    f.kotaTujuan.addEventListener('input', () => { if (tujNames.includes(f.kotaTujuan.value)) applyStd(); });
     total();
   }
 

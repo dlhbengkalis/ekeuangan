@@ -1907,7 +1907,7 @@ async function handle(req: Request): Promise<Response> {
   if (seg[1] === 'penatausahaan' && seg[2] === 'sppd-master') {
     const kind = seg[3], id = seg[4];
     const idn = id ? Number(id) : 0;
-    const BIAYA = ['transport', 'penginapan', 'harian', 'representatif', 'tiket'];
+    const BIAYA = ['transport', 'penginapan', 'harian', 'representatif', 'tiket', 'batas'];
     const kinds = ['pegawai', 'tujuan', 'standar', ...BIAYA];
     const isB = BIAYA.includes(kind);
     if (!kinds.includes(kind)) throw new HttpError(404, 'Data master tidak dikenal.');
