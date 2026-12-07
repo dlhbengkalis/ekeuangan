@@ -699,6 +699,23 @@
     if (/^(kepala bidang|sekretaris)\b/i.test(j) || /^IV\b/.test(g)) return TINGKAT[1];
     return TINGKAT[2];
   };
+  // Standar Biaya (tanpa form): hitung isian biaya SPPD menurut tingkat pegawai, tujuan dan lama hari; null bila tujuan tidak punya tarif di master
+  const stdBiaya = (nama, tujStr, ber, kem) => {
+    const spm = S.spm; if (!spm) return null;
+    const kts = splitTuj(tujStr).map((x) => x.toLowerCase());
+    const rows = (k) => (spm[k] || []).filter((r) => kts.includes((r.tujuan || '').toLowerCase()));
+    const mx = (a) => a.reduce((b, r) => (!b || Number(r.nilai) > Number(b.nilai) ? r : b), null);
+    const peg = pegFind(nama), tk = peg ? tingkatOf(peg) : '';
+    const pick = (k) => { const a = rows(k); const x = a.filter((r) => r.tingkat === tk); return mx(x.length ? x : a.filter((r) => !r.tingkat)); };
+    if (!rows('harian').length && !rows('penginapan').length && !rows('transport').length && !rows('tiket').length) return null;
+    const hari = ber && kem ? dayDiff(ber, kem) + 1 : 0;
+    const hr = pick('harian'), pg = pick('penginapan'), rep = pick('representatif');
+    const dr = mx(rows('transport').filter((r) => r.tingkat === 'Darat')), tx = mx(rows('transport').filter((r) => r.tingkat === 'Taksi')), tt = mx(rows('tiket'));
+    const half = tt ? Math.round(tt.nilai / 2) : 0, tj = String(tujStr || '').trim();
+    return { uangHarian: hr ? Number(hr.nilai) : 0, representasi: rep && hari ? Number(rep.nilai) * hari : 0, transportDarat: dr ? Number(dr.nilai) : 0, transportTaksi: tx ? Number(tx.nilai) : 0,
+      hotel: { perMalam: pg ? String(pg.nilai) : '', checkin: hari > 1 ? ber : '', checkout: hari > 1 ? kem : '' },
+      tiket: tt ? { pergi: { tanggal: ber, asal: 'Pekanbaru', tujuan: tj, harga: String(half) }, pulang: { tanggal: kem, asal: tj, tujuan: 'Pekanbaru', harga: String(tt.nilai - half) } } : null };
+  };
   async function loadSpm() {
     if (S.spm) return;
     const g = (p) => api(p).then((r) => r.rows).catch(() => []);
@@ -1113,9 +1130,12 @@
       const dasar = fd.getAll('dasar').map((v) => String(v).trim()).filter(Boolean);
       for (const [pi, n] of names2.entries()) {
         const mem = exist.find((y) => y.nama === n) || exist.find((y) => nmKey(y.nama) === nmKey(n));
+        const sd = stdBiaya(n, common.kotaTujuan, common.berangkat, common.kembali);
+        const kosongB = (mm) => !mm || !(Number(mm.uangHarian) || Number(mm.transportDarat) || Number(mm.transportLaut) || Number(mm.transportTaksi) || Number(mm.kontribusi) || Number(mm.representasi) || Number(mm.hotel?.perMalam) || Number(mm.tiket?.pergi?.harga) || Number(mm.tiket?.pulang?.harga));
+        const stdF = (mm) => (sd && kosongB(mm) ? { uangHarian: sd.uangHarian, representasi: sd.representasi, transportDarat: sd.transportDarat, transportTaksi: sd.transportTaksi, hotel: { ...(mm?.hotel || {}), ...sd.hotel, menginap: n }, tiket: sd.tiket || mm?.tiket || { pergi: {}, pulang: {} } } : {});
         let id = mem?.m?.id;
-        if (id) await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...full(mem.m), ...common, namaPegawai: n } });
-        else id = (await api('/api/penatausahaan/sppd', { method: 'POST', body: { ...empty, jenis: mem ? (mem.jns === 'biasa' ? 'luar' : 'dalam') : sv('jenis'), noBku: mem?.noBku || '', sppdNo: mem?.sppdNo || '', namaPegawai: n, ...common } })).id;
+        if (id) await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...full(mem.m), ...stdF(mem.m), ...common, namaPegawai: n } });
+        else id = (await api('/api/penatausahaan/sppd', { method: 'POST', body: { ...empty, ...stdF(null), jenis: mem ? (mem.jns === 'biasa' ? 'luar' : 'dalam') : sv('jenis'), noBku: mem?.noBku || '', sppdNo: mem?.sppdNo || '', namaPegawai: n, ...common } })).id;
         await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}/laporan`, { method: 'PUT', body: { ...(mem?.m?.laporan || {}), dasar, notaNo: sv('notaNo'), notaTgl: sv('notaTgl'), ttdSpt: sv('ttdSpt'), ttdNd: sv('ttdNd'), ttdJenis: sv('ttdJenis') === 'tte' ? 'tte' : 'basah', ttdJenisSpt: sv('ttdJenisSpt') === 'tte' ? 'tte' : 'basah', pegUrut: pi + 1 } });
       }
       for (const mem of exist) if (!names2.some((n) => n === mem.nama || nmKey(n) === nmKey(mem.nama)) && mem.m) await api(`/api/penatausahaan/sppd/${encodeURIComponent(mem.m.id)}`, { method: 'PUT', body: { ...full(mem.m), sptNo: '', sptTgl: '' } });
@@ -1300,6 +1320,7 @@
     ['kotaTujuan', 'namaPegawai', 'berangkat', 'kembali'].forEach((n) => { f[n].addEventListener('change', applyStd); });
     f.namaPegawai.addEventListener('input', () => { if (spm.pegawai.some((r) => r.nama === f.namaPegawai.value)) applyStd(); });
     f.kotaTujuan.addEventListener('input', () => { if (tujNames.includes(f.kotaTujuan.value)) applyStd(); });
+    if (edit && !parseNum(f.uangHarian.value) && !parseNum(f.transportDarat.value) && !parseNum(f.h_perMalam.value) && !parseNum(f.pergi_harga.value)) applyStd();
     total();
   }
 
