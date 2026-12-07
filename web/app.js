@@ -340,6 +340,7 @@
         : `Realisasi keuangan RFK <b>belum cocok</b> dengan BKU s.d. ${per}: RFK Rp ${rp(c.totalRfk)}, BKU Rp ${rp(c.totalBku)}, selisih ${sel(c.selisih)}.`}
         <span class="muted small"> Realisasi fisik tidak punya pembanding di BKU; yang diperiksa kewajarannya terhadap keuangan.</span></div>
       <div class="table-wrap"><table class="data"><thead><tr><th>Bulan</th><th class="num">RFK (Rp)</th><th class="num">BKU (Rp)</th><th class="num">Selisih</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${!ok && canWrite() ? `<div style="margin-top:12px"><button class="btn-soft" data-act="rfk-sinkron-bku" title="Isi keuangan RFK bulan ber-BKU dengan belanja BKU (fisik tidak diubah)">Sesuaikan RFK dengan BKU</button> <span class="muted small">Mengganti realisasi keuangan RFK s.d. ${per} dengan belanja BKU; cadangan data lama disimpan.</span></div>` : ''}
       ${notes.length ? `<ul class="small" style="margin:10px 0 0 18px;padding:0">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
       ${c.rinci.length ? `<details style="margin-top:10px"><summary class="small" style="cursor:pointer">Rekening dengan selisih (${c.rinci.length}${c.rinci.length > 8 ? ', 8 terbesar' : ''})</summary>
         <div class="table-wrap"><table class="data"><thead><tr><th>Bulan</th><th>Rekening</th><th class="num">RFK (Rp)</th><th class="num">BKU (Rp)</th><th class="num">Selisih</th></tr></thead><tbody>${top}</tbody></table></div></details>` : ''}`;
@@ -1912,6 +1913,17 @@
     const act = a.dataset.act;
     const tr = a.closest('tr');
     try {
+      if (act === 'rfk-sinkron-bku') {
+        if (!confirm('Sesuaikan realisasi KEUANGAN RFK dengan belanja BKU untuk bulan yang sudah memiliki BKU?\n\nRealisasi fisik tidak diubah. Data lama dicadangkan. Belanja BKU yang belum terpetakan ke rekening RFK tidak ikut masuk.')) return;
+        a.disabled = true;
+        try {
+          const r = await api('/api/rfk/v2/sinkron-bku', { method: 'POST', body: {} });
+          S.rfk2 = null;
+          toast(r.sel ? `${r.sel} sel RFK disesuaikan dengan BKU (Rp ${rp(r.sebelum)} → Rp ${rp(r.sesudah)}).` : 'RFK sudah sama dengan BKU.');
+          render();
+        } finally { a.disabled = false; }
+        return;
+      }
       if (act === 'set-tab') { S.setTab = a.dataset.tab; render(); return; }
       if (act === 'set-add') {
         if (a.dataset.kind === 'pejabat') S.setM.pejabat.push({ bagian: 'Bidang baru', paNama: '', paNip: '', paJab: 'Kuasa Pengguna Anggaran', bpNama: '', bpNip: '', bpJab: 'Bendahara Pengeluaran Pembantu' });

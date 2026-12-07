@@ -1192,6 +1192,61 @@ async function handle(req: Request): Promise<Response> {
       for (const it of mm.items as Any[]) if (it.lv === 'R' && Array.isArray(ov[it.key])) it.pekerjaan = ov[it.key];
       return mm;
     };
+    // belanja BKU per rekening RFK per bulan (tahun anggaran aktif); tak = belanja yang tidak terpetakan; ada = bulan yang punya baris BKU
+    const hitungBku = async (master: Any) => {
+      const { ta } = await baseFor();
+      const keyOf = new Map<string, string>();
+      for (const it of master.items as Any[]) if (it.lv === 'R') keyOf.set(`${it.sub}|${it.kode}`, it.key);
+      const sums = new Map<string, number[]>();
+      const tak: number[] = Array(12).fill(0);
+      const ada = new Set<number>();
+      for (const l of (await loadIbku()).lines) {
+        if (!String(l.tanggal).startsWith(String(ta))) continue;
+        const mo = Number(String(l.tanggal).slice(5, 7));
+        if (mo >= 1 && mo <= 12) ada.add(mo);
+        if (!isBelanja(l)) continue;
+        const key = keyOf.get(`${l.kodeDpa}|${l.kodeBelanja}`);
+        if (!(mo >= 1 && mo <= 12)) continue;
+        if (!key) { tak[mo - 1] += num(l.jumlah); continue; }
+        (sums.get(key) || sums.set(key, Array(12).fill(0)).get(key)!)[mo - 1] += num(l.jumlah);
+      }
+      return { sums, tak, ada: [...ada].sort((x, y) => x - y) };
+    };
+    if (seg[3] === 'sinkron-bku' && seg.length === 4 && m === 'POST') {
+      // samakan realisasi KEUANGAN RFK (isian tersimpan) dengan belanja BKU untuk bulan yang sudah punya BKU; fisik tidak diubah
+      requireRole(me, ['admin', 'bendahara']);
+      const master = await loadMaster();
+      const { sums, tak, ada } = await hitungBku(master);
+      if (!ada.length) throw new HttpError(400, 'Belum ada data BKU pada tahun anggaran ini.');
+      const rows = await sql`select rek_key, bulan, fisik, keuangan from ekeuangan.rfk_real where bulan in ${sql(ada)}`;
+      const cur = new Map<string, Any>(rows.map((r: Any) => [`${r.rek_key}|${r.bulan}`, r]));
+      const todo: { key: string; bulan: number; f: number; k: number; lama: number }[] = [];
+      const keys = new Set<string>([...sums.keys(), ...rows.map((r: Any) => r.rek_key)]);
+      for (const key of keys) for (const bulan of ada) {
+        const baru = Math.round(((sums.get(key)?.[bulan - 1]) || 0) * 100) / 100;
+        const o = cur.get(`${key}|${bulan}`);
+        const lama = o ? Number(o.keuangan) : 0;
+        if (Math.abs(baru - lama) < 0.005) continue;
+        todo.push({ key, bulan, f: o ? Number(o.fisik) : 0, k: baru, lama });
+      }
+      if (todo.length) await sql.begin(async (tx: Any) => {
+        const cadangan = todo.map((c) => ({ key: c.key, bulan: c.bulan, fisik: c.f, keuangan: c.lama }));
+        await tx`insert into ekeuangan.pengaturan (key, value, diubah, diubah_oleh) values ('rfk_real_cadangan', ${sql.json({ waktu: new Date().toISOString(), bulan: ada, sel: cadangan })}, now(), ${me.id})
+          on conflict (key) do update set value = excluded.value, diubah = now(), diubah_oleh = excluded.diubah_oleh`;
+        for (const c of todo) {
+          if (!c.f && !c.k) await tx`delete from ekeuangan.rfk_real where rek_key = ${c.key} and bulan = ${c.bulan}`;
+          else await tx`insert into ekeuangan.rfk_real (rek_key, bulan, fisik, keuangan, diubah_oleh)
+            values (${c.key}, ${c.bulan}, ${c.f}, ${c.k}, ${me.id})
+            on conflict (rek_key, bulan) do update set keuangan = excluded.keuangan, diubah_oleh = excluded.diubah_oleh, diubah = now()`;
+        }
+      });
+      const sum = (f: (c: Any) => number) => todo.reduce((t, c) => t + f(c), 0);
+      return json(req, {
+        ok: true, bulan: ada, sel: todo.length,
+        sebelum: Math.round(sum((c) => c.lama) * 100) / 100, sesudah: Math.round(sum((c) => c.k) * 100) / 100,
+        takTerpetakan: Math.round(tak.reduce((t, v) => t + v, 0) * 100) / 100,
+      });
+    }
     if (seg.length === 3 && m === 'GET') {
       const master = await loadMaster();
       const cfgK = await loadCfg();
@@ -1216,27 +1271,12 @@ async function handle(req: Request): Promise<Response> {
       const bkuTak: [number, number][] = [];
       let bkuBulan: number[] = [];
       try {
-        const { ta } = await baseFor();
-        const keyOf = new Map<string, string>();
-        for (const it of master.items as Any[]) if (it.lv === 'R') keyOf.set(`${it.sub}|${it.kode}`, it.key);
-        const sums = new Map<string, number[]>();
-        const tak: number[] = Array(12).fill(0);
-        const ada = new Set<number>();
-        for (const l of (await loadIbku()).lines) {
-          if (!String(l.tanggal).startsWith(String(ta))) continue;
-          const mo = Number(String(l.tanggal).slice(5, 7));
-          if (mo >= 1 && mo <= 12) ada.add(mo);
-          if (!isBelanja(l)) continue;
-          const key = keyOf.get(`${l.kodeDpa}|${l.kodeBelanja}`);
-          if (!(mo >= 1 && mo <= 12)) continue;
-          if (!key) { tak[mo - 1] += num(l.jumlah); continue; }
-          (sums.get(key) || sums.set(key, Array(12).fill(0)).get(key)!)[mo - 1] += num(l.jumlah);
-        }
+        const { sums, tak, ada } = await hitungBku(master);
         for (const [key, a] of sums) for (let m = 0; m < 12; m++) if (a[m] > 0.004) {
           cellOf(key).k[m] = Math.round(a[m] * 100) / 100; bku.push([key, m + 1]); bkuAmt.push([key, m + 1, Math.round(a[m] * 100) / 100]);
         }
         for (let m = 0; m < 12; m++) if (tak[m] > 0.004) bkuTak.push([m + 1, Math.round(tak[m] * 100) / 100]);
-        bkuBulan = [...ada].sort((a, b) => a - b);
+        bkuBulan = ada;
       } catch (_e) { /* tanpa data BKU: isian manual saja */ }
       const real: Any[] = [];
       for (const [key, c] of cell) for (let m = 0; m < 12; m++) if (c.f[m] || c.k[m]) real.push([key, m + 1, c.f[m], c.k[m]]);
