@@ -268,7 +268,7 @@
 
   // ------------------------------------------------------------------ 08 — SPJ Belanja Administratif (landscape)
   const nf0 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
-  const r0 = (v) => { const n = Math.round(Number(v) || 0); return n === 0 ? '-' : n < 0 ? `(${nf0.format(-n)})` : nf0.format(n); };
+  const r0 = (v) => { const n = Math.round((Number(v) || 0) * 100) / 100; return n === 0 ? '-' : n < 0 ? `(${nfmt.format(-n)})` : nfmt.format(n); };
   const J4 = ['lsGaji', 'lsBarang', 'upGu', 'tu'];
   function spjAdm(doc, ctx) {
     const lap = doc.lap || {};
