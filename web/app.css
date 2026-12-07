@@ -1202,3 +1202,7 @@ table.xl tr.xl-P td, table.xl tr.xl-K td { background: #fff; }
 .bku-blok.no { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
 button.bku-blok.no { cursor: pointer; font-family: inherit; }
 button.bku-blok.no:hover { background: #fecaca; }
+
+/* teks yang dapat diklik untuk mengedit transaksi BKU */
+.lnk { cursor: pointer; border-radius: 4px; }
+.lnk:hover { color: var(--primary, #2f7de1); text-decoration: underline; text-underline-offset: 3px; }
