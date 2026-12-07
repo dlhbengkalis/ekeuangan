@@ -1193,7 +1193,8 @@
       ${fld('Nomor Kamar', 'h_kamar', `value="${h('kamar')}"`, 4)}${fld('Nama Hotel', 'h_nama', `value="${h('nama')}"`, 4)}${fld('Alamat Hotel', 'h_alamat', `value="${h('alamat')}"`, 4)}
       ${fld('Check In', 'h_checkin', `type="date" value="${h('checkin')}"`, 3)}${fld('Check Out', 'h_checkout', `type="date" value="${h('checkout')}"`, 3)}${fld('Biaya Hotel per Malam (Rp)', 'h_perMalam', `value="${rpv(x?.hotel?.perMalam)}"`, 3, true)}
       <label class="field sp-chk" style="grid-column:span 3;display:flex;flex-direction:row;gap:8px;align-items:end;padding-bottom:6px"><input type="checkbox" name="bayar30" ${x?.bayar30 ? 'checked' : ''}> Tanpa Menginap (30%)</label>
-      ${flight('pergi', 'Tiket Pesawat — Berangkat')}${flight('pulang', 'Tiket Pesawat — Kembali')}</div>`;
+      <label class="field sp-chk" style="grid-column:1/-1;display:flex;flex-direction:row;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" id="use-flight"> Perjalanan menggunakan pesawat (tampilkan isian tiket)</label>
+      <div id="flight-blok" style="display:none">${flight('pergi', 'Tiket Pesawat — Berangkat')}${flight('pulang', 'Tiket Pesawat — Kembali')}</div></div>`;
     const bg = modal(edit || fromList ? 'Edit Perjalanan Dinas' : 'Tambah Perjalanan Dinas', html, async (fd) => {
       const g = (k) => String(fd.get(k) || '');
       const fl = (w) => Object.fromEntries(['asal', 'tujuan', 'harga', 'tanggal', 'maskapai', 'kode', 'kursi', 'booking', 'noTiket'].map((k) => [k, g(`${w}_${k}`)]));
@@ -1232,7 +1233,17 @@
     const AUTO = ['uangHarian', 'representasi', 'transportDarat', 'transportTaksi', 'h_perMalam', 'pergi_harga', 'pulang_harga', 'h_checkin', 'h_checkout', 'pergi_tanggal', 'pulang_tanggal', 'pergi_asal', 'pergi_tujuan', 'pulang_asal', 'pulang_tujuan'];
     // kolom yang diisi manual oleh pengguna tidak ditimpa; kolom hasil isi otomatis ikut diperbarui
     AUTO.forEach((n) => { if (f[n]) f[n].addEventListener('input', (e) => { if (e.isTrusted) delete f[n].dataset.auto; }); });
+    // blok tiket pesawat hanya tampil bila tujuan punya tarif tiket di master (mis. Jakarta), sudah ada isian tiket, atau dicentang manual
+    const uf = $('#use-flight', bg), fb = $('#flight-blok', bg);
+    fb.style.cssText = 'display:contents';
+    const flightFilled = () => [...fb.querySelectorAll('input')].some((i) => String(i.value || '').trim());
+    const tiketDi = () => { const ks = splitTuj(f.kotaTujuan.value).map((v) => v.toLowerCase()); return (spm.tiket || []).some((r) => ks.includes(String(r.tujuan || '').toLowerCase())); };
+    const showF = () => { fb.style.display = uf.checked ? 'contents' : 'none'; };
+    const syncFlight = () => { if (uf.dataset.manual) return; uf.checked = tiketDi() || flightFilled(); showF(); };
+    uf.addEventListener('change', () => { uf.dataset.manual = '1'; if (!uf.checked) { fb.querySelectorAll('input').forEach((i) => { i.value = ''; delete i.dataset.auto; }); total(); } showF(); });
+    syncFlight();
     const applyStd = () => {
+      syncFlight();
       const kts = splitTuj(f.kotaTujuan.value).map((x) => x.toLowerCase()), kt = kts[0] || '';
       const rows = (k) => (spm[k] || []).filter((r) => kts.includes((r.tujuan || '').toLowerCase()));
       const mx = (a) => a.reduce((b, r) => (!b || Number(r.nilai) > Number(b.nilai) ? r : b), null);
