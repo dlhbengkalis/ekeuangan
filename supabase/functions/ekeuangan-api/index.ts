@@ -1852,6 +1852,7 @@ async function handle(req: Request): Promise<Response> {
         ringkasan: str(b.ringkasan, 4000), hasil: str(b.hasil, 4000), tindakLanjut: str(b.tindakLanjut, 4000), kesimpulan: str(b.kesimpulan, 4000),
         verifikasi: ['Belum Ada', 'Menunggu Verifikasi', 'Diverifikasi', 'Perlu Perbaikan'].includes(b.verifikasi) ? b.verifikasi : 'Menunggu Verifikasi',
         ttdSpt: str(b.ttdSpt, 160),
+        pegUrut: Math.max(0, Math.min(999, Math.trunc(Number(b.pegUrut)) || 0)),
         ttdNd: str(b.ttdNd, 160),
         notaNo: str(b.notaNo, 120), notaTgl: /^\d{4}-\d{2}-\d{2}$/.test(String(b.notaTgl || '')) ? String(b.notaTgl) : '',
         dasar: (Array.isArray(b.dasar) ? b.dasar : []).slice(0, 10).map((x: unknown) => str(x, 500)).filter(Boolean),

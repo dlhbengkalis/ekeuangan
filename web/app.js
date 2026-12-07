@@ -767,7 +767,7 @@
         if (!gmap.has(k)) { const o = { sptNo: x.sptNo, sptTgl: x.sptTgl, members: [] }; gmap.set(k, o); groups.push(o); }
         gmap.get(k).members.push(x);
       }
-      for (const g of groups) { g.first = g.members.find((y) => y.m) || g.members[0]; }
+      for (const g of groups) { g.members = g.members.map((y, i) => [y, i]).sort((a, b) => ((a[0].m?.laporan?.pegUrut) || 1e6) - ((b[0].m?.laporan?.pegUrut) || 1e6) || a[1] - b[1]).map((a) => a[0]); g.first = g.members.find((y) => y.m) || g.members[0]; }
       S.sptGroups = groups;
       const body = groups.map((g, gi) => { const f = g.first, mm = f.m; return `<tr data-gi="${gi}">
         ${stk(esc(g.sptNo), esc(g.sptTgl ? fmtTgl(g.sptTgl) : ''))}
@@ -1107,12 +1107,12 @@
       const empty = { uangHarian: 0, bayar30: false, transportDarat: 0, transportLaut: 0, transportTaksi: 0, kontribusi: 0, representasi: 0, hotel: {}, tiket: { pergi: {}, pulang: {} } };
       const exist = g ? g.members : [];
       const dasar = fd.getAll('dasar').map((v) => String(v).trim()).filter(Boolean);
-      for (const n of names2) {
+      for (const [pi, n] of names2.entries()) {
         const mem = exist.find((y) => y.nama === n) || exist.find((y) => nmKey(y.nama) === nmKey(n));
         let id = mem?.m?.id;
         if (id) await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...full(mem.m), ...common, namaPegawai: n } });
         else id = (await api('/api/penatausahaan/sppd', { method: 'POST', body: { ...empty, jenis: mem ? (mem.jns === 'biasa' ? 'luar' : 'dalam') : sv('jenis'), noBku: mem?.noBku || '', sppdNo: mem?.sppdNo || '', namaPegawai: n, ...common } })).id;
-        await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}/laporan`, { method: 'PUT', body: { ...(mem?.m?.laporan || {}), dasar, notaNo: sv('notaNo'), notaTgl: sv('notaTgl'), ttdSpt: sv('ttdSpt'), ttdNd: sv('ttdNd') } });
+        await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}/laporan`, { method: 'PUT', body: { ...(mem?.m?.laporan || {}), dasar, notaNo: sv('notaNo'), notaTgl: sv('notaTgl'), ttdSpt: sv('ttdSpt'), ttdNd: sv('ttdNd'), pegUrut: pi + 1 } });
       }
       for (const mem of exist) if (!names2.some((n) => n === mem.nama || nmKey(n) === nmKey(mem.nama)) && mem.m) await api(`/api/penatausahaan/sppd/${encodeURIComponent(mem.m.id)}`, { method: 'PUT', body: { ...full(mem.m), sptNo: '', sptTgl: '' } });
       spDone(edit ? 'SPT diperbarui.' : 'SPT ditambahkan.');
