@@ -1210,7 +1210,7 @@ button.bku-blok.no:hover { background: #fecaca; }
 .bku-t { font-weight: 700; }
 .bku-t.ok { color: #15803d; }
 .bku-t.no { color: #dc2626; }
-.peg-grip { display:flex; align-items:center; justify-content:center; width:26px; flex:none; cursor:grab; color:#94a3b8; font-weight:700; letter-spacing:-2px; user-select:none; touch-action:none; border-radius:8px; }
+.peg-grip { display:flex; align-items:center; justify-content:center; width:26px; flex:none; cursor:grab; color:#94a3b8; user-select:none; touch-action:none; border-radius:8px; }
 .peg-grip:hover { color:#2563eb; background:#eff6ff; }
 .peg-row.dragging { opacity:.65; box-shadow:0 4px 14px rgba(37,99,235,.25); border-radius:12px; }
 .peg-row.dragging .peg-grip { cursor:grabbing; }
