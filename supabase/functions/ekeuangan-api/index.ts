@@ -935,7 +935,7 @@ async function loadCfg(): Promise<Any | null> {
 }
 const cleanPj = (x: Any) => ({
   bagian: str(x?.bagian, 200), paNama: str(x?.paNama, 200), paNip: str(x?.paNip, 40), paJab: str(x?.paJab, 100),
-  bpNama: str(x?.bpNama, 200), bpNip: str(x?.bpNip, 40), bpJab: str(x?.bpJab, 100),
+  bpNama: str(x?.bpNama, 200), bpNip: str(x?.bpNip, 40), bpJab: str(x?.bpJab, 100), bpSingkat: str(x?.bpSingkat, 40),
 });
 /** Gabungkan dokumen dasar dengan pengaturan: pejabat, PPTK, serta PA/BP pada meta. */
 function withCfg(base: Any, cfg: Any | null): Any {

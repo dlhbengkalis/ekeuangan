@@ -562,6 +562,7 @@
   const BP_NAME = 'Bendahara Pengeluaran';
   const pencatatSingkat = (n) => {
     const x = String(n || '').toLowerCase();
+    for (const pj of S.app?.refs?.pejabat || []) { const bg = String(pj.bagian || '').trim().toLowerCase(); if (pj.bpSingkat && bg && bg !== 'bendahara pengeluaran' && (x.includes(bg) || (pj.bpNama && x.includes(String(pj.bpNama).toLowerCase())))) return pj.bpSingkat; }
     if (!x || x.includes('bendahara pengeluaran')) return 'BP';
     if (x.includes('penaatan')) return 'BPP TPKLH';
     if (x.includes('sampah')) return 'BPP PSLB3';
@@ -1774,8 +1775,8 @@
     await loadApp(!S.setM);
     const r = S.app.refs;
     if (!S.setM) {
-      const pej = r.pejabat.map((x) => ({ bagian: x.bagian, paNama: x.paNama || '', paNip: x.paNip || '', paJab: x.paJab || 'Kuasa Pengguna Anggaran', bpNama: x.bpNama || '', bpNip: x.bpNip || '', bpJab: x.bpJab || 'Bendahara Pengeluaran Pembantu' }));
-      for (const b of r.bidang) if (!pej.some((x) => normS(x.bagian) === normS(b))) pej.push({ bagian: b, paNama: '', paNip: '', paJab: 'Kuasa Pengguna Anggaran', bpNama: '', bpNip: '', bpJab: 'Bendahara Pengeluaran Pembantu' });
+      const pej = r.pejabat.map((x) => ({ bagian: x.bagian, paNama: x.paNama || '', paNip: x.paNip || '', paJab: x.paJab || 'Kuasa Pengguna Anggaran', bpNama: x.bpNama || '', bpNip: x.bpNip || '', bpJab: x.bpJab || 'Bendahara Pengeluaran Pembantu', bpSingkat: x.bpSingkat || pencatatSingkat(x.bagian) }));
+      for (const b of r.bidang) if (!pej.some((x) => normS(x.bagian) === normS(b))) pej.push({ bagian: b, paNama: '', paNip: '', paJab: 'Kuasa Pengguna Anggaran', bpNama: '', bpNip: '', bpJab: 'Bendahara Pengeluaran Pembantu', bpSingkat: pencatatSingkat(b) });
       S.setM = { pa: { nama: '', nip: '', pangkat: '', jabatan: 'Kepala Dinas Lingkungan Hidup', jabatan1: '', jabatan2: '', ...r.pa }, pejabat: pej, pptk: r.pptk.map((x) => ({ ...x, asal: x.asal || x.nama })) };
       S.setTab = S.setTab || 'bidang';
     }
@@ -1799,8 +1800,8 @@
         <div class="table-wrap"><table class="data"><thead><tr><th>Bidang</th><th>Jabatan</th><th>Nama</th><th>NIP</th></tr></thead><tbody>
         ${M.pejabat.map((x, i) => isBp(x) ? '' : `<tr><td class="small">${esc(x.bagian)}</td><td><select class="input" data-p="pejabat.${i}.paJab"><option ${x.paJab === 'Kuasa Pengguna Anggaran' ? 'selected' : ''}>Kuasa Pengguna Anggaran</option><option ${x.paJab === 'Pengguna Anggaran' ? 'selected' : ''}>Pengguna Anggaran</option></select></td><td>${inp(`pejabat.${i}.paNama`, x.paNama)}</td><td>${inp(`pejabat.${i}.paNip`, x.paNip)}</td></tr>`).join('')}</tbody></table></div>`;
     } else if (tab === 'bp') {
-      body = `<div class="table-wrap"><table class="data"><thead><tr><th>Bagian / bidang</th><th>Jabatan</th><th>Nama</th><th>NIP</th></tr></thead><tbody>
-        ${M.pejabat.map((x, i) => `<tr><td class="small">${esc(x.bagian)}</td><td class="small">${isBp(x) ? 'Bendahara Pengeluaran (BP)' : 'Bendahara Pengeluaran Pembantu (BPP)'}</td><td>${inp(`pejabat.${i}.bpNama`, x.bpNama)}</td><td>${inp(`pejabat.${i}.bpNip`, x.bpNip)}</td></tr>`).join('')}</tbody></table></div>`;
+      body = `<div class="table-wrap"><table class="data"><thead><tr><th>Bagian / bidang</th><th>Jabatan</th><th>Singkatan</th><th>Nama</th><th>NIP</th></tr></thead><tbody>
+        ${M.pejabat.map((x, i) => `<tr><td class="small">${esc(x.bagian)}</td><td class="small">${isBp(x) ? 'Bendahara Pengeluaran (BP)' : 'Bendahara Pengeluaran Pembantu (BPP)'}</td><td>${inp(`pejabat.${i}.bpSingkat`, x.bpSingkat, 'mis. BPP PSLB3')}</td><td>${inp(`pejabat.${i}.bpNama`, x.bpNama)}</td><td>${inp(`pejabat.${i}.bpNip`, x.bpNip)}</td></tr>`).join('')}</tbody></table></div>`;
     } else {
       body = `<div class="muted small" style="margin-bottom:10px">Tarik ikon ⋮⋮ untuk mengubah urutan, atau hapus baris yang tidak dipakai. Nama bisa diubah; perubahan ikut diterapkan ke sub kegiatan pada DPA, RFK, dan laporan. Lengkapi NIP dan bidangnya, atau tambahkan PPTK baru.</div>
         <div class="table-wrap"><table class="data" id="pptk-tb"><thead><tr><th style="width:34px"></th><th style="width:48px">No</th><th>Nama PPTK</th><th>NIP</th><th>Bidang</th><th style="width:60px"></th></tr></thead><tbody>
