@@ -853,24 +853,26 @@
     $('#sp-bln')?.addEventListener('change', (e) => { S.sppdBln = e.target.value; spKeep(); render(); });
     $('#sp-thn')?.addEventListener('change', (e) => { S.sppdThn = e.target.value; S.sppdBln = ''; spKeep(); render(); });
     if (tab === 'spt') spResize($('#sppd-table'));
+    else if (tab === 'sppd') spResize($('#sppd-table'), SPPD_W, 'sppdColW');
     const qi = $('#sppd-q');
     qi.addEventListener('input', () => { S.sppdQ = qi.value; clearTimeout(S.sppdT); S.sppdT = setTimeout(() => { spKeep(); render(); setTimeout(() => { const n = $('#sppd-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
   }
   // lebar kolom tabel SPT dapat digeser (disimpan di perangkat); klik ganda pada pegangan = kembalikan ke bawaan
   const SPT_W = [170, 230, 190, 360, 170, 340];
-  function spResize(tb) {
+  const SPPD_W = [190, 170, 240, 320, 150, 150, 200];
+  function spResize(tb, DEF = SPT_W, key = 'sptColW') {
     if (!tb) return;
-    let w; try { w = JSON.parse(localStorage.getItem('sptColW') || 'null'); } catch { w = null; }
-    if (!Array.isArray(w) || w.length !== SPT_W.length) w = SPT_W.slice();
-    w[w.length - 1] = SPT_W[SPT_W.length - 1];
+    let w; try { w = JSON.parse(localStorage.getItem(key) || 'null'); } catch { w = null; }
+    if (!Array.isArray(w) || w.length !== DEF.length) w = DEF.slice();
+    w[w.length - 1] = DEF[DEF.length - 1];
     const ths = [...tb.querySelectorAll('thead th')];
-    if (ths.length !== SPT_W.length) return;
+    if (ths.length !== DEF.length) return;
     const cg = document.createElement('colgroup');
     ths.forEach(() => cg.appendChild(document.createElement('col')));
     tb.insertBefore(cg, tb.firstChild);
     tb.classList.add('rsz');
     const apply = () => { [...cg.children].forEach((c, i) => { c.style.width = w[i] + 'px'; }); tb.style.width = w.reduce((x, y) => x + y, 0) + 'px'; };
-    const save = () => { try { localStorage.setItem('sptColW', JSON.stringify(w)); } catch {} };
+    const save = () => { try { localStorage.setItem(key, JSON.stringify(w)); } catch {} };
     // kolom aksi: lebar mengikuti isi tombol (pas dengan "Nota Dinas")
     const fitAct = () => {
       const ra = [...tb.querySelectorAll('tbody td:last-child .row-actions')]; if (!ra.length) return;
@@ -883,7 +885,7 @@
     ths.slice(0, -1).forEach((th, i) => {
       const h = document.createElement('span'); h.className = 'col-rz'; h.title = 'Geser untuk mengubah lebar kolom (klik ganda = bawaan)';
       th.appendChild(h);
-      h.addEventListener('dblclick', () => { w[i] = SPT_W[i]; apply(); save(); });
+      h.addEventListener('dblclick', () => { w[i] = DEF[i]; apply(); save(); });
       h.addEventListener('pointerdown', (e) => {
         e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId);
         const x0 = e.clientX, w0 = w[i]; h.classList.add('on');
