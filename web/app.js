@@ -1009,7 +1009,7 @@
       <h3 class="sp-h">Dasar SPT</h3>
       <div id="dasar-list" style="grid-column:1/-1">${(dasar0.length ? dasar0 : ['']).map(dasarRow).join('')}</div>
       <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="dasar-add">${ic('plus')} Tambah dasar</button></div>
-      <div class="field" style="grid-column:1/-1"><label>Maksud / Keperluan</label><textarea class="input" name="keperluan" rows="2" style="text-align:left">${esc(m.keperluan || f.maksud || '')}</textarea></div>
+      <div class="field" style="grid-column:1/-1"><label>Maksud / Keperluan</label><textarea class="input" name="keperluan" rows="2" style="text-align:left;padding:10px 14px;line-height:1.5">${esc(m.keperluan || f.maksud || '')}</textarea></div>
       <div class="field" style="grid-column:span 6"><label>Tujuan <span class="muted">(boleh lebih dari satu)</span></label><div id="tuj-list">${(tuj0L.length ? tuj0L : ['']).map(tujRow).join('')}</div><div><button type="button" class="btn btn-xs" id="tuj-add">${ic('plus')} Tambah tujuan</button></div></div>
       <div class="field" style="grid-column:span 6"><label>Lembaga / Instansi (Visum)</label><input class="input" name="instansiTujuan" value="${esc(m.instansiTujuan || '')}"></div>
       <div class="field" style="grid-column:span 6"><label>Tgl. Berangkat</label><input class="input" type="date" name="berangkat" value="${esc(m.berangkat || '')}"></div>
