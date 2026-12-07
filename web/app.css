@@ -1193,3 +1193,12 @@ table.xl tr.xl-P td, table.xl tr.xl-K td { background: #fff; }
   .dtw:not(.has):not(:focus-within) .ph { display: block; }
   .dtw:not(.has):not(:focus-within) input::-webkit-datetime-edit { color: transparent; }
 }
+
+/* tab SPPD: status keberadaan di BKU */
+#sppd-table tr.bku-ok td:first-child { box-shadow: inset 4px 0 0 #16a34a; }
+#sppd-table tr.bku-no td:first-child { box-shadow: inset 4px 0 0 #dc2626; }
+.bku-blok { display: inline-block; margin-top: 3px; padding: 2px 9px; border-radius: 8px; font-size: 11px; font-weight: 600; line-height: 1.5; border: 1px solid transparent; }
+.bku-blok.ok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.bku-blok.no { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+button.bku-blok.no { cursor: pointer; font-family: inherit; }
+button.bku-blok.no:hover { background: #fecaca; }
