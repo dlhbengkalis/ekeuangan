@@ -1235,28 +1235,26 @@ button.bku-blok.no:hover { background: #fecaca; }
 .spd td.sg { height: 160pt; border-top: 0; } .spd .sgb { margin: 8pt 0 0 52%; line-height: 1.5; } .spd .gap2 { height: 52pt; }
 .spd .kv { display: flex; line-height: 1.25; } .spd .kv > span:first-child { width: var(--lw, 70pt); flex: none; } .spd .kv > span:nth-child(2) { width: 8pt; flex: none; } .spd .kv > span:last-child { flex: 1; }
 .spd .gap { height: 26pt; } .spd .pj { line-height: 1.3; } .spd .j { text-align: justify; }
-.kw { font-family: "Bookman Old Style", Bookman, "URW Bookman", "ITC Bookman", Georgia, serif; font-size: 8pt; line-height: 1.3; color: #000; border: .75pt solid #000; }
-.kw .ct { text-align: center; }
-.kw-top { display: grid; grid-template-columns: 36% 64%; border-bottom: .75pt solid #000; min-height: 330pt; }
-.kw-l { border-right: .75pt solid #000; display: flex; flex-direction: column; }
-.kw-l > div { display: flex; padding: 6pt 6pt 4pt; } .kw-l > div > span { width: 16pt; flex: none; } .kw-l > div > .ct { flex: 1; }
-.kw-a { height: 66pt; border-bottom: .75pt solid #000; } .kw-b { height: 96pt; border-bottom: .75pt solid #000; } .kw-c { flex: 1; }
-.kw .g1 { height: 30pt; } .kw .g2 { height: 38pt; } .kw .g3 { height: 44pt; } .kw .g4 { height: 40pt; }
-.kw-r { padding: 4pt 8pt; }
-.kw-r .kas { text-align: right; padding-right: 30pt; } .kw-r .jd { font-weight: 700; font-size: 11pt; margin: 4pt 0 10pt; letter-spacing: .3pt; }
-.kw .kv2 { display: flex; } .kw .kv2 > span:first-child { width: 106pt; flex: none; } .kw .kv2 > span:nth-child(2) { width: 14pt; flex: none; } .kw .kv2 > span:last-child { flex: 1; }
-.kw .nt { margin: 70pt 0 0 34%; } .kw .kv3 { display: flex; } .kw .kv3 > span:first-child { width: 48pt; flex: none; } .kw .kv3 > span:nth-child(2) { width: 12pt; flex: none; }
-.kw .yt { text-align: center; margin: 28pt 0 0 26%; }
-.kw-h { text-align: center; font-weight: 700; font-size: 7.5pt; padding: 5pt 0; border-bottom: .75pt solid #000; }
-.kw table.kw-t { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.kw table.kw-t th { font-weight: 400; text-align: center; border: .75pt solid #000; border-top: 0; padding: 2pt 3pt; } .kw table.kw-t th:first-child { border-left: 0; } .kw table.kw-t th:last-child { border-right: 0; }
-.kw table.kw-t tr.nm th { font-size: 6.5pt; padding: 0; border-bottom: .75pt solid #000; }
-.kw table.kw-t td { font-size: 8.4pt; padding: 0 3pt; vertical-align: top; line-height: 1.35; } .kw table.kw-t td.c { text-align: center; padding: 0 2pt; }
-.kw table.kw-t td.rp { display: table-cell; } .kw table.kw-t td.rp > span { display: inline-block; } .kw table.kw-t td.rp > span:first-child { float: left; } .kw table.kw-t td.rp > span:last-child { float: right; } .kw table.kw-t td.rp > b:first-child { float: left; } .kw table.kw-t td.rp > b:last-child { float: right; }
-.kw table.kw-t tr.sb td:nth-child(2) { padding-left: 8pt; } .kw table.kw-t tr.sp td { height: 9pt; padding: 0; }
-.kw table.kw-t tr.jm td { border-top: .75pt solid #000; border-bottom: .75pt solid #000; padding: 2pt 3pt; } .kw table.kw-t tr.jm td.ct { text-align: center; }
-.kw table.kw-t tbody td.c, .kw table.kw-t tbody td:nth-child(2) { border-right: 0; }
-.kw table.kw-t tbody td { border-left: .75pt solid #000; } .kw table.kw-t tbody td:first-child { border-left: 0; }
-.kw-f { display: grid; grid-template-columns: 1fr 1fr; text-align: center; padding: 14pt 6pt 8pt; border-top: .75pt solid #000; margin-top: 0; }
+.kw { position: relative; width: 510.6pt; box-sizing: border-box; border: .5pt solid #000; font: 8pt/9.4pt "Bookman Old Style", Bookman, "URW Bookman", "ITC Bookman", Georgia, serif; color: #000; }
+.kw .a { position: absolute; white-space: nowrap; } .kw .jd { font: 700 14pt/16.4pt "Bookman Old Style", Bookman, "URW Bookman", Georgia, serif; }
+.kw .hg { width: 212pt; padding-left: 14.2pt; white-space: normal; box-sizing: border-box; } .kw .hg i { position: absolute; left: 0; font-style: normal; }
+.kw .yt { width: 160pt; text-align: center; }
+.kw-top { position: relative; height: 329.6pt; }
+.kw-l { position: absolute; left: 0; top: 37.5pt; width: 184.6pt; height: 292.1pt; border-right: .5pt solid #000; box-sizing: border-box; }
+.kw-l .blk { border-bottom: .5pt solid #000; } .kw-l .blk:last-child { border-bottom: 0; }
+.kw-l .r { position: relative; height: 9.386pt; line-height: 9.386pt; padding-left: 24.1pt; text-align: center; white-space: nowrap; }
+.kw-l .ab { position: absolute; left: 7.4pt; font-weight: 400; }
+.kw-h { box-sizing: border-box; height: 25.5pt; padding-top: 8.1pt; border-top: .5pt solid #000; text-align: center; font-weight: 700; }
+.kw table.kw-t { width: 509.6pt; border-collapse: collapse; table-layout: fixed; }
+.kw table.kw-t th, .kw table.kw-t td { padding: 0; font-size: 8pt; line-height: 9.4pt; height: 9.4pt; vertical-align: top; font-weight: 400; border-left: .5pt solid #000; }
+.kw table.kw-t th:first-child, .kw table.kw-t td:first-child { border-left: 0; }
+.kw table.kw-t tr.h1 th { height: 20.4pt; vertical-align: middle; text-align: center; border-top: .5pt solid #000; border-bottom: .5pt solid #000; }
+.kw table.kw-t tr.nm th { height: 10pt; text-align: center; border-bottom: .5pt solid #000; }
+.kw table.kw-t td.c { text-align: center; }
+.kw table.kw-t td:nth-child(2) { padding-left: 5.1pt; } .kw table.kw-t td.ct { text-align: center; padding-left: 0; }
+.kw table.kw-t td.rp { padding: 0 .3pt 0 2.2pt; } .kw table.kw-t td.rp > span:first-child { float: left; } .kw table.kw-t td.rp > span:last-child { float: right; }
+.kw table.kw-t tr.jm td { height: 14.2pt; vertical-align: middle; font-weight: 700; border-top: .5pt solid #000; border-bottom: .5pt solid #000; }
+.kw-f { display: flex; height: 141.4pt; overflow: hidden; } .kw-f > div { text-align: center; white-space: nowrap; }
+.kw-f > div:first-child { width: 238.9pt; } .kw-f > div:last-child { width: 270.7pt; } .kw-f .r { height: 9.4pt; line-height: 9.4pt; }
 .spd table.spd-t tr.g1 td { border-bottom: 0; padding-bottom: 0; } .spd table.spd-t tr.gm td { border-top: 0; border-bottom: 0; padding-top: 0; padding-bottom: 0; } .spd table.spd-t tr.gl td { border-top: 0; padding-top: 0; }
 .spd table.spd-t tr.g1 td[rowspan] { border-bottom: .75pt solid #000; } .spd table.spd-t tr.g1 .sub, .spd table.spd-t tr.gm .sub, .spd table.spd-t tr.gl .sub { margin: 2pt 0; }

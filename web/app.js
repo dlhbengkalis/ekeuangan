@@ -1077,35 +1077,42 @@
     const tb = window.LapBP?.terbilang ? `${window.LapBP.terbilang(Math.floor(jml))} Rupiah` : '';
     const cell = (v) => `<td class="rp"><span>Rp.</span><span>${rp(v)}</span></td>`;
     const sama = bayar && Math.abs(bayar - jml) < 0.5;
-    const line = (n, lbl, v, o = {}) => `<tr class="${o.cls || ''}"><td class="c">${n}</td><td>${lbl}</td>${cell(sama ? v : 0)}${cell(v)}${cell(sama ? 0 : v)}</tr>`;
-    const A = t ? [['— Laut', m.transportLaut], ['— Darat', m.transportDarat], ['— Darat/Roro', 0], ['— Udara', t.tiket], ['— Taksi', m.transportTaksi]] : [['— Laut', 0], ['— Darat', 0], ['— Darat/Roro', 0], ['— Udara', 0], ['— Taksi', 0]];
-    const body = `<tr><td class="c">1.</td><td>Transportasi</td><td></td><td></td><td></td></tr>${A.map(([l, v]) => line('', l, Number(v) || 0, { cls: 'sb' })).join('')}<tr class="sp"><td></td><td></td><td></td><td></td><td></td></tr>
-      ${line('2.', 'Penginapan', t ? t.hotel : 0)}<tr class="sp"><td></td><td></td><td></td><td></td><td></td></tr>${line('3.', 'Uang Harian', t ? t.lumsum : 0)}<tr class="sp"><td></td><td></td><td></td><td></td><td></td></tr>${line('4.', 'Representasi', m.representasi || 0)}
-      ${Number(m.kontribusi) ? `<tr class="sp"><td></td><td></td><td></td><td></td><td></td></tr>${line('5.', 'Kontribusi', m.kontribusi)}` : ''}<tr class="sp"><td></td><td></td><td></td><td></td><td></td></tr>`;
+    const line = (n, lbl, v, cls = 'c') => `<tr><td class="${cls}">${n}</td><td>${lbl}</td>${cell(sama ? v : 0)}${cell(v)}${cell(sama ? 0 : v)}</tr>`;
+    const SP = '<tr class="sp"><td></td><td></td><td></td><td></td><td></td></tr>';
+    const A = t ? [['Laut', m.transportLaut], ['Darat', m.transportDarat], ['Darat/Roro', 0], ['Udara', t.tiket], ['Taksi', m.transportTaksi]] : [['Laut', 0], ['Darat', 0], ['Darat/Roro', 0], ['Udara', 0], ['Taksi', 0]];
+    const body = `${SP}<tr><td class="c">1.</td><td>Transportasi</td><td></td><td></td><td></td></tr>${A.map(([l, v]) => line('', '— ' + l, Number(v) || 0)).join('')}${SP}
+      ${line('2.', 'Penginapan', t ? t.hotel : 0)}${SP}${line('3.', 'Uang Harian', t ? t.lumsum : 0)}${SP}${line('4.', 'Representasi', m.representasi || 0)}${SP}
+      ${Number(m.kontribusi) ? `${line('5.', 'Kontribusi', m.kontribusi)}${SP}` : ''}`;
     const sc = subCtx(it);
     const pa = sc.pa ? { nama: sc.pa.nama, nip: sc.pa.nip } : { nama: kp.nama, nip: kp.nip };
     bp = sc.bp || bp;
     const pptk = sc.pptk || { nama: '', nip: '' };
+    const R = (s = '', ab = '') => `<div class="r">${ab ? `<b class="ab">${ab}</b>` : ''}${s}</div>`;
+    const kode = it.bku?.kodeBelanja ? (sc.kode ? sc.kode + '.' : '') + it.bku.kodeBelanja : (sc.kode || '……………………………….');
+    const P = (l, tp, s, cls = '') => `<div class="a ${cls}" style="left:${l}pt;top:${tp}pt">${s}</div>`;
+    const HG = (l, tp, s) => `<div class="a hg" style="left:${l}pt;top:${tp}pt"><i>:</i>${s}</div>`;
+    const blkA = [R(), R('PEMBAYARAN TAHUN DINAS', 'A.'), R(`TAHUN ANGGARAN ${esc(thn)}`), R('KODE REKENING'), R(esc(kode)), R(), R()].join('');
+    const blkB = [R(), R('SETUJU BAYAR', 'B.'), R('PENGGUNA ANGGARAN/'), R('KUASA PENGGUNA ANGGARAN'), R(), R(), R(), R(`[ ${esc(pa.nama || 'NAMA PA/KPA')} ]`), R(`[ NIP. ${esc(pa.nip || 'XXXXXXXXXXXX')} ]`), R()].join('');
+    const blkC = [R(), R('LUNAS DIBAYAR', 'C.'), R(`PADA TGL. ${it.tglBku ? esc(TGL_PJG(it.tglBku)) : '00 XXXXXXXXX 0000'}`), R('BENDAHARA PENGELUARAN/'), R('BENDAHARA PENGELUARAN'), R('PEMBANTU'), R(), R(), R(), R(), R(`[ ${esc(bp.nama || 'NAMA BP/BPP')} ]`), R(`[ NIP. ${esc(bp.nip || 'XXXXXXXXXXXX')} ]`), R(), R()].join('');
+    const rr = (s = '') => `<div class="r">${s}</div>`;
+    const fl = [rr(), rr(), rr(), rr(), rr('Mengetahui:'), rr('Pejabat Pelaksana Teknis Kegiatan'), rr(), rr(), rr(), rr(), rr(), rr(`[ ${esc(pptk.nama || 'NAMA PPTK')} ]`), rr(`[ NIP. ${esc(pptk.nip || 'XXXXXXXXXXXX')} ]`), rr(), rr()].join('');
+    const fr = [rr(), rr(), rr(), rr('Bengkalis, ……………………………'), rr('Dihitung Oleh:'), rr('Bendahara Pengeluaran/'), rr('Bendahara Pengeluaran Pembantu'), rr(), rr(), rr(), rr(), rr(`[ ${esc(bp.nama || 'NAMA BP/BPP')} ]`), rr(`[ NIP. ${esc(bp.nip || 'XXXXXXXXXXXX')} ]`), rr(), rr()].join('');
     return `<div class="kw">
-      <div class="kw-top"><div class="kw-l">
-          <div class="kw-a"><span>A.</span><div class="ct">PEMBAYARAN TAHUN DINAS<br>TAHUN ANGGARAN ${esc(thn)}<br>KODE REKENING<br>${esc(it.bku?.kodeBelanja ? (sc.kode ? sc.kode + '.' : '') + it.bku.kodeBelanja : (sc.kode || '……………………………….'))}</div></div>
-          <div class="kw-b"><span>B.</span><div class="ct">SETUJU BAYAR<br>PENGGUNA ANGGARAN/<br>KUASA PENGGUNA ANGGARAN<div class="g1"></div>[ ${esc(pa.nama || 'NAMA PA/KPA')} ]<br>[ NIP. ${esc(pa.nip || 'XXXXXXXXXXXX')} ]</div></div>
-          <div class="kw-c"><span>C.</span><div class="ct">LUNAS DIBAYAR<br>PADA TGL. ${it.tglBku ? esc(TGL_PJG(it.tglBku)) : '00 XXXXXXXXX 0000'}<br>BENDAHARA PENGELUARAN/<br>BENDAHARA PENGELUARAN PEMBANTU<div class="g2"></div>[ ${esc(bp.nama || 'NAMA BP/BPP')} ]<br>[ NIP. ${esc(bp.nip || 'XXXXXXXXXXXX')} ]</div></div>
-        </div>
-        <div class="kw-r">
-          <div class="kas">Kas No.</div><div class="jd">KWITANSI</div>
-          <div class="kv2"><span>SUDAH TERIMA DARI</span><span>:</span><span>PENGGUNA ANGGARAN /<br>KUASA PENGGUNA ANGGARAN</span></div>
-          <div class="kv2" style="margin-top:12pt"><span>UANG SEBESAR</span><span>:</span><span>Rp. ${rp(jml)}<br>(${esc(tb || 'terbilang')})</span></div>
-          <div class="kv2" style="margin-top:14pt"><span>YAITU</span><span>:</span><span>${esc(uraian)}</span></div>
-          <div class="nt"><div class="kv3"><span>Nomor</span><span>:</span><span>${esc(it.sppdNo || '[ Nomor SPPD ]')}</span></div><div class="kv3"><span>Tanggal</span><span>:</span><span>${esc(it.sptTgl ? TGL_PJG(it.sptTgl) : '[ Tanggal SPPD ]')}</span></div></div>
-          <div class="yt">Yang Terima<div class="g3"></div>[ ${esc(it.nama || 'NAMA')} ]<br>[ ${out ? 'NIR' : 'NIP'}. ${esc(pg.nip || 'XXXXXXXXXXXX')} ]</div>
-        </div></div>
+      <div class="kw-top">
+        ${P(362.1, 4.6, 'Kas No.')}${P(189.7, 20.7, 'KWITANSI', 'jd')}
+        <div class="kw-l"><div class="blk">${blkA}</div><div class="blk">${blkB}</div><div class="blk">${blkC}</div></div>
+        ${P(189.7, 46.9, 'SUDAH TERIMA DARI')}${HG(293.1, 46.9, 'PENGGUNA ANGGARAN /<br>KUASA PENGGUNA ANGGARAN')}
+        ${P(189.7, 75.1, 'UANG SEBESAR')}${HG(293.1, 75.1, `Rp. ${rp(jml)}<br>(${esc(tb || 'terbilang')})`)}
+        ${P(189.7, 113.1, 'YAITU')}${HG(293.1, 113.1, esc(uraian))}
+        ${P(293.1, 188.3, 'Nomor')}${P(340.8, 188.3, `: ${esc(it.sppdNo || '[ Nomor SPPD ]')}`)}
+        ${P(293.1, 198.1, 'Tanggal')}${P(340.8, 198.1, `: ${esc(it.sptTgl ? TGL_PJG(it.sptTgl) : '[ Tanggal SPPD ]')}`)}
+        ${P(268.4, 240.4, 'Yang Terima', 'yt')}${P(268.4, 292.1, `[ ${esc(it.nama || 'NAMA')} ]`, 'yt')}${P(268.4, 301.4, `[ ${out ? 'NIR' : 'NIP'}. ${esc(pg.nip || 'XXXXXXXXXXXX')} ]`, 'yt')}
+      </div>
       <div class="kw-h">PERHITUNGAN SPPD RAMPUNG</div>
-      <table class="kw-t"><colgroup><col style="width:4.8%"><col style="width:31.4%"><col style="width:22.8%"><col style="width:20.5%"><col style="width:20.5%"></colgroup>
-        <thead><tr><th>No.</th><th>Uraian</th><th>Uang Muka</th><th>Jumlah Ditetapkan</th><th>Lebih (Kurang)</th></tr><tr class="nm"><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
-        <tbody>${body}<tr class="jm"><td></td><td class="ct"><b>JUMLAH</b></td><td class="rp"><b>Rp.</b><b>${rp(sama ? jml : 0)}</b></td><td class="rp"><b>Rp.</b><b>${rp(jml)}</b></td><td class="rp"><b>Rp.</b><b>${rp(sama ? 0 : jml)}</b></td></tr></tbody></table>
-      <div class="kw-f"><div><div>&nbsp;</div>Mengetahui:<br>Pejabat Pelaksana Teknis Kegiatan<div class="g4"></div>[ ${esc(pptk.nama || 'NAMA PPTK')}]<br>[ NIP. ${esc(pptk.nip || 'XXXXXXXXXXXX')} ]</div>
-        <div>Bengkalis, ……………………………<br>Dihitung Oleh:<br>Bendahara Pengeluaran/<br>Bendahara Pengeluaran Pembantu<div class="g4"></div>[ ${esc(bp.nama || 'NAMA BP/BPP')}]<br>[ NIP. ${esc(bp.nip || 'XXXXXXXXXXXX')} ]</div></div></div>`;
+      <table class="kw-t"><colgroup><col style="width:23.5pt"><col style="width:160.8pt"><col style="width:115.5pt"><col style="width:104.4pt"><col style="width:105.4pt"></colgroup>
+        <thead><tr class="h1"><th>No.</th><th>Uraian</th><th>Uang Muka</th><th>Jumlah Ditetapkan</th><th>Lebih (Kurang)</th></tr><tr class="nm"><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
+        <tbody>${body}<tr class="jm"><td></td><td class="ct">JUMLAH</td><td class="rp"><span>Rp.</span><span>${rp(sama ? jml : 0)}</span></td><td class="rp"><span>Rp.</span><span>${rp(jml)}</span></td><td class="rp"><span>Rp.</span><span>${rp(sama ? 0 : jml)}</span></td></tr></tbody></table>
+      <div class="kw-f"><div>${fl}</div><div>${fr}</div></div></div>`;
   }
   async function pageCetakSpdKw(kind) {
     const it = S.sppdPrintOne;
@@ -1121,7 +1128,7 @@
     $('#app').innerHTML = `<div class="print-page">
       <div class="print-bar"><a class="btn" href="#/sppd">${ic('back')} Kembali</a><b>${esc(judul)}</b><div class="grow"></div>
         <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button></div>
-      <style id="page-style">@page { size: A4 portrait; margin: ${kind === 'spd' ? '10mm 13mm 10mm' : '13mm 15mm 10mm'}; }</style>
+      <style id="page-style">@page { size: A4 portrait; margin: ${kind === 'spd' ? '10mm 13mm 10mm' : '15mm 15mm 10mm'}; }</style>
       <div class="paper portrait A4 ${kind === 'spd' ? 'spd-paper' : 'kw-paper'}">${kind === 'spd' ? spdHtml(it, kp) : kwHtml(it, kp, bp)}</div></div>`;
   }
   async function pageCetakSppd(kind, params) {
