@@ -133,6 +133,18 @@
     t.textContent = msg; t.classList.toggle('err', !!err); t.style.display = 'block';
     clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, err ? 6000 : 3000);
   }
+  // judul kolom dipindah ke dalam kolom (teks petunjuk) seperti form SPT
+  function inlineLabels(root) {
+    root.querySelectorAll('div.field').forEach((f) => {
+      const lb = f.querySelector(':scope > label'), c = f.querySelector(':scope > input, :scope > select, :scope > textarea');
+      if (!lb || !c || c.type === 'hidden' || c.type === 'checkbox') return;
+      const txt = lb.textContent.trim(); lb.remove(); c.setAttribute('aria-label', txt);
+      if (c.tagName === 'SELECT') { if (c.name !== 'subKode') [...c.options].forEach((o) => { if (!o.text.startsWith(txt)) { const v = o.value; o.text = `${txt}: ${o.text}`; o.value = v; } }); return; }
+      if (c.type === 'date') { f.classList.add('dtw'); const sp = document.createElement('span'); sp.className = 'ph'; sp.textContent = txt; f.append(sp); const t = () => f.classList.toggle('has', !!c.value); c.addEventListener('input', t); c.addEventListener('change', t); t(); return; }
+      if (/\(Rp\)/.test(txt)) { f.classList.add('pf'); const sp = document.createElement('span'); sp.className = 'pfx'; sp.textContent = txt; f.prepend(sp); return; }
+      c.placeholder = txt;
+    });
+  }
   function modal(title, bodyHtml, onSubmit, submitLabel = 'Simpan') {
     const bg = document.createElement('div');
     bg.className = 'modal-bg';
@@ -141,7 +153,7 @@
       ${bodyHtml}
       <button class="btn primary" type="submit">${esc(submitLabel)}</button></form>`;
     { const sb = $('button[type=submit]', bg), cb = $('[data-close]', bg), box = document.createElement('div'); box.className = 'hd-act'; cb.parentNode.insertBefore(box, cb); box.append(sb, cb); }
-    if (S.flModal) { $('form', bg).classList.add('fl'); S.flModal = false; }
+    if (S.flModal) { inlineLabels($('form', bg)); S.flModal = false; }
     const close = () => bg.remove();
     bg.addEventListener('click', (e) => { if (e.target === bg || e.target.closest('[data-close]')) close(); });
     $('form', bg).addEventListener('submit', async (e) => {
