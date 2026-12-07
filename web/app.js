@@ -798,8 +798,37 @@
     $('#sp-jns')?.addEventListener('change', (e) => { S.sppdJns = e.target.value; spKeep(); render(); });
     $('#sp-bln')?.addEventListener('change', (e) => { S.sppdBln = e.target.value; spKeep(); render(); });
     $('#sp-thn')?.addEventListener('change', (e) => { S.sppdThn = e.target.value; S.sppdBln = ''; spKeep(); render(); });
+    if (tab === 'spt') spResize($('#sppd-table'));
     const qi = $('#sppd-q');
     qi.addEventListener('input', () => { S.sppdQ = qi.value; clearTimeout(S.sppdT); S.sppdT = setTimeout(() => { spKeep(); render(); setTimeout(() => { const n = $('#sppd-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
+  }
+  // lebar kolom tabel SPT dapat digeser (disimpan di perangkat); klik ganda pada pegangan = kembalikan ke bawaan
+  const SPT_W = [170, 230, 190, 380, 180, 190];
+  function spResize(tb) {
+    if (!tb) return;
+    let w; try { w = JSON.parse(localStorage.getItem('sptColW') || 'null'); } catch { w = null; }
+    if (!Array.isArray(w) || w.length !== SPT_W.length) w = SPT_W.slice();
+    const ths = [...tb.querySelectorAll('thead th')];
+    if (ths.length !== SPT_W.length) return;
+    const cg = document.createElement('colgroup');
+    ths.forEach(() => cg.appendChild(document.createElement('col')));
+    tb.insertBefore(cg, tb.firstChild);
+    tb.classList.add('rsz');
+    const apply = () => { [...cg.children].forEach((c, i) => { c.style.width = w[i] + 'px'; }); tb.style.width = w.reduce((x, y) => x + y, 0) + 'px'; };
+    const save = () => { try { localStorage.setItem('sptColW', JSON.stringify(w)); } catch {} };
+    apply();
+    ths.slice(0, -1).forEach((th, i) => {
+      const h = document.createElement('span'); h.className = 'col-rz'; h.title = 'Geser untuk mengubah lebar kolom (klik ganda = bawaan)';
+      th.appendChild(h);
+      h.addEventListener('dblclick', () => { w[i] = SPT_W[i]; apply(); save(); });
+      h.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId);
+        const x0 = e.clientX, w0 = w[i]; h.classList.add('on');
+        const mv = (ev) => { w[i] = Math.max(70, Math.round(w0 + ev.clientX - x0)); apply(); };
+        const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); h.classList.remove('on'); save(); };
+        h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+      });
+    });
   }
   const spDone = (msg) => { toast(msg); spDirty(); render(); };
   // ---- pratinjau SPT & SPPD (halaman pratinjau seperti Laporan BP/BPP)

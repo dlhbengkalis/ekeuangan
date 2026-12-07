@@ -1174,3 +1174,13 @@ table.xl tr.xl-P td, table.xl tr.xl-K td { background: #fff; }
 
 /* Kolom kanan dashboard bisa digulir bila kartu kecocokan RFK-BKU membuat isi lebih tinggi dari layar */
 @media (min-width: 981px) { .dash > .dash-right { overflow-y: auto; min-height: 0; padding-right: 4px; } }
+
+/* tabel SPT: lebar kolom dapat digeser */
+#sppd-table.rsz { table-layout: fixed; max-width: none; }
+#sppd-table.rsz th { position: relative; }
+#sppd-table.rsz td { overflow: hidden; }
+#sppd-table.rsz td.stk > span, #sppd-table.rsz td.stk > b { overflow: hidden; text-overflow: ellipsis; }
+#sppd-table.rsz td .clip { max-width: none !important; white-space: normal; }
+.col-rz { position: absolute; top: 0; right: -4px; width: 9px; height: 100%; cursor: col-resize; z-index: 2; touch-action: none; }
+.col-rz::after { content: ""; position: absolute; left: 4px; top: 22%; height: 56%; width: 2px; border-radius: 2px; background: var(--line); }
+.col-rz:hover::after, .col-rz.on::after { background: var(--primary, #2f7de1); }
