@@ -1225,15 +1225,15 @@
       const rekOpts = (sk, sel) => `<option value="">—</option>${(d.subkegiatan.find((x) => x.kode === sk)?.belanja || []).filter((b) => String(b.kode).startsWith(SPPD_KB)).map((b) => `<option value="${esc(b.kode)}" ${b.kode === sel ? 'selected' : ''}>${esc(b.kode)} — ${esc((b.nama || '').slice(0, 80))}</option>`).join('')}`;
       const uraian = `Pembayaran biaya perjalanan dinas An. ${mm.namaPegawai || ''} dalam rangka ${mm.keperluan || ''}${mm.kotaTujuan ? ' Kecamatan ' + mm.kotaTujuan : ''}${mm.sppdNo ? ' dasar SPD Nomor : ' + mm.sppdNo : ''}`.replace(/\s+/g, ' ').trim();
       const total = sppdTotal(mm).total;
-      const html = `<div class="grid2 ibku-form"><p class="muted small" style="grid-column:1/-1;margin:0">Tambahkan SPPD <b>${esc(mm.namaPegawai)}</b> sebagai transaksi pengeluaran pada BKU. Nomor BKU boleh dikosongkan agar dibuat otomatis (lanjutan nomor terakhir pencatat).</p>
-        <div class="field"><label>Nomor BKU</label><input class="input" name="noBku" placeholder="kosong = otomatis" value="${esc(mm.noBku || '')}" autofocus></div>
-        <div class="field"><label>Tanggal</label><input class="input" type="date" name="tanggal" value="${esc(mm.kembali || today)}" required></div>
-        <div class="field"><label>Kategori transaksi</label><select class="input" name="kategori">${['Transaksi Belanja', 'Transaksi Tunai', 'Transaksi Non Tunai'].map((k) => `<option>${k}</option>`).join('')}</select></div>
-        <div class="field"><label>LS atau UP/GU/TU</label><select class="input" name="jenisDana">${IBKU_JENIS.map((j) => `<option ${j === 'UP/GU' ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
-        <div class="field"><label>Pencatatan oleh</label><input class="input" name="pencatat" value="${esc(S.buku && !['BP', 'ALL'].includes(S.buku) ? S.buku : BP_NAME)}"></div>
-        <div class="field"><label>Kode DPA (sub kegiatan)</label><select class="input" name="kodeDpa"><option value="">—</option>${subs.map((x) => `<option value="${esc(x.kode)}">${esc(x.kode)} — ${esc(x.nama.slice(0, 90))}</option>`).join('')}</select></div>
-        <div class="field"><label>Kode belanja</label><select class="input" name="kodeBelanja">${rekOpts('', '')}</select></div>
-        <div class="field"><label>Jumlah (Rp)</label><input class="input" name="jumlah" inputmode="numeric" style="text-align:right" value="${rp(total || 0)}"></div>
+      const pen0 = esc(S.buku && !['BP', 'ALL'].includes(S.buku) ? S.buku : BP_NAME);
+      const html = `<div class="grid2 ibku-form">
+        <div class="field c4"><label>LS atau UP/GU/TU</label><select class="input" name="jenisDana">${IBKU_JENIS.map((j) => `<option ${j === 'UP/GU' ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
+        <div class="field c4"><label>Tanggal</label><input class="input" type="date" name="tanggal" value="${esc(mm.kembali || today)}" required></div>
+        <div class="field c4"><label>Kategori transaksi</label><select class="input" name="kategori">${['Transaksi Belanja', 'Transaksi Tunai', 'Transaksi Non Tunai'].map((k) => `<option>${k}</option>`).join('')}</select></div>
+        <div class="field" style="grid-column:1/-1"><label>Kode DPA (sub kegiatan)</label><select class="input" name="kodeDpa"><option value="">—</option>${subs.map((x) => `<option value="${esc(x.kode)}">${esc(x.kode)} — ${esc(x.nama)}</option>`).join('')}</select></div>
+        <div class="field c6"><label>Kode belanja</label><select class="input" name="kodeBelanja">${rekOpts('', '')}</select></div>
+        <div class="field c3"><label>Jumlah (Rp)</label><input class="input" name="jumlah" inputmode="numeric" style="text-align:right" value="${rp(total || 0)}"></div>
+        <div class="field c3"><label>Pencatatan oleh</label><input class="input" name="pencatat" value="${pen0}" readonly title="Otomatis sesuai sub kegiatan"></div>
         <div class="field" style="grid-column:1/-1"><label>Uraian</label><textarea class="input" name="uraian" rows="2" required>${esc(uraian)}</textarea></div></div>`;
       const bgx = modal('Tambah ke BKU', html, async (fd) => {
         const body = Object.fromEntries(fd.entries());
@@ -1247,7 +1247,7 @@
         S.app = null; spDone(`Ditambahkan ke BKU dengan nomor ${no}.`);
       });
       const f = $('form', bgx); f.classList.add('wide');
-      f.kodeDpa.addEventListener('change', () => { f.kodeBelanja.innerHTML = rekOpts(f.kodeDpa.value, kb0); });
+      f.kodeDpa.addEventListener('change', () => { f.kodeBelanja.innerHTML = rekOpts(f.kodeDpa.value, kb0); f.pencatat.value = subCtx({ bku: { kodeDpa: f.kodeDpa.value } }).bp?.nama || pen0; });
       if (subs.length === 1) { f.kodeDpa.value = subs[0].kode; f.kodeDpa.dispatchEvent(new Event('change')); }
       return;
     }
