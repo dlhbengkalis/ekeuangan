@@ -140,6 +140,7 @@
       <div class="modal-h"><h2>${esc(title)}</h2><button type="button" class="icon-btn" data-close>${ic('x')}</button></div>
       ${bodyHtml}
       <button class="btn primary" type="submit">${esc(submitLabel)}</button></form>`;
+    { const sb = $('button[type=submit]', bg), cb = $('[data-close]', bg), box = document.createElement('div'); box.className = 'hd-act'; cb.parentNode.insertBefore(box, cb); box.append(sb, cb); }
     const close = () => bg.remove();
     bg.addEventListener('click', (e) => { if (e.target === bg || e.target.closest('[data-close]')) close(); });
     $('form', bg).addEventListener('submit', async (e) => {
@@ -1121,7 +1122,6 @@
       spDone(edit ? 'SPT diperbarui.' : 'SPT ditambahkan.');
     });
     const f2 = $('form', bg); f2.classList.add('wide');
-    { const sb = $('button[type=submit]', bg), cb = $('[data-close]', bg), box = document.createElement('div'); box.className = 'hd-act'; cb.parentNode.insertBefore(box, cb); box.append(sb, cb); }
     const lst = $('#peg-list', bg);
     $('#peg-add', bg).addEventListener('click', () => { lst.insertAdjacentHTML('beforeend', pegRow('')); lst.lastElementChild.querySelector('select').focus(); });
     const delRow = (e) => { const d = e.target.closest('[data-peg-del]'); if (d) { const l = d.closest('.peg-row').parentNode; if (l.children.length > 1) d.closest('.peg-row').remove(); else d.closest('.peg-row').querySelector('input,select,textarea').value = ''; } };
