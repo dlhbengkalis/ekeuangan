@@ -803,11 +803,12 @@
     qi.addEventListener('input', () => { S.sppdQ = qi.value; clearTimeout(S.sppdT); S.sppdT = setTimeout(() => { spKeep(); render(); setTimeout(() => { const n = $('#sppd-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
   }
   // lebar kolom tabel SPT dapat digeser (disimpan di perangkat); klik ganda pada pegangan = kembalikan ke bawaan
-  const SPT_W = [170, 230, 190, 380, 180, 190];
+  const SPT_W = [170, 230, 190, 360, 170, 340];
   function spResize(tb) {
     if (!tb) return;
     let w; try { w = JSON.parse(localStorage.getItem('sptColW') || 'null'); } catch { w = null; }
     if (!Array.isArray(w) || w.length !== SPT_W.length) w = SPT_W.slice();
+    w[w.length - 1] = SPT_W[SPT_W.length - 1];
     const ths = [...tb.querySelectorAll('thead th')];
     if (ths.length !== SPT_W.length) return;
     const cg = document.createElement('colgroup');

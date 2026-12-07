@@ -1183,3 +1183,5 @@ table.xl tr.xl-P td, table.xl tr.xl-K td { background: #fff; }
 .col-rz { position: absolute; top: 0; right: -4px; width: 9px; height: 100%; cursor: col-resize; z-index: 2; touch-action: none; }
 .col-rz::after { content: ""; position: absolute; left: 4px; top: 22%; height: 56%; width: 2px; border-radius: 2px; background: var(--line); }
 .col-rz:hover::after, .col-rz.on::after { background: var(--primary, #2f7de1); }
+#sppd-table.rsz td:last-child { overflow: visible; }
+#sppd-table.rsz td:last-child .row-actions { flex-wrap: nowrap; white-space: nowrap; }
