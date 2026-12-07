@@ -882,6 +882,7 @@
   const spTujuanFull = (t) => { const x = String(t || '').trim(); return !x ? '……' : /^(kecamatan|kota|kabupaten|provinsi)\b/i.test(x) ? x : `Kecamatan ${x}`; };
   function spDocHtml(kind, g, kp, pil) {
     const it = pil || g.first;
+    if (kind === 'spt') { const tn = String(((g.first.m || {}).laporan || {}).ttdSpt || '').trim().toLowerCase(); const q = tn && (S.spm?.pegawai || []).find((p) => String(p.nama).trim().toLowerCase() === tn); if (q) kp = { nama: q.nama, nip: q.nip, pangkat: q.pangkat ? q.pangkat + (q.golongan ? ` (${q.golongan})` : '') : (q.golongan || ''), jabatan1: String(q.jabatan || '').toUpperCase(), jabatan2: ' ' }; }
     const m = it.m || {};
     const lap = m.laporan || {};
     const dasar = [...(lap.dasar || [])];
@@ -998,22 +999,28 @@
     const tuj0L = splitTuj(m.kotaTujuan || f.tujuan || ''); const tujL = [...tuj]; tuj0L.forEach((t) => { if (!tujL.includes(t)) tujL.unshift(t); });
     const tujOpts = (v) => `<option value="">Tujuan (boleh lebih dari satu)</option>${tujL.map((n) => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}`;
     const tujRow = (v) => `<div class="peg-row"><select class="input" name="tujuan">${tujOpts(v)}</select><button type="button" class="icon-btn" data-peg-del title="Hapus tujuan">${ic('x')}</button></div>`;
+    const insL = String(m.instansiTujuan || '').split(/\s*;\s*/).map((x) => x.trim()).filter(Boolean);
+    const insRow = (v) => `<div class="peg-row"><input class="input" name="instansi" placeholder="Lembaga / Instansi (Visum)" aria-label="Lembaga / Instansi (Visum)" value="${esc(v)}"><button type="button" class="icon-btn" data-peg-del title="Hapus lembaga">${ic('x')}</button></div>`;
+    const ttd0 = String(m.laporan?.ttdSpt || '');
+    const ttdL = (spm.pegawai || []).map((r) => r.nama); if (ttd0 && !ttdL.includes(ttd0)) ttdL.unshift(ttd0);
     const html = `<div class="grid2 sppd-form">
       <h3 class="sp-h">Nota Dinas</h3>
-      <div class="field" style="grid-column:span 8"><input class="input" name="notaNo" placeholder="Nomor Nota Dinas" aria-label="Nomor Nota Dinas" value="${esc(m.laporan?.notaNo || '')}"></div>
-      <div class="field dtw" style="grid-column:span 4"><input class="input" type="date" name="notaTgl" aria-label="Tgl. Nota Dinas" value="${esc(m.laporan?.notaTgl || '')}"><span class="ph">Tgl. Nota Dinas</span></div>
-      <h3 class="sp-h">SPT</h3>
-      <div class="field" style="grid-column:span 5"><input class="input" name="sptNo" placeholder="No. SPT" aria-label="No. SPT" value="${esc(g?.sptNo || '')}"></div>
-      <div class="field dtw" style="grid-column:span 3"><input class="input" type="date" name="sptTgl" aria-label="Tgl. SPT" value="${esc(g?.sptTgl || '')}"><span class="ph">Tgl. SPT</span></div>
+      <div class="field" style="grid-column:span 5"><input class="input" name="notaNo" placeholder="Nomor Nota Dinas" aria-label="Nomor Nota Dinas" value="${esc(m.laporan?.notaNo || '')}"></div>
+      <div class="field dtw" style="grid-column:span 3"><input class="input" type="date" name="notaTgl" aria-label="Tgl. Nota Dinas" value="${esc(m.laporan?.notaTgl || '')}"><span class="ph">Tgl. Nota Dinas</span></div>
       <div class="field" style="grid-column:span 4"><select class="input" name="jenis" aria-label="Jenis"><option value="dalam" ${jns !== 'luar' ? 'selected' : ''}>Jenis: Dalam daerah</option><option value="luar" ${jns === 'luar' ? 'selected' : ''}>Jenis: Luar daerah</option></select></div>
+      <h3 class="sp-h">SPT</h3>
+      <div class="field" style="grid-column:span 5"><input class="input" name="sptNo" placeholder="Nomor SPT" aria-label="Nomor SPT" value="${esc(g?.sptNo || '')}"></div>
+      <div class="field dtw" style="grid-column:span 3"><input class="input" type="date" name="sptTgl" aria-label="Tgl. SPT" value="${esc(g?.sptTgl || '')}"><span class="ph">Tgl. SPT</span></div>
+      <div class="field" style="grid-column:span 4"><select class="input" name="ttdSpt" aria-label="Pejabat Penandatangan SPT"><option value="">Penandatangan SPT: Kepala Dinas (bawaan)</option>${ttdL.map((n) => `<option ${n === ttd0 ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
       <h3 class="sp-h">Dasar SPT</h3>
       <div id="dasar-list" style="grid-column:1/-1">${(dasar0.length ? dasar0 : ['']).map(dasarRow).join('')}</div>
       <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="dasar-add">${ic('plus')} Tambah dasar</button></div>
       <div class="field" style="grid-column:1/-1"><textarea class="input" name="keperluan" rows="2" placeholder="Maksud / Keperluan" aria-label="Maksud / Keperluan" style="text-align:left;padding:10px 14px;line-height:1.5">${esc(m.keperluan || f.maksud || '')}</textarea></div>
-      <div class="field" style="grid-column:span 6"><div id="tuj-list">${(tuj0L.length ? tuj0L : ['']).map(tujRow).join('')}</div><div><button type="button" class="btn btn-xs" id="tuj-add">${ic('plus')} Tambah tujuan</button></div></div>
-      <div class="field" style="grid-column:span 6"><input class="input" name="instansiTujuan" placeholder="Lembaga / Instansi (Visum)" aria-label="Lembaga / Instansi (Visum)" value="${esc(m.instansiTujuan || '')}"></div>
+      <h3 class="sp-h">Pelaksanaan</h3>
       <div class="field dtw" style="grid-column:span 6"><input class="input" type="date" name="berangkat" aria-label="Tgl. Berangkat" value="${esc(m.berangkat || '')}"><span class="ph">Tgl. Berangkat</span></div>
       <div class="field dtw" style="grid-column:span 6"><input class="input" type="date" name="kembali" aria-label="Tgl. Kembali" value="${esc(m.kembali || '')}"><span class="ph">Tgl. Kembali</span></div>
+      <div class="field" style="grid-column:span 6"><div id="tuj-list">${(tuj0L.length ? tuj0L : ['']).map(tujRow).join('')}</div><div><button type="button" class="btn btn-xs" id="tuj-add">${ic('plus')} Tambah tujuan</button></div></div>
+      <div class="field" style="grid-column:span 6"><div id="ins-list">${(insL.length ? insL : ['']).map(insRow).join('')}</div><div><button type="button" class="btn btn-xs" id="ins-add">${ic('plus')} Tambah lembaga / instansi</button></div></div>
       <h3 class="sp-h">Pegawai yang ditugaskan</h3>
       <div id="peg-list" style="grid-column:1/-1">${names.map(pegRow).join('')}</div>
       <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="peg-add">${ic('plus')} Tambah pegawai</button></div></div>`;
@@ -1021,7 +1028,7 @@
       const names2 = [...new Set(fd.getAll('peg').map((v) => String(v).trim()).filter(Boolean))];
       if (!names2.length) throw new Error('Isi minimal satu nama pegawai.');
       const sv = (k) => String(fd.get(k) || '');
-      const common = { sptNo: sv('sptNo'), sptTgl: sv('sptTgl'), keperluan: sv('keperluan'), kotaTujuan: [...new Set(fd.getAll('tujuan').map((v) => String(v).trim()).filter(Boolean))].join(', '), instansiTujuan: sv('instansiTujuan'), berangkat: sv('berangkat'), kembali: sv('kembali') };
+      const common = { sptNo: sv('sptNo'), sptTgl: sv('sptTgl'), keperluan: sv('keperluan'), kotaTujuan: [...new Set(fd.getAll('tujuan').map((v) => String(v).trim()).filter(Boolean))].join(', '), instansiTujuan: [...new Set(fd.getAll('instansi').map((v) => String(v).trim()).filter(Boolean))].join('; '), berangkat: sv('berangkat'), kembali: sv('kembali') };
       const full = (mm) => ({ jenis: mm.jenis, noBku: mm.noBku, namaPegawai: mm.namaPegawai, keperluan: mm.keperluan, instansiTujuan: mm.instansiTujuan, kotaTujuan: mm.kotaTujuan, sptNo: mm.sptNo, sptTgl: mm.sptTgl, sppdNo: mm.sppdNo, berangkat: mm.berangkat, kembali: mm.kembali,
         uangHarian: mm.uangHarian, bayar30: mm.bayar30, transportDarat: mm.transportDarat, transportLaut: mm.transportLaut, transportTaksi: mm.transportTaksi, kontribusi: mm.kontribusi, representasi: mm.representasi, hotel: mm.hotel || {}, tiket: mm.tiket || { pergi: {}, pulang: {} } });
       const empty = { uangHarian: 0, bayar30: false, transportDarat: 0, transportLaut: 0, transportTaksi: 0, kontribusi: 0, representasi: 0, hotel: {}, tiket: { pergi: {}, pulang: {} } };
@@ -1032,7 +1039,7 @@
         let id = mem?.m?.id;
         if (id) await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...full(mem.m), ...common } });
         else id = (await api('/api/penatausahaan/sppd', { method: 'POST', body: { ...empty, jenis: mem ? (mem.jns === 'biasa' ? 'luar' : 'dalam') : sv('jenis'), noBku: mem?.noBku || '', sppdNo: mem?.sppdNo || '', namaPegawai: n, ...common } })).id;
-        await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}/laporan`, { method: 'PUT', body: { ...(mem?.m?.laporan || {}), dasar, notaNo: sv('notaNo'), notaTgl: sv('notaTgl') } });
+        await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}/laporan`, { method: 'PUT', body: { ...(mem?.m?.laporan || {}), dasar, notaNo: sv('notaNo'), notaTgl: sv('notaTgl'), ttdSpt: sv('ttdSpt') } });
       }
       for (const mem of exist) if (!names2.includes(mem.nama) && mem.m) await api(`/api/penatausahaan/sppd/${encodeURIComponent(mem.m.id)}`, { method: 'PUT', body: { ...full(mem.m), sptNo: '', sptTgl: '' } });
       spDone(edit ? 'SPT diperbarui.' : 'SPT ditambahkan.');
@@ -1042,7 +1049,8 @@
     $('#peg-add', bg).addEventListener('click', () => { lst.insertAdjacentHTML('beforeend', pegRow('')); lst.lastElementChild.querySelector('select').focus(); });
     const delRow = (e) => { const d = e.target.closest('[data-peg-del]'); if (d) { const l = d.closest('.peg-row').parentNode; if (l.children.length > 1) d.closest('.peg-row').remove(); else d.closest('.peg-row').querySelector('input,select').value = ''; } };
     bg.querySelectorAll('.dtw input').forEach((i) => { const t = () => i.parentNode.classList.toggle('has', !!i.value); i.addEventListener('input', t); i.addEventListener('change', t); t(); });
-    const tl = $('#tuj-list', bg); $('#tuj-add', bg).addEventListener('click', () => { tl.insertAdjacentHTML('beforeend', tujRow('')); tl.lastElementChild.querySelector('select').focus(); }); tl.addEventListener('click', delRow);
+    const il = $('#ins-list', bg); $('#ins-add', bg).addEventListener('click', () => { il.insertAdjacentHTML('beforeend', insRow('')); il.lastElementChild.querySelector('input').focus(); });
+    const tl = $('#tuj-list', bg); $('#tuj-add', bg).addEventListener('click', () => { tl.insertAdjacentHTML('beforeend', tujRow('')); tl.lastElementChild.querySelector('select').focus(); }); tl.addEventListener('click', delRow); il.addEventListener('click', delRow);
     lst.addEventListener('click', delRow);
     const dl = $('#dasar-list', bg); dl.addEventListener('click', delRow);
     $('#dasar-add', bg).addEventListener('click', () => { dl.insertAdjacentHTML('beforeend', dasarRow('')); dl.lastElementChild.querySelector('input').focus(); });
