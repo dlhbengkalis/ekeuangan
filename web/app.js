@@ -1429,8 +1429,8 @@
       ${money('Uang Harian (Rp)', 'uangHarian', x?.uangHarian, 3)}<div class="field" style="grid-column:span 3"><label>Total Uang Harian (Rp)</label><input class="input" id="sp-utot" readonly style="text-align:right;font-weight:700"></div>${money('Representasi (Rp)', 'representasi', x?.representasi, 3)}${money('Kontribusi (Rp)', 'kontribusi', x?.kontribusi, 3)}
       ${sec('Hotel')}
       ${fld('Nomor Kamar', 'h_kamar', `value="${h('kamar')}"`, 4)}${fld('Nama Hotel', 'h_nama', `value="${h('nama')}"`, 4)}${fld('Alamat Hotel', 'h_alamat', `value="${h('alamat')}"`, 4)}
-      ${fld('Check In', 'h_checkin', `type="date" value="${h('checkin')}"`, 3)}${fld('Check Out', 'h_checkout', `type="date" value="${h('checkout')}"`, 3)}${fld('Biaya Hotel per Malam (Rp)', 'h_perMalam', `value="${rpv(x?.hotel?.perMalam)}"`, 3, true)}
-      <div class="field" style="grid-column:span 3"><label>Total Biaya Hotel (Rp)</label><input class="input" id="sp-htot" readonly style="text-align:right;font-weight:700"></div>
+      ${fld('Check In', 'h_checkin', `type="date" value="${h('checkin')}"`, 2)}${fld('Check Out', 'h_checkout', `type="date" value="${h('checkout')}"`, 2)}${fld('Biaya Hotel per Malam (Rp)', 'h_perMalam', `value="${rpv(x?.hotel?.perMalam)}"`, 4, true)}
+      <div class="field" style="grid-column:span 4"><label>Total Biaya Hotel (Rp)</label><input class="input" id="sp-htot" readonly style="text-align:right;font-weight:700"></div>
       <label class="field sp-chk" style="grid-column:1/-1;display:flex;flex-direction:row;gap:8px;align-items:center;padding:2px 0"><input type="checkbox" name="bayar30" ${x?.bayar30 ? 'checked' : ''}> Tanpa Menginap (biaya hotel dibayarkan 30% dari biaya per malam)</label>
       <label class="field sp-chk" style="grid-column:1/-1;display:flex;flex-direction:row;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" id="use-flight"> Perjalanan menggunakan pesawat (tampilkan isian tiket)</label>
       <div id="flight-blok" style="display:none">${flight('pergi', 'Tiket Pesawat — Berangkat')}${flight('pulang', 'Tiket Pesawat — Kembali')}</div></div>`;
