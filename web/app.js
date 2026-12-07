@@ -1061,7 +1061,7 @@
     const names = g ? g.members.map((y) => (pegFind(y.nama) || {}).nama || y.nama) : [''];
     const pegOpts = (v) => { v = fmtNama(v); const L = spm.pegawai.map((r) => fmtNama(r.nama)); if (v && !L.includes(v)) L.unshift(v); return `<option value="">— pilih pegawai —</option>${L.map((n) => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}`; };
     const pegRow = (v) => `<div class="peg-row"><select class="input" name="peg">${pegOpts(v)}</select><button type="button" class="icon-btn" data-peg-del title="Hapus pegawai">${ic('x')}</button></div>`;
-    const dasarRow = (v) => `<div class="peg-row"><input class="input" name="dasar" placeholder="Dasar SPT (peraturan / surat / nota dinas)" value="${esc(v)}"><button type="button" class="icon-btn" data-peg-del title="Hapus dasar">${ic('x')}</button></div>`;
+    const dasarRow = (v) => `<div class="peg-row"><textarea class="input dasar-ta" name="dasar" rows="1" placeholder="Dasar SPT (peraturan / surat / nota dinas)" style="text-align:left;padding:10px 14px;line-height:1.5;min-height:0;height:auto;resize:vertical;overflow:hidden">${esc(v)}</textarea><button type="button" class="icon-btn" data-peg-del title="Hapus dasar">${ic('x')}</button></div>`;
     const dasar0 = (m.laporan?.dasar || []);
     const tuj0L = splitTuj(m.kotaTujuan || f.tujuan || ''); const tujL = [...tuj]; tuj0L.forEach((t) => { if (!tujL.includes(t)) tujL.unshift(t); });
     const tujOpts = (v) => `<option value="">Tujuan (boleh lebih dari satu)</option>${tujL.map((n) => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}`;
@@ -1114,14 +1114,17 @@
     const f2 = $('form', bg); f2.classList.add('wide');
     const lst = $('#peg-list', bg);
     $('#peg-add', bg).addEventListener('click', () => { lst.insertAdjacentHTML('beforeend', pegRow('')); lst.lastElementChild.querySelector('select').focus(); });
-    const delRow = (e) => { const d = e.target.closest('[data-peg-del]'); if (d) { const l = d.closest('.peg-row').parentNode; if (l.children.length > 1) d.closest('.peg-row').remove(); else d.closest('.peg-row').querySelector('input,select').value = ''; } };
+    const delRow = (e) => { const d = e.target.closest('[data-peg-del]'); if (d) { const l = d.closest('.peg-row').parentNode; if (l.children.length > 1) d.closest('.peg-row').remove(); else d.closest('.peg-row').querySelector('input,select,textarea').value = ''; } };
     const kep = bg.querySelector('textarea[name=keperluan]'); if (kep) { const fit = () => { kep.style.height = 'auto'; kep.style.height = kep.scrollHeight + 2 + 'px'; }; kep.addEventListener('input', fit); setTimeout(fit, 30); }
     bg.querySelectorAll('.dtw input').forEach((i) => { const t = () => i.parentNode.classList.toggle('has', !!i.value); i.addEventListener('input', t); i.addEventListener('change', t); t(); });
     const il = $('#ins-list', bg); $('#ins-add', bg).addEventListener('click', () => { il.insertAdjacentHTML('beforeend', insRow('')); il.lastElementChild.querySelector('input').focus(); });
     const tl = $('#tuj-list', bg); $('#tuj-add', bg).addEventListener('click', () => { tl.insertAdjacentHTML('beforeend', tujRow('')); tl.lastElementChild.querySelector('select').focus(); }); tl.addEventListener('click', delRow); il.addEventListener('click', delRow);
     lst.addEventListener('click', delRow);
     const dl = $('#dasar-list', bg); dl.addEventListener('click', delRow);
-    $('#dasar-add', bg).addEventListener('click', () => { dl.insertAdjacentHTML('beforeend', dasarRow('')); dl.lastElementChild.querySelector('input').focus(); });
+    const fitTa = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+    dl.addEventListener('input', (e) => { if (e.target.matches('textarea')) fitTa(e.target); });
+    setTimeout(() => dl.querySelectorAll('textarea').forEach(fitTa), 30);
+    $('#dasar-add', bg).addEventListener('click', () => { dl.insertAdjacentHTML('beforeend', dasarRow('')); dl.lastElementChild.querySelector('textarea').focus(); });
   }
   function spMasterForm(kind, r) {
     const edit = !!r;
