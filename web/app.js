@@ -1127,12 +1127,17 @@
     const tl = $('#tuj-list', bg); $('#tuj-add', bg).addEventListener('click', () => { tl.insertAdjacentHTML('beforeend', tujRow('')); tl.lastElementChild.querySelector('select').focus(); }); tl.addEventListener('click', delRow); il.addEventListener('click', delRow);
     lst.addEventListener('click', delRow);
     lst.addEventListener('pointerdown', (e) => {
-      const g = e.target.closest('[data-peg-grip]'); if (!g) return;
+      const g = e.target.closest('[data-peg-grip]'); if (!g || (e.button && e.button !== 0)) return;
       e.preventDefault(); const row = g.closest('.peg-row'); row.classList.add('dragging');
-      try { g.setPointerCapture(e.pointerId); } catch (_) {}
-      const mv = (ev) => { const rows = [...lst.children].filter((r) => r !== row); for (const r of rows) { const b = r.getBoundingClientRect(); if (ev.clientY >= b.top && ev.clientY <= b.bottom) { const after = ev.clientY > b.top + b.height / 2; lst.insertBefore(row, after ? r.nextSibling : r); break; } } };
-      const up = () => { row.classList.remove('dragging'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); };
-      g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+      const mv = (ev) => {
+        const y = ev.clientY; const rows = [...lst.children];
+        const first = rows[0].getBoundingClientRect(), last = rows[rows.length - 1].getBoundingClientRect();
+        if (y < first.top + first.height / 2 && rows[0] !== row) { lst.insertBefore(row, rows[0]); return; }
+        if (y > last.top + last.height / 2 && rows[rows.length - 1] !== row) { lst.appendChild(row); return; }
+        for (const r of rows) { if (r === row) continue; const bb = r.getBoundingClientRect(); if (y >= bb.top && y <= bb.bottom) { const idx = rows.indexOf(r), me = rows.indexOf(row); if (me < idx && y > bb.top + bb.height / 2) lst.insertBefore(row, r.nextSibling); else if (me > idx && y < bb.top + bb.height / 2) lst.insertBefore(row, r); break; } }
+      };
+      const up = () => { row.classList.remove('dragging'); document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); };
+      document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
     });
     const dl = $('#dasar-list', bg); dl.addEventListener('click', delRow);
     const fitTa = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
