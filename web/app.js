@@ -805,10 +805,11 @@
         ${stk(esc(x.sptNo), esc(x.sptTgl ? fmtTgl(x.sptTgl) : ''))}
         ${stk(`<b>${esc(x.nama) || '<i class="muted">—</i>'}</b>`, esc(x.sppdNo))}
         ${stk(esc(x.tujuan), esc(x.maksud))}
+        <td class="num" style="white-space:nowrap"><b>${x.m ? rp(sppdTotal(x.m).total) : '<span class="muted">—</span>'}</b></td>
         <td class="num" style="white-space:nowrap"><b>${rp(x.nilai)}</b></td>
-        <td><div class="row-actions">${W ? `<button class="icon-btn" title="Ubah / lengkapi SPT & SPPD" data-act="sppd-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus data SPPD" data-act="sppd-del">${ic('trash')}</button>` : ''}</div></td></tr>`).join('');
-      content = `<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>BKU<br><span class="muted">No. · Tanggal</span></th><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama · No. SPPD</span></th><th>SPPD<br><span class="muted">Nama tujuan · Maksud</span></th><th class="num">Nilai Kwitansi (Rp)</th><th></th></tr></thead>
-        <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada perjalanan dinas pada periode ini.</td></tr>'}</tbody></table></div>`;
+        <td><div class="row-actions"><button class="icon-btn" title="Cetak SPD (Surat Perjalanan Dinas)" data-act="sppd-spd">${ic('print')}<b class="sp-lbl">SPD</b></button><button class="icon-btn" title="Cetak Kwitansi" data-act="sppd-kw">${ic('print')}<b class="sp-lbl">Kwitansi</b></button>${W ? `<button class="icon-btn" title="Ubah / lengkapi SPT & SPPD" data-act="sppd-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus data SPPD" data-act="sppd-del">${ic('trash')}</button>` : ''}</div></td></tr>`).join('');
+      content = `<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>BKU<br><span class="muted">No. · Tanggal</span></th><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama · No. SPPD</span></th><th>SPPD<br><span class="muted">Nama tujuan · Maksud</span></th><th class="num">Total Biaya SPPD (Rp)</th><th class="num">Nilai Kwitansi (Rp)</th><th></th></tr></thead>
+        <tbody>${body || '<tr><td colspan="7" class="empty">Tidak ada perjalanan dinas pada periode ini.</td></tr>'}</tbody></table></div>`;
     } else {
       const kind = S.spmKind || 'pegawai';
       const bk = BIAYA_K.find((b) => b[0] === kind);
@@ -985,7 +986,111 @@
       ${row(10, 'Keterangan lain-lain', `Nomor SPT: ${esc(it.sptNo || '……')}${it.noBku ? '<br>BKU: ' + esc(it.noBku) : ''}`)}
       </table>${ttd}`;
   }
+
+  // ---- cetak SPD (Surat Perjalanan Dinas) dan Kwitansi — mengikuti format berkas contoh dinas
+  const spdKv = (l, v, w) => `<div class="kv" style="--lw:${w || 70}pt"><span>${l}</span><span>:</span><span>${v || ''}</span></div>`;
+  const spdPjb = (o) => `<div class="pj"><span class="ln">${esc(o.nama || '[……………………………]')}</span>${o.pg !== undefined ? `<br>${esc(o.pg || 'Pangkat/Golongan')}` : ''}<br>NIP.${o.nip ? ' ' + esc(o.nip) : ''}</div>`;
+  const spdInfo = (it) => {
+    const m = it.m || {}, pg = pegFind(it.nama) || {};
+    const out = pg.unit === 'Outsourcing';
+    return { m, pg, out, hari: m.berangkat && m.kembali ? dayDiff(m.berangkat, m.kembali) + 1 : 0, tujuan: m.kotaTujuan || it.tujuan || '', tk: pg.nama ? tingkatOf(pg) : '' };
+  };
+  function spdHtml(it, kp) {
+    const { m, pg, out, hari, tujuan, tk } = spdInfo(it);
+    const kpp = { nama: kp.nama, pg: [kp.pangkat].filter(Boolean).join(''), nip: kp.nip };
+    const pkt = [pg.pangkat, pg.golongan ? `(${pg.golongan})` : ''].filter(Boolean).join(' ');
+    const sub = (a, t) => `<div class="sub"><span>${a}</span><span>${t}</span></div>`;
+    const row = (n, l, r) => `<tr><td>${n}</td><td>${l}</td><td>${r}</td></tr>`;
+    const ro = (a, t) => `<div class="sub"><span>${a}</span><span>${t || ''}</span></div>`;
+    const alat = m.tiket?.pergi?.maskapai || Number(m.tiket?.pergi?.harga) ? 'Pesawat udara' : (m.transportLaut ? 'Kapal laut' : 'Kendaraan darat / dinas');
+    const kode = it.bku?.kodeBelanja || '';
+    const blok = (no, tl, tr_) => `<tr><td>${no}</td><td>${tl}</td><td class="pr">${tr_}</td></tr>`;
+    const dari = (head) => `${spdKv(head, '', 74)}${spdKv('Ke', '', 74)}${spdKv('Pada Tanggal', '', 74)}${spdKv('Kepala', '', 74)}<div class="gap"></div><div class="pj"><span class="ln">[…………………………]</span><br>NIP.</div>`;
+    const tiba = (head) => `${spdKv(head, '', 56)}${spdKv('Ke', '', 56)}${spdKv('Pada Tanggal', '', 56)}${spdKv('Kepala', '', 56)}<div class="gap"></div><div class="pj"><span class="ln">[…………………………]</span><br>NIP.</div>`;
+    const p1 = `${spKop()}
+      <div class="hd">Lembar ke<br>Kode No<br>Nomor${it.sppdNo ? ' : ' + esc(it.sppdNo) : ''}</div>
+      <div class="ttl">SURAT PERJALANAN DINAS (SPD)</div>
+      <table class="spd-t"><colgroup><col style="width:4.3%"><col style="width:43.7%"><col style="width:52%"></colgroup>
+      ${row('1.', 'Pejabat Pembuat Komitmen / PA / KPA', esc(kp.jabatan1 ? `${kp.jabatan1} ${kp.jabatan2 || ''}`.trim() : 'Kepala Dinas Lingkungan Hidup Kabupaten Bengkalis').replace(/\b(\w)(\w*)/g, (x, a, b) => a + b.toLowerCase()).replace(/\bDinas Lingkungan Hidup Kabupaten Bengkalis\b/i, 'Dinas Lingkungan Hidup Kabupaten Bengkalis'))}
+      ${row('2.', 'Nama/NIP Pegawai yang melaksanakan<br>Perjalanan Dinas', `<b>${esc(it.nama)}</b>${pg.nip ? `<br>${out ? 'NIR' : 'NIP'}. ${esc(pg.nip)}` : ''}`)}
+      ${row('3.', `${sub('a.', 'Pangkat dan Golongan')}${sub('b.', 'Jabatan dan Instansi')}${sub('c.', 'Tingkat Biaya Perjalanan Dinas')}`, `${ro('a.', out ? '-' : esc(pkt))}${ro('b.', esc([pg.jabatan, SATKER].filter(Boolean).join(', ')))}${ro('c.', esc(tk))}`)}
+      ${row('4.', 'Maksud Perjalanan Dinas', `<div style="min-height:24pt">${esc(m.keperluan || it.maksud || '')}</div>`)}
+      ${row('5.', 'Alat Angkut yang dipergunakan', esc(alat))}
+      ${row('6.', `${sub('a.', 'Tempat Berangkat')}${sub('b.', 'Tempat Tujuan')}`, `${ro('a.', 'Bengkalis')}${ro('b.', esc(tujuan))}`)}
+      ${row('7.', `${sub('a.', 'Lamanya Perjalanan Dinas')}${sub('b.', 'Tanggal berangkat')}${sub('c.', 'Tanggal harus kembali')}`, `${ro('a.', hari ? `${hari} (${TERB[hari] || hari}) hari` : '')}${ro('b.', m.berangkat ? esc(TGL_PJG(m.berangkat)) : '')}${ro('c.', m.kembali ? esc(TGL_PJG(m.kembali)) : '')}`)}
+      <tr><td>8.</td><td>Pengikut : Nama</td><td class="p0"><div class="two"><span style="text-align:center">Tanggal Lahir</span><span style="text-align:center">Keterangan</span></div></td></tr>
+      <tr class="pk"><td></td><td><div class="sub"><span>1.</span><span></span></div><div class="sub"><span>2.</span><span></span></div><div class="sub"><span>3.</span><span></span></div></td><td class="p0"><div class="two" style="height:100%"><span></span><span></span></div></td></tr>
+      ${row('9.', `Pembebanan Anggaran${sub('a.', 'Instansi')}${sub('b.', 'Kode Mata Anggaran Akun')}`, `<br>${ro('a.', esc(SATKER))}${ro('b.', esc(kode))}`)}
+      ${row('10.', 'Keterangan lain-lain', '')}
+      <tr><td colspan="3" class="sg"><div class="sgb">Dikeluarkan di Bengkalis<br>Tanggal ${esc(TGL_PJG(m.sptTgl || it.sptTgl))}<br><br>Pengguna Anggaran/Kuasa Pengguna Anggaran<div class="gap2"></div>${esc(kp.nama || '[Nama PA/KPA]')}<br>NIP. ${esc(kp.nip || '000000 000000 0 000')}</div></td></tr>
+      </table>`;
+    const p2 = `<table class="spd-t"><colgroup><col style="width:4.3%"><col style="width:43.7%"><col style="width:52%"></colgroup>
+      <tr><td></td><td></td><td class="pr"><div style="display:flex"><span style="width:16pt">I.</span><div style="flex:1">${spdKv('Berangkat dari', 'Bengkalis', 78)}<div>(Tempat Kedudukan)</div>${spdKv('Ke', esc(tujuan), 78)}${spdKv('Pada Tanggal', m.berangkat ? esc(TGL_PJG(m.berangkat)) : '', 78)}<div style="margin-top:2pt">Pejabat Pelaksana Teknis Kegiatan</div><div class="gap"></div><div class="pj"><span class="ln">[…………………………]</span><br>Pangkat/Golongan<br>NIP. 000000 000000 0 000</div></div></div></td></tr>
+      ${['II.', 'III.', 'IV.', 'V.'].map((n) => `<tr><td>${n}</td><td>${tiba('Tiba di')}</td><td class="pr">${dari('Berangkat dari')}</td></tr>`).join('')}
+      <tr><td>VI.</td><td>${spdKv('Tiba di', 'Bengkalis', 56)}${spdKv('Ke', '', 56)}${spdKv('Pada Tanggal', m.kembali ? esc(TGL_PJG(m.kembali)) : '', 56)}<div style="margin-top:12pt">Pejabat Pembuat Komitmen/PA/KPA</div><div class="gap"></div>${spdPjb({ nama: kp.nama, pg: kp.pangkat || '', nip: kp.nip })}</td>
+        <td class="pr"><div class="j">Telah diperiksa, dengan keterangan bahwa perjalanan tersebut diatas benar dilakukan atas perintahnya dan semata-mata untuk kepentingan jabatan dalam waktu yang sesingkat-singkatnya</div><div style="margin-top:4pt">Pejabat Pembuat Komitmen/PA/KPA</div><div class="gap"></div>${spdPjb({ nama: kp.nama, pg: kp.pangkat || '', nip: kp.nip })}</td></tr>
+      <tr><td>VII.</td><td colspan="2">Catatan Lain-Lain<div style="height:8pt"></div></td></tr>
+      <tr><td>VIII.</td><td colspan="2">PERHATIAN :<div class="j">PPK yang menerbitkan SPD, pegawai yang melakukan perjalanan dinas, para pejabat yang mengesahkan tanggal berangkat/tiba, serta Bendahara Pengeluaran bertanggung jawab berdasarkan peraturan-peraturan Keuangan Negara apabila negara menderita rugi akibat kesalahan, kelalaian, dan kealpaannya.</div></td></tr>
+      </table>`;
+    return `<div class="spd"><div class="spd-pg">${p1}</div><div class="spd-pg">${p2}</div></div>`;
+  }
+  function kwHtml(it, kp, bp) {
+    const m = it.m || {}, pg = pegFind(it.nama) || {}, out = pg.unit === 'Outsourcing';
+    const t = it.m ? sppdTotal(it.m) : null;
+    const jml = it.m ? t.total : Number(it.nilai) || 0;
+    const bayar = it.bku ? Number(it.nilai) || 0 : 0;
+    const thn = String(m.berangkat || it.tglBku || it.sptTgl || '').slice(0, 4) || String(new Date().getFullYear());
+    const tuj = m.kotaTujuan || it.tujuan || '';
+    const uraian = `Pembayaran biaya perjalanan dinas An. ${it.nama || ''} dalam rangka ${m.keperluan || it.maksud || ''}${tuj ? ' ke ' + spTujuanFull(tuj) : ''}${it.sppdNo ? ' dasar SPD Nomor : ' + it.sppdNo : ''}`.replace(/\s+/g, ' ').trim();
+    const tb = window.LapBP?.terbilang ? `${window.LapBP.terbilang(Math.floor(jml))} Rupiah` : '';
+    const cell = (v) => `<td class="rp"><span>Rp.</span><span>${rp(v)}</span></td>`;
+    const sama = bayar && Math.abs(bayar - jml) < 0.5;
+    const line = (n, lbl, v, o = {}) => `<tr class="${o.cls || ''}"><td class="c">${n}</td><td>${lbl}</td>${cell(sama ? v : 0)}${cell(v)}${cell(sama ? 0 : v)}</tr>`;
+    const A = t ? [['— Laut', m.transportLaut], ['— Darat', m.transportDarat], ['— Darat/Roro', 0], ['— Udara', t.tiket], ['— Taksi', m.transportTaksi]] : [['— Laut', 0], ['— Darat', 0], ['— Darat/Roro', 0], ['— Udara', 0], ['— Taksi', 0]];
+    const body = `<tr><td class="c">1.</td><td>Transportasi</td><td></td><td></td><td></td></tr>${A.map(([l, v]) => line('', l, Number(v) || 0, { cls: 'sb' })).join('')}<tr class="sp"><td></td><td></td><td></td><td></td><td></td></tr>
+      ${line('2.', 'Penginapan', t ? t.hotel : 0)}<tr class="sp"><td></td><td></td><td></td><td></td><td></td></tr>${line('3.', 'Uang Harian', t ? t.lumsum : 0)}<tr class="sp"><td></td><td></td><td></td><td></td><td></td></tr>${line('4.', 'Representasi', m.representasi || 0)}
+      ${Number(m.kontribusi) ? `<tr class="sp"><td></td><td></td><td></td><td></td><td></td></tr>${line('5.', 'Kontribusi', m.kontribusi)}` : ''}<tr class="sp"><td></td><td></td><td></td><td></td><td></td></tr>`;
+    const pa = { nama: kp.nama, nip: kp.nip };
+    return `<div class="kw">
+      <div class="kw-top"><div class="kw-l">
+          <div class="kw-a"><span>A.</span><div class="ct">PEMBAYARAN TAHUN DINAS<br>TAHUN ANGGARAN ${esc(thn)}<br>KODE REKENING<br>${esc(it.bku?.kodeBelanja || '……………………………….')}</div></div>
+          <div class="kw-b"><span>B.</span><div class="ct">SETUJU BAYAR<br>PENGGUNA ANGGARAN/<br>KUASA PENGGUNA ANGGARAN<div class="g1"></div>[ ${esc(pa.nama || 'NAMA PA/KPA')} ]<br>[ NIP. ${esc(pa.nip || 'XXXXXXXXXXXX')} ]</div></div>
+          <div class="kw-c"><span>C.</span><div class="ct">LUNAS DIBAYAR<br>PADA TGL. ${it.tglBku ? esc(TGL_PJG(it.tglBku)) : '00 XXXXXXXXX 0000'}<br>BENDAHARA PENGELUARAN/<br>BENDAHARA PENGELUARAN PEMBANTU<div class="g2"></div>[ ${esc(bp.nama || 'NAMA BP/BPP')} ]<br>[ NIP. ${esc(bp.nip || 'XXXXXXXXXXXX')} ]</div></div>
+        </div>
+        <div class="kw-r">
+          <div class="kas">Kas No.</div><div class="jd">KWITANSI</div>
+          <div class="kv2"><span>SUDAH TERIMA DARI</span><span>:</span><span>PENGGUNA ANGGARAN /<br>KUASA PENGGUNA ANGGARAN</span></div>
+          <div class="kv2" style="margin-top:12pt"><span>UANG SEBESAR</span><span>:</span><span>Rp. ${rp(jml)}<br>(${esc(tb || 'terbilang')})</span></div>
+          <div class="kv2" style="margin-top:14pt"><span>YAITU</span><span>:</span><span>${esc(uraian)}</span></div>
+          <div class="nt"><div class="kv3"><span>Nomor</span><span>:</span><span>${esc(it.sppdNo || '[ Nomor SPPD ]')}</span></div><div class="kv3"><span>Tanggal</span><span>:</span><span>${esc(it.sptTgl ? TGL_PJG(it.sptTgl) : '[ Tanggal SPPD ]')}</span></div></div>
+          <div class="yt">Yang Terima<div class="g3"></div>[ ${esc(it.nama || 'NAMA')} ]<br>[ ${out ? 'NIR' : 'NIP'}. ${esc(pg.nip || 'XXXXXXXXXXXX')} ]</div>
+        </div></div>
+      <div class="kw-h">PERHITUNGAN SPPD RAMPUNG</div>
+      <table class="kw-t"><colgroup><col style="width:4.8%"><col style="width:31.4%"><col style="width:22.8%"><col style="width:20.5%"><col style="width:20.5%"></colgroup>
+        <thead><tr><th>No.</th><th>Uraian</th><th>Uang Muka</th><th>Jumlah Ditetapkan</th><th>Lebih (Kurang)</th></tr><tr class="nm"><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
+        <tbody>${body}<tr class="jm"><td></td><td class="ct"><b>JUMLAH</b></td><td class="rp"><b>Rp.</b><b>${rp(sama ? jml : 0)}</b></td><td class="rp"><b>Rp.</b><b>${rp(jml)}</b></td><td class="rp"><b>Rp.</b><b>${rp(sama ? 0 : jml)}</b></td></tr></tbody></table>
+      <div class="kw-f"><div><div>&nbsp;</div>Mengetahui:<br>Pejabat Pelaksana Teknis Kegiatan<div class="g4"></div>[ NAMA PPTK]<br>[ NIP. XXXXXXXXXXXX ]</div>
+        <div>Bengkalis, ……………………………<br>Dihitung Oleh:<br>Bendahara Pengeluaran/<br>Bendahara Pengeluaran Pembantu<div class="g4"></div>[ ${esc(bp.nama || 'NAMA BP/BPP')}]<br>[ NIP. ${esc(bp.nip || 'XXXXXXXXXXXX')} ]</div></div></div>`;
+  }
+  async function pageCetakSpdKw(kind) {
+    const it = S.sppdPrintOne;
+    if (!it) { location.hash = '#/sppd'; return; }
+    await loadSpm();
+    let kp = {};
+    try { kp = (await loadRfk2()).master.kepala || {}; } catch { /* abaikan */ }
+    try { await loadApp(); } catch { /* abaikan */ }
+    const bpj = (S.app?.refs?.pejabat || []).find((x) => /bendahara pengeluaran/i.test(String(x.bagian || '')) && x.bpNama) || {};
+    const bp = { nama: bpj.bpNama || '', nip: bpj.bpNip || '' };
+    const judul = `${kind === 'spd' ? 'SPD' : 'Kwitansi'} — ${it.nama || ''}`;
+    document.title = `${judul} · e-keuangan`;
+    $('#app').innerHTML = `<div class="print-page">
+      <div class="print-bar"><a class="btn" href="#/sppd">${ic('back')} Kembali</a><b>${esc(judul)}</b><div class="grow"></div>
+        <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button></div>
+      <style id="page-style">@page { size: A4 portrait; margin: ${kind === 'spd' ? '10mm 13mm 10mm' : '13mm 15mm 10mm'}; }</style>
+      <div class="paper portrait A4 ${kind === 'spd' ? 'spd-paper' : 'kw-paper'}">${kind === 'spd' ? spdHtml(it, kp) : kwHtml(it, kp, bp)}</div></div>`;
+  }
   async function pageCetakSppd(kind, params) {
+    if (kind === 'spd' || kind === 'kw') return pageCetakSpdKw(kind);
     const it = S.sppdPrint;
     if (!it || !['nd', 'spt', 'sppd'].includes(kind)) { location.hash = '#/sppd'; return; }
     await loadSpm();
@@ -1008,6 +1113,7 @@
     if (act === 'sp-tab') { S.sppdTab = a.dataset.tab; S.sppdQ = ''; spKeep(); return render(); }
     if (act === 'sp-kind') { S.spmKind = a.dataset.kind; S.sppdQ = ''; spKeep(); return render(); }
     const gr = tr?.dataset.gi !== undefined ? S.sptGroups?.[Number(tr.dataset.gi)] : null;
+    if ((act === 'sppd-spd' || act === 'sppd-kw') && it) { S.sppdPrintOne = it; location.hash = '#/cetak-sppd/' + (act === 'sppd-spd' ? 'spd' : 'kw'); return; }
     if (act === 'sp-print-nd' && gr) { S.sppdPrint = gr; location.hash = '#/cetak-sppd/nd'; return; }
     if (act === 'sp-print-spt' && gr) { S.sppdPrint = gr; location.hash = '#/cetak-sppd/spt'; return; }
     if (act === 'sp-print-sppd' && gr) { S.sppdPrint = gr; location.hash = '#/cetak-sppd/sppd'; return; }
@@ -2226,7 +2332,7 @@
       if (act === 'ibku-edit') { await loadApp(); return ibkuForm(S.ibku.lines.find((l) => l.id === tr.dataset.key)); }
       if (act === 'ibku-del') { const l = S.ibku.lines.find((x) => x.id === tr.dataset.key); if (!confirm(`Hapus baris ${l?.noBku}? Laporan akan dihitung ulang.`)) return; await api(`/api/penatausahaan/ibku/${encodeURIComponent(tr.dataset.key)}`, { method: 'DELETE' }); toast('Baris dihapus.'); S.app = null; render(); return; }
       if (/^spt?-/.test(act)) return sppdAct(act, a, tr);
-      if (act === 'sppd-tobku' || act === 'sppd-bkuedit') return sppdAct(act, a, tr);
+      if (act === 'sppd-tobku' || act === 'sppd-bkuedit' || act === 'sppd-spd' || act === 'sppd-kw') return sppdAct(act, a, tr);
       if (act === 'sppd-add') return sppdForm(null);
       if (act === 'sppd-edit') { const it = S.sppdItems?.[Number(tr.dataset.idx)]; if (it?.m) return sppdForm({ ...it.m, tglBku: it.tglBku, nilaiKw: it.bku ? it.nilai : 0 }, true); if (!it) return; return sppdForm({ noBku: it.noBku, tglBku: it.tglBku, nilaiKw: it.nilai, namaPegawai: it.nama, keperluan: it.maksud, kotaTujuan: it.tujuan, sppdNo: it.sppdNo, jenis: 'dalam' }, true); }
       if (act === 'sppd-del') { if (!tr.dataset.key) return toast('Baris ini berasal dari BKU dan belum punya data SPPD; hapus transaksinya lewat menu BKU.', true); const x = S.sppd.find((y) => y.id === tr.dataset.key); if (!confirm(`Hapus SPPD ${x?.namaPegawai}?`)) return; await api(`/api/penatausahaan/sppd/${encodeURIComponent(tr.dataset.key)}`, { method: 'DELETE' }); toast('SPPD dihapus.'); render(); return; }
