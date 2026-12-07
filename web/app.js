@@ -1079,15 +1079,15 @@
     const html = `<div class="grid2 sppd-form">
       <div class="field" style="grid-column:1/-1"><select class="input" name="jenis" aria-label="Jenis"><option value="dalam" ${jns !== 'luar' ? 'selected' : ''}>Jenis: Perjalanan dinas dalam daerah</option><option value="luar" ${jns === 'luar' ? 'selected' : ''}>Jenis: Perjalanan dinas luar daerah</option></select></div>
       <h3 class="sp-h">Nota Dinas</h3>
-      <div class="field" style="grid-column:span 5"><input class="input" name="notaNo" placeholder="Nomor Nota Dinas" aria-label="Nomor Nota Dinas" value="${esc(m.laporan?.notaNo || '')}"></div>
+      <div class="field" style="grid-column:span 3"><input class="input" name="notaNo" placeholder="Nomor Nota Dinas" aria-label="Nomor Nota Dinas" value="${esc(m.laporan?.notaNo || '')}"></div>
       <div class="field dtw" style="grid-column:span 3"><input class="input" type="date" name="notaTgl" aria-label="Tgl. Nota Dinas" value="${esc(m.laporan?.notaTgl || '')}"><span class="ph">Tgl. Nota Dinas</span></div>
       <div class="field" style="grid-column:span 4"><select class="input" name="ttdNd" aria-label="Pejabat Penandatangan Nota Dinas">${ttdOpt(ttdN, 'Penandatangan Nota Dinas: pilih')}</select></div>
-      <div class="field" style="grid-column:span 4"><select class="input" name="ttdJenis" aria-label="Jenis tanda tangan Nota Dinas"><option value="basah" ${m.laporan?.ttdJenis !== 'tte' ? 'selected' : ''}>Tanda tangan: TTD Basah</option><option value="tte" ${m.laporan?.ttdJenis === 'tte' ? 'selected' : ''}>Tanda tangan: TTE (blok penandatangan dihilangkan)</option></select></div>
+      <div class="field" style="grid-column:span 2"><select class="input" name="ttdJenis" aria-label="Jenis tanda tangan Nota Dinas"><option value="basah" ${m.laporan?.ttdJenis !== 'tte' ? 'selected' : ''}>TTD Basah</option><option value="tte" ${m.laporan?.ttdJenis === 'tte' ? 'selected' : ''}>TTE</option></select></div>
       <h3 class="sp-h">SPT</h3>
-      <div class="field" style="grid-column:span 5"><input class="input" name="sptNo" placeholder="Nomor SPT" aria-label="Nomor SPT" value="${esc(g?.sptNo || '')}"></div>
+      <div class="field" style="grid-column:span 3"><input class="input" name="sptNo" placeholder="Nomor SPT" aria-label="Nomor SPT" value="${esc(g?.sptNo || '')}"></div>
       <div class="field dtw" style="grid-column:span 3"><input class="input" type="date" name="sptTgl" aria-label="Tgl. SPT" value="${esc(g?.sptTgl || '')}"><span class="ph">Tgl. SPT</span></div>
       <div class="field" style="grid-column:span 4"><select class="input" name="ttdSpt" aria-label="Pejabat Penandatangan SPT">${ttdOpt(ttd0, 'Penandatangan SPT: Kepala Dinas (bawaan)')}</select></div>
-      <div class="field" style="grid-column:span 4"><select class="input" name="ttdJenisSpt" aria-label="Jenis tanda tangan SPT"><option value="basah" ${m.laporan?.ttdJenisSpt !== 'tte' ? 'selected' : ''}>Tanda tangan: TTD Basah</option><option value="tte" ${m.laporan?.ttdJenisSpt === 'tte' ? 'selected' : ''}>Tanda tangan: TTE (blok penandatangan dihilangkan)</option></select></div>
+      <div class="field" style="grid-column:span 2"><select class="input" name="ttdJenisSpt" aria-label="Jenis tanda tangan SPT"><option value="basah" ${m.laporan?.ttdJenisSpt !== 'tte' ? 'selected' : ''}>TTD Basah</option><option value="tte" ${m.laporan?.ttdJenisSpt === 'tte' ? 'selected' : ''}>TTE</option></select></div>
       <h3 class="sp-h">Dasar SPT</h3>
       <div id="dasar-list" style="grid-column:1/-1">${(dasar0.length ? dasar0 : ['']).map(dasarRow).join('')}</div>
       <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="dasar-add">${ic('plus')} Tambah dasar</button></div>
