@@ -778,11 +778,11 @@
       content = `<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama</span></th><th>Tujuan<br><span class="muted">Kota · Instansi</span></th><th>Maksud / Keperluan</th><th>Waktu Pelaksanaan<br><span class="muted">Tanggal · Lama</span></th><th></th></tr></thead>
         <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada data pada periode ini.</td></tr>'}</tbody></table></div>`;
     } else if (tab === 'sppd') {
-      const bkuBlok = (x) => x.bku
-        ? `<span class="bku-blok ok" title="Transaksi sudah tercatat di BKU">Sudah di BKU</span>`
-        : (W && x.m ? `<button type="button" class="bku-blok no" data-act="sppd-tobku" title="Belum ada di BKU — klik untuk menambahkan ke BKU">Belum di BKU · Tambahkan</button>` : `<span class="bku-blok no" title="Belum ada di BKU">Belum di BKU</span>`);
+      const bkuNo = (x) => x.bku
+        ? `<span class="bku-t ok lnk" data-act="sppd-bkuedit" title="Ada di BKU — klik untuk mengedit transaksi BKU">${esc(x.noBku)}</span>`
+        : `<span class="bku-t no${W && x.m ? ' lnk' : ''}"${W && x.m ? ' data-act="sppd-tobku"' : ''} title="Belum ada di BKU${W && x.m ? ' — klik untuk menambahkan ke BKU' : ''}">${esc(x.noBku) || 'Belum di BKU'}</span>`;
       const body = list.map((x) => `<tr class="${x.bku ? 'bku-ok' : 'bku-no'}" data-idx="${ix(x)}"${x.key ? ` data-key="${esc(x.key)}"` : ''}>
-        ${stk(x.noBku ? (x.bku ? `<span class="lnk" data-act="sppd-bkuedit" title="Klik untuk mengedit transaksi BKU">${esc(x.noBku)}</span>` : esc(x.noBku)) : '', esc(x.tglBku ? fmtTgl(x.tglBku) : '') + (x.noBku ? '<br>' : '') + bkuBlok(x))}
+        ${stk(bkuNo(x), esc(x.tglBku ? fmtTgl(x.tglBku) : ''))}
         ${stk(esc(x.sptNo), esc(x.sptTgl ? fmtTgl(x.sptTgl) : ''))}
         ${stk(`<b>${esc(x.nama) || '<i class="muted">—</i>'}</b>`, esc(x.sppdNo))}
         ${stk(esc(x.tujuan), esc(x.maksud))}

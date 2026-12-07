@@ -1206,3 +1206,7 @@ button.bku-blok.no:hover { background: #fecaca; }
 /* teks yang dapat diklik untuk mengedit transaksi BKU */
 .lnk { cursor: pointer; border-radius: 4px; }
 .lnk:hover { color: var(--primary, #2f7de1); text-decoration: underline; text-underline-offset: 3px; }
+
+.bku-t { font-weight: 700; }
+.bku-t.ok { color: #15803d; }
+.bku-t.no { color: #dc2626; }
