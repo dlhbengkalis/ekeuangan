@@ -1085,7 +1085,8 @@
     const insK = String(m.instansiTujuan || '').split(/\s*;\s*/).filter(Boolean).join(', ');
     const uraian = `Pembayaran biaya perjalanan dinas An. ${it.nama || ''} dalam rangka melaksanakan ${m.keperluan || it.maksud || ''}${insK ? ' ke ' + insK : ''}${tuj ? ' di ' + spTujuanFull(tuj) : ''}`.replace(/\s+/g, ' ').trim();
     const tb = window.LapBP?.terbilang ? `${window.LapBP.terbilang(Math.floor(jml))} Rupiah` : '';
-    const rz = (v) => (Math.abs(Number(v) || 0) < 0.005 ? '-' : rp(v));
+    const rk = (v) => Math.round(Number(v) || 0).toLocaleString('id-ID');
+    const rz = (v) => (Math.abs(Number(v) || 0) < 0.5 ? '-' : rk(v));
     const cell = (v) => `<td class="rp"><span>Rp.</span><span>${rz(v)}</span></td>`;
     const sama = bayar && Math.abs(bayar - jml) < 0.5;
     const line = (n, lbl, v, cls = 'c') => `<tr><td class="${cls}">${n}</td><td>${lbl}</td>${cell(sama ? v : 0)}${cell(v)}${cell(sama ? 0 : v)}</tr>`;
@@ -1120,7 +1121,7 @@
         ${P(362.1, 4.6, 'Kas No.')}${P(189.7, 24.4, 'KWITANSI', 'jd')}
         <div class="kw-l"><div class="blk">${blkA}</div><div class="blk">${blkB}</div><div class="blk">${blkC}</div></div>
         ${P(189.7, 56.3, 'SUDAH TERIMA DARI')}${HG(293.1, 56.3, paLbl)}
-        ${P(189.7, 84.5, 'UANG SEBESAR')}${HG(293.1, 84.5, `Rp. ${rp(jml)}<br>(${esc(tb || 'terbilang')})`)}
+        ${P(189.7, 84.5, 'UANG SEBESAR')}${HG(293.1, 84.5, `Rp. ${rk(jml)}<br>(${esc(tb || 'terbilang')})`)}
         ${P(189.7, 122.5, 'YAITU')}${HG(293.1, 122.5, esc(uraian))}
         ${P(293.1, 216.4, 'Nomor')}${P(340.8, 216.4, `: ${esc(it.sppdNo || '')}`)}
         ${P(293.1, 226.3, 'Tanggal')}${P(340.8, 226.3, `: ${esc(it.sptTgl ? TGL_PJG(it.sptTgl) : '')}`)}
