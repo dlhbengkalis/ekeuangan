@@ -1212,7 +1212,7 @@
     const edit = !!x?.id; const v = (k, def = '') => esc(x?.[k] ?? def);
     const h = (k) => esc(x?.hotel?.[k] ?? ''); const t = (w, k) => esc(x?.tiket?.[w]?.[k] ?? '');
     const fld = (label, name, extra = '', c = 3, rpf = false) => `<div class="field" style="grid-column:span ${c}"><label>${label}</label><input class="input${rpf ? ' rp-in' : ''}" name="${name}" ${rpf ? 'inputmode="numeric" style="text-align:right" ' : ''}${extra}></div>`;
-    const rpv = (val) => (Number(String(val ?? '').replace(/\./g, '').replace(',', '.')) ? `${rp(parseNum(val))},00` : '');
+    const rpv = (val) => (Number(String(val ?? '').replace(/\./g, '').replace(',', '.')) ? rp(parseNum(val)) : '');
     const money = (label, name, val, c = 4) => fld(label, name, `value="${rpv(val)}"`, c, true);
     const sec = (ttl) => `<h3 class="sp-h">${ttl}</h3>`;
     const flight = (w, ttl) => `${sec(ttl)}
@@ -1227,11 +1227,11 @@
       ${sec('SPPD')}
       ${fld('No. SPPD', 'sppdNo', `value="${v('sppdNo')}"`, 3)}${fld('Nama Pegawai', 'namaPegawai', `value="${v('namaPegawai')}" list="dl-peg" required`, 3)}${fld('Tujuan', 'kotaTujuan', `value="${v('kotaTujuan')}" list="dl-tuj"`, 2)}${fld('Tgl. Berangkat', 'berangkat', `type="date" value="${v('berangkat')}"`, 2)}${fld('Tgl. Kembali', 'kembali', `type="date" value="${v('kembali')}"`, 2)}
       ${fld('Maksud / Keperluan', 'keperluan', `value="${v('keperluan')}"`, 8)}${fld('Lembaga / Instansi (Visum)', 'instansiTujuan', `value="${v('instansiTujuan')}"`, 4)}
-      <div class="field" style="grid-column:span 4"><label>Nilai Kwitansi (Rp)</label><input class="input" id="sp-kw" readonly value="${rp(x?.nilaiKw || 0)},00" style="text-align:right;font-weight:700"></div>
-      <div class="field" style="grid-column:span 4"><label>Total Biaya SPPD (Rp)</label><input class="input" id="sp-total" readonly style="text-align:right;font-weight:700"></div>
-      <div class="field" style="grid-column:span 4"><label>Selisih (Rp)</label><input class="input" id="sp-sel" readonly style="text-align:right;font-weight:700"></div>
+      <div class="field" style="grid-column:span 6"><label>Nilai Kwitansi (Rp)</label><input class="input" id="sp-kw" readonly value="${rp(x?.nilaiKw || 0)}" style="text-align:right;font-weight:700"></div>
+      <div class="field" style="grid-column:span 6"><label>Total Biaya SPPD (Rp)</label><input class="input" id="sp-total" readonly style="text-align:right;font-weight:700"></div>
       <div class="field" style="grid-column:span 4"><label>Status Persetujuan</label><select class="input" name="status">${['Menunggu', 'Disetujui', 'Ditolak'].map((o) => `<option ${o === (x?.status || 'Menunggu') ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
       <div class="field" style="grid-column:span 4"><label>Status Pembayaran</label><select class="input" name="statusBayar" ${x?.nilaiKw > 0 ? 'disabled title="Otomatis Dibayar (tercatat di BKU)"' : ''}>${['Belum', 'Dibayar'].map((o) => `<option ${o === (x?.nilaiKw > 0 ? 'Dibayar' : x?.statusBayar || 'Belum') ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+      <div class="field" style="grid-column:span 4"><label>Selisih (Rp)</label><input class="input" id="sp-sel" readonly style="text-align:right;font-weight:700"></div>
       ${sec('Transportasi')}
       ${money('Darat (Rp)', 'transportDarat', x?.transportDarat)}${money('Laut (Rp)', 'transportLaut', x?.transportLaut)}${money('Taksi (Rp)', 'transportTaksi', x?.transportTaksi)}
       ${money('Uang Harian (Rp)', 'uangHarian', x?.uangHarian)}${money('Representasi (Rp)', 'representasi', x?.representasi)}${money('Kontribusi (Rp)', 'kontribusi', x?.kontribusi)}
@@ -1267,9 +1267,9 @@
       const malam = f.h_checkin.value && f.h_checkout.value ? Math.max(0, dayDiff(f.h_checkin.value, f.h_checkout.value)) : 0;
       const sum_ = n('uangHarian') * hari * (tanpa ? 0.3 : 1) + n('transportDarat') + n('transportLaut') + n('transportTaksi') + n('representasi') + n('kontribusi')
         + (tanpa ? 0 : n('h_perMalam') * malam) + n('pergi_harga') + n('pulang_harga');
-      $('#sp-total').value = `${rp(sum_)},00`;
-      const sel = Math.round(sum_ - (Number(x?.nilaiKw) || 0)), el = $('#sp-sel');
-      el.value = `${rp(sel)},00`; el.style.color = sel < 0 ? '#dc2626' : sel > 0 ? '#16a34a' : '#1d4ed8';
+      $('#sp-total').value = rp(sum_);
+      const sel = Math.round((sum_ - (Number(x?.nilaiKw) || 0)) * 100) / 100, el = $('#sp-sel');
+      el.value = rp(sel); el.style.color = sel < 0 ? '#dc2626' : sel > 0 ? '#16a34a' : '#1d4ed8';
     };
     $$('.rp-in', f).forEach((el) => { el.addEventListener('input', () => { rpLive(el); total(); }); el.addEventListener('blur', () => rpBlur(el)); });
     ['berangkat', 'kembali', 'h_checkin', 'h_checkout'].forEach((n) => f[n].addEventListener('change', total));
