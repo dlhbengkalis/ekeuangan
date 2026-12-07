@@ -656,9 +656,9 @@
   const dayDiff = (a, b) => (a && b ? Math.round((new Date(b) - new Date(a)) / 86400000) : 0);
   const sppdTotal = (x) => {
     const hari = x.berangkat && x.kembali ? dayDiff(x.berangkat, x.kembali) + 1 : 0;
-    const lumsum = x.uangHarian * hari * (x.bayar30 ? 0.3 : 1);
+    const lumsum = x.uangHarian * hari;
     const malam = x.hotel?.checkin && x.hotel?.checkout ? Math.max(0, dayDiff(x.hotel.checkin, x.hotel.checkout)) : 0;
-    const hotel = parseNum(x.hotel?.perMalam) * malam;
+    const hotel = parseNum(x.hotel?.perMalam) * malam * (x.bayar30 ? 0.3 : 1);
     const tiket = parseNum(x.tiket?.pergi?.harga) + parseNum(x.tiket?.pulang?.harga);
     return { hari, lumsum, hotel, tiket, total: lumsum + hotel + tiket + x.transportDarat + x.transportLaut + x.transportTaksi + x.kontribusi + x.representasi };
   };
@@ -1234,11 +1234,12 @@
       <div class="field" style="grid-column:span 6"><label>Status Pembayaran</label><select class="input" name="statusBayar" ${x?.nilaiKw > 0 ? 'disabled title="Otomatis Dibayar (tercatat di BKU)"' : ''}>${['Belum', 'Dibayar'].map((o) => `<option ${o === (x?.nilaiKw > 0 ? 'Dibayar' : x?.statusBayar || 'Belum') ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
       ${sec('Transportasi')}
       ${money('Darat (Rp)', 'transportDarat', x?.transportDarat)}${money('Laut (Rp)', 'transportLaut', x?.transportLaut)}${money('Taksi (Rp)', 'transportTaksi', x?.transportTaksi)}
-      ${money('Uang Harian (Rp)', 'uangHarian', x?.uangHarian)}${money('Representasi (Rp)', 'representasi', x?.representasi)}${money('Kontribusi (Rp)', 'kontribusi', x?.kontribusi)}
+      ${money('Uang Harian (Rp)', 'uangHarian', x?.uangHarian, 3)}<div class="field" style="grid-column:span 3"><label>Total Uang Harian (Rp)</label><input class="input" id="sp-utot" readonly style="text-align:right;font-weight:700"></div>${money('Representasi (Rp)', 'representasi', x?.representasi, 3)}${money('Kontribusi (Rp)', 'kontribusi', x?.kontribusi, 3)}
       ${sec('Hotel')}
       ${fld('Nomor Kamar', 'h_kamar', `value="${h('kamar')}"`, 4)}${fld('Nama Hotel', 'h_nama', `value="${h('nama')}"`, 4)}${fld('Alamat Hotel', 'h_alamat', `value="${h('alamat')}"`, 4)}
       ${fld('Check In', 'h_checkin', `type="date" value="${h('checkin')}"`, 3)}${fld('Check Out', 'h_checkout', `type="date" value="${h('checkout')}"`, 3)}${fld('Biaya Hotel per Malam (Rp)', 'h_perMalam', `value="${rpv(x?.hotel?.perMalam)}"`, 3, true)}
-      <label class="field sp-chk" style="grid-column:span 3;display:flex;flex-direction:row;gap:8px;align-items:end;padding-bottom:6px"><input type="checkbox" name="bayar30" ${x?.bayar30 ? 'checked' : ''}> Tanpa Menginap (30%)</label>
+      <div class="field" style="grid-column:span 3"><label>Total Biaya Hotel (Rp)</label><input class="input" id="sp-htot" readonly style="text-align:right;font-weight:700"></div>
+      <label class="field sp-chk" style="grid-column:1/-1;display:flex;flex-direction:row;gap:8px;align-items:center;padding:2px 0"><input type="checkbox" name="bayar30" ${x?.bayar30 ? 'checked' : ''}> Tanpa Menginap (biaya hotel dibayarkan 30% dari biaya per malam)</label>
       <label class="field sp-chk" style="grid-column:1/-1;display:flex;flex-direction:row;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" id="use-flight"> Perjalanan menggunakan pesawat (tampilkan isian tiket)</label>
       <div id="flight-blok" style="display:none">${flight('pergi', 'Tiket Pesawat — Berangkat')}${flight('pulang', 'Tiket Pesawat — Kembali')}</div></div>`;
     const bg = modal(edit || fromList ? 'Edit Perjalanan Dinas' : 'Tambah Perjalanan Dinas', html, async (fd) => {
@@ -1265,8 +1266,9 @@
       const hari = f.berangkat.value && f.kembali.value ? dayDiff(f.berangkat.value, f.kembali.value) + 1 : 0;
       const tanpa = f.bayar30.checked;
       const malam = f.h_checkin.value && f.h_checkout.value ? Math.max(0, dayDiff(f.h_checkin.value, f.h_checkout.value)) : 0;
-      const sum_ = n('uangHarian') * hari * (tanpa ? 0.3 : 1) + n('transportDarat') + n('transportLaut') + n('transportTaksi') + n('representasi') + n('kontribusi')
-        + (tanpa ? 0 : n('h_perMalam') * malam) + n('pergi_harga') + n('pulang_harga');
+      const utot = n('uangHarian') * hari, htot = n('h_perMalam') * malam * (tanpa ? 0.3 : 1);
+      const sum_ = utot + n('transportDarat') + n('transportLaut') + n('transportTaksi') + n('representasi') + n('kontribusi') + htot + n('pergi_harga') + n('pulang_harga');
+      $('#sp-utot').value = rp(utot); $('#sp-htot').value = rp(htot);
       $('#sp-total').value = rp(sum_);
       const sel = Math.round((sum_ - (Number(x?.nilaiKw) || 0)) * 100) / 100, el = $('#sp-sel');
       el.value = rp(sel); el.style.color = sel < 0 ? '#dc2626' : sel > 0 ? '#16a34a' : '#1d4ed8';

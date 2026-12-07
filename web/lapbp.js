@@ -774,9 +774,9 @@
     const peg = new Map((ctx.pegawai || []).map((p) => [String(p.nama || '').trim().toLowerCase(), p]));
     return (ctx.sppd || []).filter((x) => x.jenis === jenis && x.noBku && bel.has(x.noBku)).map((x) => {
       const hari = x.berangkat && x.kembali ? ddiff(x.berangkat, x.kembali) + 1 : 0;
-      const lum = x.uangHarian * hari * (x.bayar30 ? 0.3 : 1);
+      const lum = x.uangHarian * hari;
       const malam = x.hotel?.checkin && x.hotel?.checkout ? Math.max(0, ddiff(x.hotel.checkin, x.hotel.checkout)) : 0;
-      const hot = pnum(x.hotel?.perMalam) * malam;
+      const hot = pnum(x.hotel?.perMalam) * malam * (x.bayar30 ? 0.3 : 1);
       const tiket = pnum(x.tiket?.pergi?.harga) + pnum(x.tiket?.pulang?.harga);
       const total = lum + hot + tiket + x.transportDarat + x.transportLaut + x.transportTaksi + x.kontribusi + x.representasi;
       return { x, b: bel.get(x.noBku), p: peg.get(String(x.namaPegawai || '').trim().toLowerCase()) || {}, hari, lum, malam, hot, tiket, total };
@@ -787,8 +787,8 @@
   function rekapSppdDalam(doc, ctx) {
     const R = sppdRows(doc, ctx, 'dalam'), { t2 } = blnSub(doc);
     const T = new Array(9).fill(0);
-    const body = R.map((r, i) => { const v = [r.total, r.x.uangHarian * r.hari * (r.x.bayar30 ? 0 : 1), r.hot, r.x.bayar30 ? r.lum : 0, r.x.transportLaut, r.x.transportDarat, r.x.transportTaksi, r.x.kontribusi, r.x.representasi]; v.forEach((a, k) => (T[k] += a));
-      return `<tr>${sppdHead(r, i)}<td class="n">${rp2(r.total)}</td><td class="n">${rp2(r.x.uangHarian)}</td><td class="n">${rp2(v[1])}</td><td class="n">${rp2(pnum(r.x.hotel?.perMalam))}</td><td class="n">${rp2(r.hot)}</td><td class="n">${rp2(v[3])}</td><td class="n">${rp2(r.x.transportLaut)}</td><td class="n">${rp2(r.x.transportDarat)}</td><td class="n">${rp2(r.x.transportTaksi)}</td><td class="n">${rp2(r.x.representasi)}</td><td class="n">${rp2(r.x.kontribusi)}</td><td>${esc([r.x.hotel?.nama, r.x.hotel?.alamat].filter(Boolean).join(', '))}</td><td class="c">${iso2dmy(r.x.hotel?.checkin)}</td><td class="c">${iso2dmy(r.x.hotel?.checkout)}</td><td class="c">${esc(r.x.hotel?.kamar || '')}</td></tr>`; }).join('');
+    const body = R.map((r, i) => { const v = [r.total, r.lum, r.x.bayar30 ? 0 : r.hot, r.x.bayar30 ? r.hot : 0, r.x.transportLaut, r.x.transportDarat, r.x.transportTaksi, r.x.kontribusi, r.x.representasi]; v.forEach((a, k) => (T[k] += a));
+      return `<tr>${sppdHead(r, i)}<td class="n">${rp2(r.total)}</td><td class="n">${rp2(r.x.uangHarian)}</td><td class="n">${rp2(v[1])}</td><td class="n">${rp2(pnum(r.x.hotel?.perMalam))}</td><td class="n">${rp2(v[2])}</td><td class="n">${rp2(v[3])}</td><td class="n">${rp2(r.x.transportLaut)}</td><td class="n">${rp2(r.x.transportDarat)}</td><td class="n">${rp2(r.x.transportTaksi)}</td><td class="n">${rp2(r.x.representasi)}</td><td class="n">${rp2(r.x.kontribusi)}</td><td>${esc([r.x.hotel?.nama, r.x.hotel?.alamat].filter(Boolean).join(', '))}</td><td class="c">${iso2dmy(r.x.hotel?.checkin)}</td><td class="c">${iso2dmy(r.x.hotel?.checkout)}</td><td class="c">${esc(r.x.hotel?.kamar || '')}</td></tr>`; }).join('');
     return `<div class="bx bx-wide bx-l12 bx-l26">${kopLS([[31, 10, 'PEMERINTAH KABUPATEN BENGKALIS'], [43, 10, 'DINAS LINGKUNGAN HIDUP'], [60, 9, 'REKAP BIAYA PERJALANAN DINAS DALAM DAERAH'], [72, 9, t2]])}
       <table class="bx-tb bx-w bx-ls bx-t26" style="margin-top:58.9pt">${colg([14.2, 35.5, 70.8, 28.4, 62.3, 42.6, 28.3, 28.4, 28.4, 14.2, 28.3, 28.3, 28.4, 28.3, 28.4, 28.4, 21.1, 21.4, 21.3, 28.3, 28.4, 42.5, 28.3, 28.4, 28.3])}
       <thead><tr style="height:9.9pt"><th rowspan="3">No.</th><th rowspan="3">No. &amp; Tgl. BKU</th><th rowspan="3">Nama / NIP/Pangkat/Gol.</th><th rowspan="3">Tujuan</th><th rowspan="3">Maksud/Keperluan</th><th rowspan="3">No. &amp; Tgl. SPT</th><th colspan="3">SPPD</th><th></th><th rowspan="3">Jumlah Diterima</th><th colspan="10">Rincian Biaya SPPD</th><th colspan="4">Hotel</th></tr>
@@ -801,7 +801,7 @@
     let tot = 0;
     const body = R.map((r, i) => {
       tot += r.total; const x = r.x, tk = x.tiket || {}, pg = tk.pergi || {}, pl = tk.pulang || {};
-      const items = [['Uang Harian', x.bayar30 ? 0 : r.lum], ['Penginapan', r.hot], ['Tanpa Inap (30%)', x.bayar30 ? r.lum : 0], ['Transportasi PP (Laut)', x.transportLaut], ['Transportasi PP (Darat)', x.transportDarat], ['Transportasi PP (Udara)', r.tiket], ['Taksi', x.transportTaksi], ['Representatif', x.representasi], ['Kontribusi', x.kontribusi]];
+      const items = [['Uang Harian', r.lum], ['Penginapan', x.bayar30 ? 0 : r.hot], ['Tanpa Inap (30%)', x.bayar30 ? r.hot : 0], ['Transportasi PP (Laut)', x.transportLaut], ['Transportasi PP (Darat)', x.transportDarat], ['Transportasi PP (Udara)', r.tiket], ['Taksi', x.transportTaksi], ['Representatif', x.representasi], ['Kontribusi', x.kontribusi]];
       const TL = ['Asal', 'Tujuan', 'Tanggal', 'Harga Tiket', 'Maskapai', 'Kode Penerbangan', 'Tempat Duduk', 'Kode Booking', 'No. Tiket'];
       const tk2 = (o) => [o.asal, o.tujuan, iso2dmy(o.tanggal) || o.tanggal, o.harga ? rp2(pnum(o.harga)) : '', o.maskapai, o.kode, o.kursi, o.booking, o.noTiket || o.tiket].map((v) => esc(v || '')).join('<br>');
       return `<tr>${sppdHead(r, i)}<td class="n">${rp2(r.total)}</td><td>${items.map((a) => esc(a[0])).join('<br>')}</td><td class="n">${items.map((a) => rp2(a[1])).join('<br>')}</td><td>${esc([x.hotel?.nama, x.hotel?.alamat].filter(Boolean).join(', '))}</td><td class="c">${iso2dmy(x.hotel?.checkin)}</td><td class="c">${iso2dmy(x.hotel?.checkout)}</td><td class="c">${esc(x.hotel?.kamar || '')}</td><td>${TL.join('<br>')}</td><td>${tk2(pg)}</td><td>${tk2(pl)}</td></tr>`;
