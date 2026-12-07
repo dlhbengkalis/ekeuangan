@@ -1227,9 +1227,10 @@
       const total = sppdTotal(mm).total;
       const pen0 = esc(S.buku && !['BP', 'ALL'].includes(S.buku) ? S.buku : BP_NAME);
       const html = `<div class="grid2 ibku-form">
-        <div class="field c4"><label>LS atau UP/GU/TU</label><select class="input" name="jenisDana">${IBKU_JENIS.map((j) => `<option ${j === 'UP/GU' ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
-        <div class="field c4"><label>Tanggal</label><input class="input" type="date" name="tanggal" value="${esc(mm.kembali || today)}" required></div>
-        <div class="field c4"><label>Kategori transaksi</label><select class="input" name="kategori">${['Transaksi Belanja', 'Transaksi Tunai', 'Transaksi Non Tunai'].map((k) => `<option>${k}</option>`).join('')}</select></div>
+        <div class="field c3"><label>Nomor BKU</label><input class="input" name="noBku" value="${esc(mm.noBku || '')}" autofocus></div>
+        <div class="field c3"><label>LS atau UP/GU/TU</label><select class="input" name="jenisDana">${IBKU_JENIS.map((j) => `<option ${j === 'UP/GU' ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
+        <div class="field c3"><label>Tanggal</label><input class="input" type="date" name="tanggal" value="${esc(mm.kembali || today)}" required></div>
+        <div class="field c3"><label>Kategori transaksi</label><select class="input" name="kategori">${['Transaksi Belanja', 'Transaksi Tunai', 'Transaksi Non Tunai'].map((k) => `<option>${k}</option>`).join('')}</select></div>
         <div class="field" style="grid-column:1/-1"><label>Kode DPA (sub kegiatan)</label><select class="input" name="kodeDpa"><option value="">—</option>${subs.map((x) => `<option value="${esc(x.kode)}">${esc(x.kode)} — ${esc(x.nama)}</option>`).join('')}</select></div>
         <div class="field c6"><label>Kode belanja</label><select class="input" name="kodeBelanja">${rekOpts('', '')}</select></div>
         <div class="field c3"><label>Jumlah (Rp)</label><input class="input" name="jumlah" inputmode="numeric" style="text-align:right" value="${rp(total || 0)}"></div>
