@@ -1010,7 +1010,7 @@
     const paPeg = pj?.paNama ? pegFind(pj.paNama) : null;
     return { sub, kode,
       pa: pj?.paNama ? { nama: pj.paNama, nip: pj.paNip || paPeg?.nip || '', pg: pgk(paPeg), jab: pj.paJab || '' } : null,
-      bp: bpj ? { nama: bpj.bpNama, nip: bpj.bpNip || '' } : null,
+      bp: bpj ? { nama: bpj.bpNama, nip: bpj.bpNip || '', jab: bpj.bpJab || '' } : null,
       pptk: pn ? { nama: fmtNama(pg?.nama || pn), nip: pg?.nip || '', pg: pgk(pg) } : null };
   };
   // isi pilihan sub kegiatan pada form (data DPA dimuat belakangan)
@@ -1075,7 +1075,7 @@
       </table>`;
     return `<div class="spd"><div class="spd-pg">${p1}</div><div class="spd-pg">${p2}</div></div>`;
   }
-  function kwHtml(it, kp, bp) {
+  function kwHtml(it, kp, bp, tgl) {
     const m = it.m || {}, pg = pegFind(it.nama) || {}, out = pg.unit === 'Outsourcing';
     const t = it.m ? sppdTotal(it.m) : null;
     const jml = it.m ? t.total : Number(it.nilai) || 0;
@@ -1093,30 +1093,36 @@
       ${line('2.', 'Penginapan', t ? t.hotel : 0)}${SP}${line('3.', 'Uang Harian', t ? t.lumsum : 0)}${SP}${line('4.', 'Representasi', m.representasi || 0)}${SP}
       ${Number(m.kontribusi) ? `${line('5.', 'Kontribusi', m.kontribusi)}${SP}` : ''}`;
     const sc = subCtx(it);
-    const pa = sc.pa ? { nama: sc.pa.nama, nip: sc.pa.nip } : { nama: kp.nama, nip: kp.nip };
+    const pa = sc.pa ? { nama: sc.pa.nama, nip: sc.pa.nip, jab: sc.pa.jab } : { nama: kp.nama, nip: kp.nip, jab: '' };
     bp = sc.bp || bp;
     const pptk = sc.pptk || { nama: '', nip: '' };
     const R = (s = '', ab = '') => `<div class="r">${ab ? `<b class="ab">${ab}</b>` : ''}${s}</div>`;
     const kode = it.bku?.kodeBelanja ? (sc.kode ? sc.kode + '.' : '') + it.bku.kodeBelanja : (sc.kode || '……………………………….');
     const P = (l, tp, s, cls = '') => `<div class="a ${cls}" style="left:${l}pt;top:${tp}pt">${s}</div>`;
     const HG = (l, tp, s) => `<div class="a hg" style="left:${l}pt;top:${tp}pt"><i>:</i>${s}</div>`;
+    const nm = (v) => (v ? `<b>${esc(v)}</b>` : '');
+    const nipx = (lbl, v) => (v ? `${lbl}. ${esc(v)}` : '');
+    const tglTxt = tgl ? TGL_PJG(tgl) : '';
+    const kpa = /kuasa/i.test(pa.jab || sc.pa?.jab || '');
+    const paLbl = kpa ? 'KUASA PENGGUNA ANGGARAN' : 'PENGGUNA ANGGARAN';
+    const bpp = /pembantu/i.test(bp.jab || '');
     const blkA = [R(), R(), R(), R('PEMBAYARAN TAHUN DINAS', 'A.'), R(), R(`TAHUN ANGGARAN ${esc(thn)}`), R('KODE REKENING'), R(), R(esc(kode)), R(), R(), R()].join('');
-    const blkB = [R(), R('SETUJU BAYAR', 'B.'), R('PENGGUNA ANGGARAN/'), R('KUASA PENGGUNA ANGGARAN'), R(), R(), R(), R(), R(), R(`[ ${esc(pa.nama || 'NAMA PA/KPA')} ]`), R(`[ NIP. ${esc(pa.nip || 'XXXXXXXXXXXX')} ]`), R()].join('');
-    const blkC = [R(), R('LUNAS DIBAYAR', 'C.'), R(`PADA TGL. ${it.tglBku ? esc(TGL_PJG(it.tglBku)) : '00 XXXXXXXXX 0000'}`), R('BENDAHARA PENGELUARAN/'), R('BENDAHARA PENGELUARAN'), R('PEMBANTU'), R(), R(), R(), R(), R(), R(`[ ${esc(bp.nama || 'NAMA BP/BPP')} ]`), R(`[ NIP. ${esc(bp.nip || 'XXXXXXXXXXXX')} ]`), R(), R()].join('');
+    const blkB = [R(), R('SETUJU BAYAR', 'B.'), R(paLbl), R(), R(), R(), R(), R(), R(), R(nm(pa.nama)), R(nipx('NIP', pa.nip)), R()].join('');
+    const blkC = [R(), R('LUNAS DIBAYAR', 'C.'), R(`PADA TGL. ${esc(tglTxt)}`), R('BENDAHARA PENGELUARAN'), R(bpp ? 'PEMBANTU' : ''), R(), R(), R(), R(), R(), R(), R(nm(bp.nama)), R(nipx('NIP', bp.nip)), R(), R()].join('');
     const rr = (s = '') => `<div class="r">${s}</div>`;
     const fill = (m) => Array.from({ length: 19 }, (_, k) => rr(m[k] || '')).join('');
-    const fl = fill({ 6: 'Mengetahui:', 7: 'Pejabat Pelaksana Teknis Kegiatan', 15: `[ ${esc(pptk.nama || 'NAMA PPTK')} ]`, 16: `[ NIP. ${esc(pptk.nip || 'XXXXXXXXXXXX')} ]` });
-    const fr = fill({ 5: 'Bengkalis, ……………………………', 6: 'Dihitung Oleh:', 7: 'Bendahara Pengeluaran/', 8: 'Bendahara Pengeluaran Pembantu', 15: `[ ${esc(bp.nama || 'NAMA BP/BPP')} ]`, 16: `[ NIP. ${esc(bp.nip || 'XXXXXXXXXXXX')} ]` });
+    const fl = fill({ 6: 'Mengetahui:', 7: 'Pejabat Pelaksana Teknis Kegiatan', 15: nm(pptk.nama), 16: nipx('NIP', pptk.nip) });
+    const fr = fill({ 5: `Bengkalis, ${tglTxt ? esc(tglTxt) : '……………………………'}`, 6: 'Dihitung Oleh:', 7: bpp ? 'Bendahara Pengeluaran Pembantu' : 'Bendahara Pengeluaran', 15: nm(bp.nama), 16: nipx('NIP', bp.nip) });
     return `<div class="kw">
       <div class="kw-top">
         ${P(362.1, 4.6, 'Kas No.')}${P(189.7, 24.4, 'KWITANSI', 'jd')}
         <div class="kw-l"><div class="blk">${blkA}</div><div class="blk">${blkB}</div><div class="blk">${blkC}</div></div>
-        ${P(189.7, 56.3, 'SUDAH TERIMA DARI')}${HG(293.1, 56.3, 'PENGGUNA ANGGARAN /<br>KUASA PENGGUNA ANGGARAN')}
+        ${P(189.7, 56.3, 'SUDAH TERIMA DARI')}${HG(293.1, 56.3, paLbl)}
         ${P(189.7, 84.5, 'UANG SEBESAR')}${HG(293.1, 84.5, `Rp. ${rp(jml)}<br>(${esc(tb || 'terbilang')})`)}
         ${P(189.7, 122.5, 'YAITU')}${HG(293.1, 122.5, esc(uraian))}
-        ${P(293.1, 216.4, 'Nomor')}${P(340.8, 216.4, `: ${esc(it.sppdNo || '[ Nomor SPPD ]')}`)}
-        ${P(293.1, 226.3, 'Tanggal')}${P(340.8, 226.3, `: ${esc(it.sptTgl ? TGL_PJG(it.sptTgl) : '[ Tanggal SPPD ]')}`)}
-        ${P(268.4, 268.6, 'Yang Terima', 'yt')}${P(268.4, 329.6, `[ ${esc(it.nama || 'NAMA')} ]`, 'yt')}${P(268.4, 339.0, `[ ${out ? 'NIR' : 'NIP'}. ${esc(pg.nip || 'XXXXXXXXXXXX')} ]`, 'yt')}
+        ${P(293.1, 216.4, 'Nomor')}${P(340.8, 216.4, `: ${esc(it.sppdNo || '')}`)}
+        ${P(293.1, 226.3, 'Tanggal')}${P(340.8, 226.3, `: ${esc(it.sptTgl ? TGL_PJG(it.sptTgl) : '')}`)}
+        ${P(268.4, 268.6, 'Yang Terima', 'yt')}${P(268.4, 329.6, nm(it.nama), 'yt')}${P(268.4, 339.0, nipx(out ? 'NIR' : 'NIP', pg.nip), 'yt')}
       </div>
       <div class="kw-h">PERHITUNGAN SPPD RAMPUNG</div>
       <table class="kw-t"><colgroup><col style="width:23.5pt"><col style="width:160.8pt"><col style="width:115.5pt"><col style="width:104.4pt"><col style="width:105.4pt"></colgroup>
@@ -1132,14 +1138,20 @@
     try { kp = (await loadRfk2()).master.kepala || {}; } catch { /* abaikan */ }
     try { await loadApp(); } catch { /* abaikan */ }
     const bpj = (S.app?.refs?.pejabat || []).find((x) => /bendahara pengeluaran/i.test(String(x.bagian || '')) && x.bpNama) || {};
-    const bp = { nama: bpj.bpNama || '', nip: bpj.bpNip || '' };
+    const bp = { nama: bpj.bpNama || '', nip: bpj.bpNip || '', jab: bpj.bpJab || '' };
     const judul = `${kind === 'spd' ? 'SPD' : 'Kwitansi'} — ${it.nama || ''}`;
     document.title = `${judul} · e-keuangan`;
     $('#app').innerHTML = `<div class="print-page">
-      <div class="print-bar"><a class="btn" href="#/sppd">${ic('back')} Kembali</a><b>${esc(judul)}</b><div class="grow"></div>
-        <button class="btn primary" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button></div>
+      <div class="print-bar"><a class="btn btn-xs" href="#/sppd">${ic('back')} Kembali</a><b>${esc(judul)}</b><div class="grow"></div>
+        ${kind === 'kw' ? `<label class="kw-tgl">Tanggal kwitansi <input type="date" class="input" id="kw-tgl" value="${esc(it.tglBku || '')}"><button type="button" class="btn btn-xs" id="kw-tgl0" title="Kosongkan tanggal">-</button></label>` : ''}
+        <button class="btn primary btn-xs" data-act="do-print">${ic('print')} Cetak / Simpan PDF</button></div>
       <style id="page-style">@page { size: A4 portrait; margin: ${kind === 'spd' ? '10mm 13mm 10mm' : '15mm 15mm 10mm'}; }</style>
-      <div class="paper portrait A4 ${kind === 'spd' ? 'spd-paper' : 'kw-paper'}">${kind === 'spd' ? spdHtml(it, kp) : kwHtml(it, kp, bp)}</div></div>`;
+      <div class="paper portrait A4 ${kind === 'spd' ? 'spd-paper' : 'kw-paper'}">${kind === 'spd' ? spdHtml(it, kp) : kwHtml(it, kp, bp, it.tglBku || '')}</div></div>`;
+    if (kind === 'kw') {
+      const upd = () => { $('.kw-paper').innerHTML = kwHtml(it, kp, bp, $('#kw-tgl').value); };
+      $('#kw-tgl').addEventListener('input', upd);
+      $('#kw-tgl0').addEventListener('click', () => { $('#kw-tgl').value = ''; upd(); });
+    }
   }
   async function pageCetakSppd(kind, params) {
     if (kind === 'spd' || kind === 'kw') return pageCetakSpdKw(kind);

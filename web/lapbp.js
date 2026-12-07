@@ -20,6 +20,8 @@
     if (n < 1000) return `${terbilang(Math.floor(n / 100))} Ratus${n % 100 ? ' ' + terbilang(n % 100) : ''}`;
     if (n < 2000) return `Seribu${n - 1000 ? ' ' + terbilang(n - 1000) : ''}`;
     if (n < 1e6) return `${terbilang(Math.floor(n / 1000))} Ribu${n % 1000 ? ' ' + terbilang(n % 1000) : ''}`;
+    const U = [[1e12, 'Triliun'], [1e9, 'Miliar'], [1e6, 'Juta']];
+    for (const [v, nm] of U) if (n >= v) return `${terbilang(Math.floor(n / v))} ${nm}${n % v ? ' ' + terbilang(n % v) : ''}`;
     return String(n);
   }
   /** Hari kerja terakhir bulan itu (Sen–Jum), sama seperti tanggal penutupan buku di Excel. */

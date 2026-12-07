@@ -1274,3 +1274,7 @@ button.bku-blok.no:hover { background: #fecaca; }
 .kw-f > div:first-child { width: 238.9pt; } .kw-f > div:last-child { width: 270.7pt; } .kw-f .r { height: 9.4pt; line-height: 9.4pt; }
 .spd table.spd-t tr.g1 td { border-bottom: 0; padding-bottom: 0; } .spd table.spd-t tr.gm td { border-top: 0; border-bottom: 0; padding-top: 0; padding-bottom: 0; } .spd table.spd-t tr.gl td { border-top: 0; padding-top: 0; }
 .spd table.spd-t tr.g1 td[rowspan] { border-bottom: .75pt solid #000; } .spd table.spd-t tr.g1 .sub, .spd table.spd-t tr.gm .sub, .spd table.spd-t tr.gl .sub { margin: 2pt 0; }
+
+.kw b { font-weight: 700; }
+.print-bar .kw-tgl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
+.print-bar .kw-tgl .input { height: 28px; width: 136px; padding: 0 8px; font-size: 12px; }
