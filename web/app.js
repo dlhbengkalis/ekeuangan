@@ -1225,7 +1225,7 @@
       ${fld('No. BKU', 'noBku', `value="${v('noBku')}"`, 3)}${fld('Tgl. BKU', 'tglBku', `value="${esc(x?.tglBku ? fmtTgl(x.tglBku) : '')}" readonly`, 2)}${fld('No. SPT', 'sptNo', `value="${v('sptNo')}"`, 3)}${fld('Tgl. SPT', 'sptTgl', `type="date" value="${v('sptTgl')}"`, 2)}
       <div class="field" style="grid-column:span 2"><label>Jenis</label><select class="input" name="jenis"><option value="dalam" ${x?.jenis !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${x?.jenis === 'luar' ? 'selected' : ''}>Luar daerah</option></select></div>
       ${sec('SPPD')}
-      ${fld('No. SPPD', 'sppdNo', `value="${v('sppdNo')}"`, 3)}${fld('Nama Pegawai', 'namaPegawai', `value="${v('namaPegawai')}" list="dl-peg" required`, 3)}${fld('Tujuan', 'kotaTujuan', `value="${v('kotaTujuan')}" list="dl-tuj"`, 2)}${fld('Tgl. Berangkat', 'berangkat', `type="date" value="${v('berangkat')}"`, 2)}${fld('Tgl. Kembali', 'kembali', `type="date" value="${v('kembali')}"`, 2)}
+      ${fld('No. SPPD', 'sppdNo', `value="${v('sppdNo')}"`, 2)}${fld('Nama Pegawai', 'namaPegawai', `value="${v('namaPegawai')}" list="dl-peg" required`, 3)}${fld('Tujuan', 'kotaTujuan', `value="${v('kotaTujuan')}" list="dl-tuj"`, 3)}${fld('Tgl. Berangkat', 'berangkat', `type="date" value="${v('berangkat')}"`, 2)}${fld('Tgl. Kembali', 'kembali', `type="date" value="${v('kembali')}"`, 2)}
       ${fld('Maksud / Keperluan', 'keperluan', `value="${v('keperluan')}"`, 8)}${fld('Lembaga / Instansi (Visum)', 'instansiTujuan', `value="${v('instansiTujuan')}"`, 4)}
       <div class="field" style="grid-column:span 6"><label>Nilai Kwitansi (Rp)</label><input class="input" id="sp-kw" readonly value="${rp(x?.nilaiKw || 0)}" style="text-align:right;font-weight:700"></div>
       <div class="field" style="grid-column:span 6"><label>Total Biaya SPPD (Rp)</label><input class="input" id="sp-total" readonly style="text-align:right;font-weight:700"></div>
@@ -1275,7 +1275,7 @@
     ['berangkat', 'kembali', 'h_checkin', 'h_checkout'].forEach((n) => f[n].addEventListener('change', total));
     f.bayar30.addEventListener('change', total);
     // Standar Biaya: isi otomatis uang harian, penginapan, representasi, transport, taksi, tiket menurut tingkat pegawai, tujuan dan lama hari
-    const hint = document.createElement('div'); hint.className = 'muted small'; hint.style.cssText = 'grid-column:1/-1;margin-top:-4px;display:none'; f.kotaTujuan.closest('.field').parentNode.insertBefore(hint, f.kotaTujuan.closest('.field').nextSibling);
+    const hint = document.createElement('div'); hint.className = 'muted small'; hint.style.cssText = 'grid-column:1/-1;margin-top:-4px;display:none'; f.kotaTujuan.closest('.field').parentNode.insertBefore(hint, f.kotaTujuan.closest('.field').nextSibling); hint.remove();
     const AUTO = ['uangHarian', 'representasi', 'transportDarat', 'transportTaksi', 'h_perMalam', 'pergi_harga', 'pulang_harga', 'h_checkin', 'h_checkout', 'pergi_tanggal', 'pulang_tanggal', 'pergi_asal', 'pergi_tujuan', 'pulang_asal', 'pulang_tujuan'];
     // kolom yang diisi manual oleh pengguna tidak ditimpa; kolom hasil isi otomatis ikut diperbarui
     AUTO.forEach((n) => { if (f[n]) f[n].addEventListener('input', (e) => { if (e.isTrusted) delete f[n].dataset.auto; }); });
