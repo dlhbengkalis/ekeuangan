@@ -906,6 +906,8 @@
     const tujuan = m.kotaTujuan || it.tujuan || '';
     const jenisTxt = it.jns === 'kota' ? 'dalam kota' : 'biasa';
     if (kind === 'nd') {
+      const tq = (S.spm?.ttd || []).find((p) => String(p.id) === String(lap.ttdNd || ''));
+      const ndTtd = tq ? `<div class="sp-ttd" style="margin-top:14px">${esc(tq.jabatan1)}<br>${esc(tq.jabatan2)}<div class="sp"></div><b><u>${esc(tq.nama)}</u></b><br>${esc(tq.pangkat)}<br>NIP. ${esc(tq.nip || '………………')}</div>` : '';
       const d0 = String((lap.dasar || [])[0] || '').replace(/[.\s]+$/, '');
       const mem = g.members.map((y, i) => { const p = spPeg(y, false); return `<tr><td class="nn">${i + 1}.</td><td class="nl">Nama</td><td class="nc">:</td><td class="nv"><b>${esc(p.nama)}</b></td></tr>
         <tr><td></td><td class="nl">${p.idLbl}</td><td class="nc">:</td><td class="nv">${esc(p.id)}</td></tr>
@@ -925,7 +927,7 @@
         <p class="ind j">Sehubungan hal tersebut mohon kiranya Bapak berkenan menerbitkan Surat Tugas (ST) dan Surat Perjalanan Dinas (SPD) untuk kegiatan dimaksud sebagai berikut:</p>
         <table class="nd-m">${mem}</table>
         <p class="ind j">Adapun perjalanan dinas ${jenisTxt} yang bersangkutan selama ${esc(spLama(m))} terhitung dari tanggal ${esc(spRentang(m))}.</p>
-        <p class="ind j">Demikian disampaikan, atas perkenan Bapak diucapkan terima kasih.</p>`;
+        <p class="ind j">Demikian disampaikan, atas perkenan Bapak diucapkan terima kasih.</p>${ndTtd}`;
     }
     if (kind === 'spt') {
       const mem = g.members.map((y, i) => { const p = spPeg(y, true); return `<tr><td class="nn">${i + 1}.</td><td class="nl">Nama</td><td class="nc">:</td><td class="nv"><b>${esc(p.nama)}</b></td></tr>
@@ -1070,15 +1072,18 @@
     const insRow = (v) => `<div class="peg-row"><input class="input" name="instansi" placeholder="Lembaga / Instansi (Visum)" aria-label="Lembaga / Instansi (Visum)" value="${esc(v)}"><button type="button" class="icon-btn" data-peg-del title="Hapus lembaga">${ic('x')}</button></div>`;
     const ttd0 = String(m.laporan?.ttdSpt || '');
     const ttdL = spm.ttd || [];
+    const ttdN = String(m.laporan?.ttdNd || '');
+    const ttdOpt = (sel, kosong) => `<option value="">${kosong}</option>${ttdL.map((r) => `<option value="${r.id}" ${String(r.id) === sel ? 'selected' : ''}>${esc(r.nama)}${r.jabatan2 || r.jabatan1 ? ' — ' + esc(r.jabatan2 || r.jabatan1) : ''}</option>`).join('')}`;
     const html = `<div class="grid2 sppd-form">
+      <div class="field" style="grid-column:1/-1"><select class="input" name="jenis" aria-label="Jenis"><option value="dalam" ${jns !== 'luar' ? 'selected' : ''}>Jenis: Perjalanan dinas dalam daerah</option><option value="luar" ${jns === 'luar' ? 'selected' : ''}>Jenis: Perjalanan dinas luar daerah</option></select></div>
       <h3 class="sp-h">Nota Dinas</h3>
       <div class="field" style="grid-column:span 5"><input class="input" name="notaNo" placeholder="Nomor Nota Dinas" aria-label="Nomor Nota Dinas" value="${esc(m.laporan?.notaNo || '')}"></div>
       <div class="field dtw" style="grid-column:span 3"><input class="input" type="date" name="notaTgl" aria-label="Tgl. Nota Dinas" value="${esc(m.laporan?.notaTgl || '')}"><span class="ph">Tgl. Nota Dinas</span></div>
-      <div class="field" style="grid-column:span 4"><select class="input" name="jenis" aria-label="Jenis"><option value="dalam" ${jns !== 'luar' ? 'selected' : ''}>Jenis: Dalam daerah</option><option value="luar" ${jns === 'luar' ? 'selected' : ''}>Jenis: Luar daerah</option></select></div>
+      <div class="field" style="grid-column:span 4"><select class="input" name="ttdNd" aria-label="Pejabat Penandatangan Nota Dinas">${ttdOpt(ttdN, 'Penandatangan Nota Dinas: pilih')}</select></div>
       <h3 class="sp-h">SPT</h3>
       <div class="field" style="grid-column:span 5"><input class="input" name="sptNo" placeholder="Nomor SPT" aria-label="Nomor SPT" value="${esc(g?.sptNo || '')}"></div>
       <div class="field dtw" style="grid-column:span 3"><input class="input" type="date" name="sptTgl" aria-label="Tgl. SPT" value="${esc(g?.sptTgl || '')}"><span class="ph">Tgl. SPT</span></div>
-      <div class="field" style="grid-column:span 4"><select class="input" name="ttdSpt" aria-label="Pejabat Penandatangan SPT"><option value="">Penandatangan SPT: Kepala Dinas (bawaan)</option>${ttdL.map((r) => `<option value="${r.id}" ${String(r.id) === ttd0 ? 'selected' : ''}>${esc(r.nama)}${r.jabatan2 || r.jabatan1 ? ' — ' + esc(r.jabatan2 || r.jabatan1) : ''}</option>`).join('')}</select></div>
+      <div class="field" style="grid-column:span 4"><select class="input" name="ttdSpt" aria-label="Pejabat Penandatangan SPT">${ttdOpt(ttd0, 'Penandatangan SPT: Kepala Dinas (bawaan)')}</select></div>
       <h3 class="sp-h">Dasar SPT</h3>
       <div id="dasar-list" style="grid-column:1/-1">${(dasar0.length ? dasar0 : ['']).map(dasarRow).join('')}</div>
       <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="dasar-add">${ic('plus')} Tambah dasar</button></div>
@@ -1106,7 +1111,7 @@
         let id = mem?.m?.id;
         if (id) await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...full(mem.m), ...common, namaPegawai: n } });
         else id = (await api('/api/penatausahaan/sppd', { method: 'POST', body: { ...empty, jenis: mem ? (mem.jns === 'biasa' ? 'luar' : 'dalam') : sv('jenis'), noBku: mem?.noBku || '', sppdNo: mem?.sppdNo || '', namaPegawai: n, ...common } })).id;
-        await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}/laporan`, { method: 'PUT', body: { ...(mem?.m?.laporan || {}), dasar, notaNo: sv('notaNo'), notaTgl: sv('notaTgl'), ttdSpt: sv('ttdSpt') } });
+        await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}/laporan`, { method: 'PUT', body: { ...(mem?.m?.laporan || {}), dasar, notaNo: sv('notaNo'), notaTgl: sv('notaTgl'), ttdSpt: sv('ttdSpt'), ttdNd: sv('ttdNd') } });
       }
       for (const mem of exist) if (!names2.some((n) => n === mem.nama || nmKey(n) === nmKey(mem.nama)) && mem.m) await api(`/api/penatausahaan/sppd/${encodeURIComponent(mem.m.id)}`, { method: 'PUT', body: { ...full(mem.m), sptNo: '', sptTgl: '' } });
       spDone(edit ? 'SPT diperbarui.' : 'SPT ditambahkan.');
