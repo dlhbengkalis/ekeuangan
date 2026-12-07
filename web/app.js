@@ -1035,7 +1035,7 @@
       const all = S.app?.subkegiatan || [];
       let l = all.filter((x) => (x.belanja || []).some((b) => String(b.kode).startsWith(SPPD_KB)) || x.kode === cur);
       if (!l.length) l = all;
-      sel.innerHTML = `<option value="">Sub Kegiatan: pilih</option>${l.map((x) => `<option value="${esc(x.kode)}" ${x.kode === cur ? 'selected' : ''}>${esc(x.kode)} — ${esc(String(x.nama || '').slice(0, 100))}</option>`).join('')}`;
+      sel.innerHTML = `<option value="">Sub Kegiatan: pilih</option>${l.map((x) => `<option value="${esc(x.kode)}" ${x.kode === cur ? 'selected' : ''}>${esc(x.kode)} — ${esc(String(x.nama || ''))}</option>`).join('')}`;
     }).catch(() => {});
   };
   // ---- cetak SPD (Surat Perjalanan Dinas) dan Kwitansi — mengikuti format berkas contoh dinas
@@ -1415,7 +1415,7 @@
     const tujNames = [...new Set([...spm.tujuan.map((r) => r.nama)])];
     const html = `<div class="grid2 sppd-form"><datalist id="dl-peg">${spm.pegawai.map((r) => `<option value="${esc(r.nama)}">${esc(r.nip || r.jabatan)}</option>`).join('')}</datalist><datalist id="dl-tuj">${tujNames.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
       <input type="hidden" name="h_menginap" value="${h('menginap')}">
-      ${fld('No. BKU', 'noBku', `value="${v('noBku')}"`, 3)}${fld('Tgl. BKU', 'tglBku', `value="${esc(x?.tglBku ? fmtTgl(x.tglBku) : '')}" readonly`, 2)}${fld('No. SPT', 'sptNo', `value="${v('sptNo')}"`, 3)}${fld('Tgl. SPT', 'sptTgl', `type="date" value="${v('sptTgl')}"`, 2)}
+      ${fld('No. BKU', 'noBku', `value="${v('noBku')}"`, 3)}${fld('Tgl. BKU', 'tglBku', `type="date" value="${esc(String(x?.tglBku || '').slice(0, 10))}" readonly style="pointer-events:none"`, 2)}${fld('No. SPT', 'sptNo', `value="${v('sptNo')}"`, 3)}${fld('Tgl. SPT', 'sptTgl', `type="date" value="${v('sptTgl')}"`, 2)}
       <div class="field" style="grid-column:span 2"><label>Jenis</label><select class="input" name="jenis"><option value="dalam" ${x?.jenis !== 'luar' ? 'selected' : ''}>Dalam daerah</option><option value="luar" ${x?.jenis === 'luar' ? 'selected' : ''}>Luar daerah</option></select></div>
       <div class="field" style="grid-column:1/-1"><label>Sub Kegiatan</label><select class="input" name="subKode"><option value="">Sub Kegiatan: pilih</option>${subCur2 ? `<option value="${esc(subCur2)}" selected>${esc(subCur2)}</option>` : ''}</select></div>
       ${sec('SPPD')}
@@ -1436,7 +1436,7 @@
       <label class="field sp-chk" style="grid-column:1/-1;display:flex;flex-direction:row;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" id="use-flight"> Perjalanan menggunakan pesawat (tampilkan isian tiket)</label>
       <div id="flight-blok" style="display:none">${flight('pergi', 'Tiket Pesawat — Berangkat')}${flight('pulang', 'Tiket Pesawat — Kembali')}</div>
       <div class="field" style="grid-column:span 6"><label>Status Persetujuan</label><select class="input" name="status">${['Menunggu', 'Disetujui', 'Ditolak'].map((o) => `<option ${o === (x?.status || 'Menunggu') ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
-      <div class="field" style="grid-column:span 6"><label>Status Pembayaran</label><select class="input" name="statusBayar" ${x?.nilaiKw > 0 ? 'disabled title="Otomatis Dibayar (tercatat di BKU)"' : ''}>${['Belum', 'Dibayar'].map((o) => `<option ${o === (x?.nilaiKw > 0 ? 'Dibayar' : x?.statusBayar || 'Belum') ? 'selected' : ''}>${o}</option>`).join('')}</select></div></div>`;
+      <div class="field" style="grid-column:span 6"><label>Status Pembayaran</label><select class="input" name="statusBayar" ${x?.nilaiKw > 0 ? 'disabled title="Otomatis Dibayar (tercatat di BKU)"' : ''}>${['Belum', 'Dibayar'].map((o) => `<option value="${o}" ${o === (x?.nilaiKw > 0 ? 'Dibayar' : x?.statusBayar || 'Belum') ? 'selected' : ''}>${o === 'Dibayar' ? 'Sudah' : o}</option>`).join('')}</select></div></div>`;
     S.flModal = true;
     const bg = modal(edit || fromList ? 'Edit Perjalanan Dinas' : 'Tambah Perjalanan Dinas', html, async (fd) => {
       const g = (k) => String(fd.get(k) || '');
@@ -1454,7 +1454,10 @@
       toast(edit || fromList ? 'Perjalanan dinas diperbarui.' : 'Perjalanan dinas ditambahkan.'); spDirty(); render();
     });
     const f = $('form', bg);
-    f.classList.add('wide');
+    f.classList.add('wide'); fillSubSel(bg, subCur2);
+    const WARNA = { Menunggu: ['#fef9c3', '#a16207'], Disetujui: ['#dcfce7', '#15803d'], Ditolak: ['#fee2e2', '#b91c1c'], Belum: ['#fee2e2', '#b91c1c'], Dibayar: ['#dcfce7', '#15803d'] };
+    const warnai = (el) => { if (!el) return; const w = WARNA[el.value] || ['', '']; el.style.background = w[0]; el.style.color = w[1]; el.style.fontWeight = '700'; };
+    ['status', 'statusBayar'].forEach((n) => { warnai(f[n]); f[n]?.addEventListener('change', () => warnai(f[n])); });
     // kolom Rp: pemisah ribuan otomatis + ,00; rata kanan
     const rpLive = (el) => { const raw = el.value.replace(/[^\d,]/g, ''); const k = raw.indexOf(','); const ip = (k < 0 ? raw : raw.slice(0, k)).replace(/^0+(?=\d)/, ''); const dec = k < 0 ? null : raw.slice(k + 1).replace(/,/g, '').slice(0, 2); el.value = ip.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (dec === null ? '' : ',' + dec); };
     const rpBlur = (el) => { rpLive(el); if (!el.value) return; const k = el.value.indexOf(','); if (k >= 0) el.value = el.value.slice(0, k); };
