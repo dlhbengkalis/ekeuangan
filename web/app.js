@@ -765,7 +765,7 @@
         ${stk(esc(f.tujuan), esc(mm?.instansiTujuan || ''))}
         <td class="stk"><span class="clip" style="max-width:380px">${esc(f.maksud) || '<i class="muted">—</i>'}</span></td>
         ${stk(waktu(mm), lama(mm))}
-        <td><div class="row-actions"><button class="icon-btn" title="Pratinjau Nota Dinas" data-act="sp-print-nd">${ic('eye')}<b class="sp-lbl">Nota Dinas</b></button><button class="icon-btn" title="Pratinjau SPT" data-act="sp-print-spt">${ic('eye')}<b class="sp-lbl">SPT</b></button>${W ? `<button class="icon-btn" title="Ubah SPT" data-act="spt-edit">${ic('edit')}</button>` : ''}</div></td></tr>`; }).join('');
+        <td><div class="row-actions"><button class="icon-btn" title="Pratinjau Nota Dinas" data-act="sp-print-nd">${ic('eye')}<b class="sp-lbl">Nota Dinas</b></button><button class="icon-btn" title="Pratinjau SPT" data-act="sp-print-spt">${ic('eye')}<b class="sp-lbl">SPT</b></button>${W ? `<button class="icon-btn" title="Ubah SPT" data-act="spt-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus SPT" data-act="spt-del">${ic('trash')}</button>` : ''}</div></td></tr>`; }).join('');
       content = `<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama</span></th><th>Tujuan<br><span class="muted">Kota · Instansi</span></th><th>Maksud / Keperluan</th><th>Waktu Pelaksanaan<br><span class="muted">Tanggal · Lama</span></th><th></th></tr></thead>
         <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada data pada periode ini.</td></tr>'}</tbody></table></div>`;
     } else if (tab === 'sppd') {
@@ -775,7 +775,7 @@
         ${stk(`<b>${esc(x.nama) || '<i class="muted">—</i>'}</b>`, esc(x.sppdNo))}
         ${stk(esc(x.tujuan), esc(x.maksud))}
         <td class="num" style="white-space:nowrap"><b>${rp(x.nilai)}</b></td>
-        <td><div class="row-actions">${W ? `<button class="icon-btn" title="Ubah / lengkapi SPT & SPPD" data-act="sppd-edit">${ic('edit')}</button>${x.key ? `<button class="icon-btn" title="Hapus data SPPD" data-act="sppd-del">${ic('trash')}</button>` : ''}` : ''}</div></td></tr>`).join('');
+        <td><div class="row-actions">${W ? `<button class="icon-btn" title="Ubah / lengkapi SPT & SPPD" data-act="sppd-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus data SPPD" data-act="sppd-del">${ic('trash')}</button>` : ''}</div></td></tr>`).join('');
       content = `<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>BKU<br><span class="muted">No. · Tanggal</span></th><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama · No. SPPD</span></th><th>SPPD<br><span class="muted">Nama tujuan · Maksud</span></th><th class="num">Nilai Kwitansi (Rp)</th><th></th></tr></thead>
         <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada perjalanan dinas pada periode ini.</td></tr>'}</tbody></table></div>`;
     } else {
@@ -787,7 +787,7 @@
       const rows = (S.spm[kind] || []).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
       const numc = bk ? [3] : [];
       content = `<div class="seg sp-tabs" style="margin-bottom:10px;max-width:100%;overflow-x:auto">${[['pegawai', 'Pegawai'], ['tujuan', 'Tujuan Perjalanan'], ...BIAYA_K.map((b) => [b[0], b[1]])].map(([k, l]) => `<button class="${k === kind ? 'on' : ''}" data-act="sp-kind" data-kind="${k}">${l}</button>`).join('')}</div>
-        <div class="table-wrap"><table class="data${kind === 'pegawai' ? ' sp-peg-tbl' : ''}"><thead><tr>${cols.map((c, i) => `<th${numc.includes(i) ? ' class="num"' : ''}>${c}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r) => `<tr data-mid="${r.id}">${cell(r).map((c, i) => `<td${numc.includes(i) ? ' class="num"' : ''}>${c}</td>`).join('')}<td><div class="row-actions">${W ? `<button class="icon-btn" title="Ubah" data-act="sp-m-edit">${ic('edit')}</button>` : ''}</div></td></tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="empty">Belum ada data.</td></tr>`}</tbody></table></div>
+        <div class="table-wrap"><table class="data${kind === 'pegawai' ? ' sp-peg-tbl' : ''}"><thead><tr>${cols.map((c, i) => `<th${numc.includes(i) ? ' class="num"' : ''}>${c}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r) => `<tr data-mid="${r.id}">${cell(r).map((c, i) => `<td${numc.includes(i) ? ' class="num"' : ''}>${c}</td>`).join('')}<td><div class="row-actions">${W ? `<button class="icon-btn" title="Ubah" data-act="sp-m-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus" data-act="sp-m-del">${ic('trash')}</button>` : ''}</div></td></tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="empty">Belum ada data.</td></tr>`}</tbody></table></div>
         ${bk && ['transport', 'penginapan', 'harian', 'representatif', 'tiket', 'batas'].includes(kind) ? '<p class="muted small">Tarif ini mengisi otomatis kolom terkait pada form perjalanan (Edit/Tambah Perjalanan Dinas) bila Nama Pegawai (menentukan tingkat) dan Tujuan cocok dengan data master, serta mengikuti lama hari. Tingkat: Eselon II, Eselon III / Gol. IV, Eselon IV / Gol. III, II, I; kosong = berlaku untuk semua tingkat. Sesuaikan dengan Peraturan Bupati / SBU yang berlaku (verifikasi ke regulasi terbaru).</p>' : ''}`;
     }
     const addBtn = !W ? '' : tab === 'master' ? `<button class="btn primary btn-xs" data-act="sp-m-add">${ic('plus')} Tambah</button>` : (tab === 'spt' ? `<button class="btn primary btn-xs" data-act="spt-add">${ic('plus')} Tambah SPT</button>` : `<button class="btn primary btn-xs" data-act="sppd-add">${ic('plus')} Tambah SPPD</button>`);
@@ -936,8 +936,15 @@
     if (act === 'sp-print-sppd' && gr) { S.sppdPrint = gr; location.hash = '#/cetak-sppd/sppd'; return; }
     if (act === 'spt-add') return sptForm(null);
     if (act === 'spt-edit' && gr) return sptForm(gr);
+    if (act === 'spt-del' && gr) {
+      const ms = gr.members.filter((y) => y.m);
+      if (!ms.length) return toast('SPT ini belum tersimpan sebagai data SPPD (berasal dari BKU), tidak ada yang dihapus.', true);
+      if (!confirm(`Hapus SPT ${gr.sptNo || '(tanpa nomor)'} beserta data SPPD ${ms.length} pegawai (${ms.map((y) => y.nama).join(', ')})? Tindakan ini tidak dapat dibatalkan; transaksi BKU tidak ikut terhapus.`)) return;
+      for (const y of ms) await api(`${base}/sppd/${encodeURIComponent(y.m.id)}`, { method: 'DELETE' });
+      return spDone('SPT dan data SPPD terkait dihapus.');
+    }
     if (act === 'sp-m-add' || act === 'sp-m-edit') return spMasterForm(S.spmKind || 'pegawai', act === 'sp-m-edit' ? (S.spm[S.spmKind || 'pegawai'] || []).find((r) => String(r.id) === tr.dataset.mid) : null);
-    if (act === 'sp-m-del') { if (!confirm('Hapus data master ini?')) return; await api(`${base}/sppd-master/${S.spmKind || 'pegawai'}/${encodeURIComponent(tr.dataset.mid)}`, { method: 'DELETE' }); return spDone('Data dihapus.'); }
+    if (act === 'sp-m-del') { if (!confirm('Hapus data master ini? Tindakan ini tidak dapat dibatalkan.')) return; await api(`${base}/sppd-master/${S.spmKind || 'pegawai'}/${encodeURIComponent(tr.dataset.mid)}`, { method: 'DELETE' }); return spDone('Data dihapus.'); }
   }
   function sptForm(g) {
     const edit = !!g; const f = g?.first || {}; const m = f.m || {};
@@ -1026,7 +1033,7 @@
       del.type = 'button'; del.className = 'btn'; del.textContent = 'Hapus'; del.style.cssText = 'color:#dc2626;border-color:#f8c7c8;height:32px;min-height:32px;font-size:14px;font-weight:600;border-radius:10px';
       $('button[type=submit]', bgm).after(del);
       del.addEventListener('click', async () => {
-        if (!confirm('Hapus data master ini?')) return;
+        if (!confirm('Hapus data master ini? Tindakan ini tidak dapat dibatalkan.')) return;
         try { await api(`/api/penatausahaan/sppd-master/${kind}/${encodeURIComponent(r.id)}`, { method: 'DELETE' }); bgm.remove(); spDone('Data dihapus.'); } catch (err) { toast(err.message, true); }
       });
     }
@@ -2040,7 +2047,7 @@
       if (/^spt?-/.test(act)) return sppdAct(act, a, tr);
       if (act === 'sppd-add') return sppdForm(null);
       if (act === 'sppd-edit') { const it = S.sppdItems?.[Number(tr.dataset.idx)]; if (it?.m) return sppdForm({ ...it.m, tglBku: it.tglBku, nilaiKw: it.bku ? it.nilai : 0 }, true); if (!it) return; return sppdForm({ noBku: it.noBku, tglBku: it.tglBku, nilaiKw: it.nilai, namaPegawai: it.nama, keperluan: it.maksud, kotaTujuan: it.tujuan, sppdNo: it.sppdNo, jenis: 'dalam' }, true); }
-      if (act === 'sppd-del') { const x = S.sppd.find((y) => y.id === tr.dataset.key); if (!confirm(`Hapus SPPD ${x?.namaPegawai}?`)) return; await api(`/api/penatausahaan/sppd/${encodeURIComponent(tr.dataset.key)}`, { method: 'DELETE' }); toast('SPPD dihapus.'); render(); return; }
+      if (act === 'sppd-del') { if (!tr.dataset.key) return toast('Baris ini berasal dari BKU dan belum punya data SPPD; hapus transaksinya lewat menu BKU.', true); const x = S.sppd.find((y) => y.id === tr.dataset.key); if (!confirm(`Hapus SPPD ${x?.namaPegawai}?`)) return; await api(`/api/penatausahaan/sppd/${encodeURIComponent(tr.dataset.key)}`, { method: 'DELETE' }); toast('SPPD dihapus.'); render(); return; }
       if (act === 'bku-add') { a.disabled = true; await api('/api/penatausahaan/bku', { method: 'POST', body: bkuRowData(tr) }); toast('Transaksi ditambahkan.'); await loadApp(true); render(); return; }
       if (act === 'bku-edit') { S.bkuEdit = tr.dataset.key; render(); return; }
       if (act === 'bku-cancel') { S.bkuEdit = null; render(); return; }
