@@ -119,7 +119,65 @@
     return m;
   }
 
-  const api = { compute, indexReal, rekapJenis, isGaji, lastMonth, STEP };
+  /* cocokBku(r, tol): bandingkan realisasi keuangan RFK (isian/impor Excel = realManual) dengan belanja BKU
+   * per bulan dan per rekening, hanya untuk bulan yang memiliki baris BKU, s.d. periode BKU terakhir.
+   * Fisik tidak ada pembanding di BKU; yang diperiksa adalah kewajaran terhadap keuangan.
+   *   r: respons /api/rfk/v2 (master, real, realManual, bkuAmt, bkuTak, bkuBulan)
+   */
+  function cocokBku(r, tol = 1) {
+    const months = (r.bkuBulan || []).slice().sort((a, b) => a - b);
+    if (!months.length) return { ada: false };
+    const upto = months[months.length - 1];
+    const nama = new Map();
+    let sub = null;
+    for (const it of (r.master && r.master.items) || []) {
+      if (it.lv === 'S') sub = it;
+      else if (it.lv === 'R') nama.set(it.key, { nama: it.nama, sub: it.sub, subNama: (sub && sub.nama) || '' });
+    }
+    const man = new Map(); // `${key}|${bulan}` → rupiah RFK
+    for (const [key, b, , k] of r.realManual || []) man.set(`${key}|${b}`, nz(k));
+    const bku = new Map();
+    for (const [key, b, a] of r.bkuAmt || []) bku.set(`${key}|${b}`, nz(a));
+    const tak = new Map((r.bkuTak || []).map(([b, a]) => [b, nz(a)]));
+    const keys = new Set([...man.keys(), ...bku.keys()].map((x) => x.split('|')[0]));
+    const bulan = months.map((m) => {
+      let rfk = 0, bk = 0;
+      for (const key of keys) { rfk += man.get(`${key}|${m}`) || 0; bk += bku.get(`${key}|${m}`) || 0; }
+      const tk = tak.get(m) || 0;
+      const selisih = rfk - (bk + tk);
+      return { bulan: m, rfk, bku: bk + tk, tak: tk, selisih, cocok: Math.abs(selisih) <= tol };
+    });
+    const rinci = [];
+    for (const m of months) for (const key of keys) {
+      const a = man.get(`${key}|${m}`) || 0, b = bku.get(`${key}|${m}`) || 0;
+      if (Math.abs(a - b) > tol) rinci.push({ key, bulan: m, rfk: a, bku: b, selisih: a - b, ...(nama.get(key) || { nama: key, sub: '', subNama: '' }) });
+    }
+    rinci.sort((x, y) => Math.abs(y.selisih) - Math.abs(x.selisih));
+    const tanpaBku = [];
+    for (let m = 1; m < upto; m++) if (!months.includes(m)) tanpaBku.push(m);
+    // kewajaran fisik terhadap keuangan s.d. periode terakhir (nilai yang tampil di RFK)
+    const R = indexReal(r.real);
+    let kFisik0 = 0, fKeu0 = 0, lebih100 = 0;
+    for (const it of (r.master && r.master.items) || []) {
+      if (it.lv !== 'R' || !(it.pagu > 0)) continue;
+      const x = R.get(it.key);
+      const f = x ? x.f.slice(0, upto).reduce((a, v) => a + v, 0) : 0;
+      const k = x ? x.k.slice(0, upto).reduce((a, v) => a + v, 0) : 0;
+      if (k > 0 && !(f > 0)) kFisik0++;
+      if (f > 0 && !(k > 0)) fKeu0++;
+      if (it.vol > 0 && (f / it.vol) * 100 > 100.0001) lebih100++;
+    }
+    const sRfk = bulan.reduce((a, x) => a + x.rfk, 0), sBku = bulan.reduce((a, x) => a + x.bku, 0);
+    const sTak = bulan.reduce((a, x) => a + x.tak, 0);
+    return {
+      ada: true, upto, bulan, rinci, tanpaBku, tak: sTak,
+      totalRfk: sRfk, totalBku: sBku, selisih: sRfk - sBku,
+      cocok: bulan.every((x) => x.cocok) && !rinci.length && sTak <= tol,
+      fisik: { keuanganTanpaFisik: kFisik0, fisikTanpaKeuangan: fKeu0, lebih100 },
+    };
+  }
+
+  const api = { compute, indexReal, rekapJenis, isGaji, lastMonth, cocokBku, STEP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RFKCORE = api;
 })(typeof window !== 'undefined' ? window : globalThis);

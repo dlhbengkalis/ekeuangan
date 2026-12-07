@@ -1210,24 +1210,38 @@ async function handle(req: Request): Promise<Response> {
       const cellOf = (key: string) => cell.get(key) || cell.set(key, { f: Array(12).fill(0), k: Array(12).fill(0) }).get(key)!;
       for (const [key, b, f, k] of realManual as Any[]) { const c = cellOf(key); c.f[b - 1] = f; c.k[b - 1] = k; }
       const bku: [string, number][] = [];
+      // pembanding RFK ⇄ BKU: nilai belanja BKU per rekening per bulan, belanja BKU yang tidak terpetakan ke rekening RFK,
+      // dan bulan-bulan yang memiliki baris BKU (bulan tanpa BKU tidak bisa dibandingkan)
+      const bkuAmt: [string, number, number][] = [];
+      const bkuTak: [number, number][] = [];
+      let bkuBulan: number[] = [];
       try {
         const { ta } = await baseFor();
         const keyOf = new Map<string, string>();
         for (const it of master.items as Any[]) if (it.lv === 'R') keyOf.set(`${it.sub}|${it.kode}`, it.key);
         const sums = new Map<string, number[]>();
+        const tak: number[] = Array(12).fill(0);
+        const ada = new Set<number>();
         for (const l of (await loadIbku()).lines) {
-          if (!isBelanja(l) || !String(l.tanggal).startsWith(String(ta))) continue;
-          const key = keyOf.get(`${l.kodeDpa}|${l.kodeBelanja}`);
+          if (!String(l.tanggal).startsWith(String(ta))) continue;
           const mo = Number(String(l.tanggal).slice(5, 7));
-          if (!key || !(mo >= 1 && mo <= 12)) continue;
+          if (mo >= 1 && mo <= 12) ada.add(mo);
+          if (!isBelanja(l)) continue;
+          const key = keyOf.get(`${l.kodeDpa}|${l.kodeBelanja}`);
+          if (!(mo >= 1 && mo <= 12)) continue;
+          if (!key) { tak[mo - 1] += num(l.jumlah); continue; }
           (sums.get(key) || sums.set(key, Array(12).fill(0)).get(key)!)[mo - 1] += num(l.jumlah);
         }
-        for (const [key, a] of sums) for (let m = 0; m < 12; m++) if (a[m] > 0.004) { cellOf(key).k[m] = Math.round(a[m] * 100) / 100; bku.push([key, m + 1]); }
+        for (const [key, a] of sums) for (let m = 0; m < 12; m++) if (a[m] > 0.004) {
+          cellOf(key).k[m] = Math.round(a[m] * 100) / 100; bku.push([key, m + 1]); bkuAmt.push([key, m + 1, Math.round(a[m] * 100) / 100]);
+        }
+        for (let m = 0; m < 12; m++) if (tak[m] > 0.004) bkuTak.push([m + 1, Math.round(tak[m] * 100) / 100]);
+        bkuBulan = [...ada].sort((a, b) => a - b);
       } catch (_e) { /* tanpa data BKU: isian manual saja */ }
       const real: Any[] = [];
       for (const [key, c] of cell) for (let m = 0; m < 12; m++) if (c.f[m] || c.k[m]) real.push([key, m + 1, c.f[m], c.k[m]]);
       return json(req, {
-        master, real, realManual, bku,
+        master, real, realManual, bku, bkuAmt, bkuTak, bkuBulan,
         terakhir: last ? { diubah: last.diubah, oleh: last.oleh } : null,
       });
     }

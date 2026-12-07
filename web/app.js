@@ -289,6 +289,7 @@
               <div class="mcard primary"><div class="top">Fisik<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d.</div><div class="val">…</div></div></div>
             </div>
           </div>
+          <div class="card" id="rfk-cocok" style="display:none"></div>
           <div class="card" style="flex:1;min-height:0">
             <div class="card-h"><h2>Realisasi per Bidang</h2><span class="muted small">pagu · % SPJ</span></div>
             <div class="bidang-list">${bidang.map((b) => `<div class="bar-row"><div class="nm" title="${esc(bidNm(b.nama))}">${esc(bidNm(b.nama))}</div><div class="progress"><i style="width:${Math.min(100, b.persen).toFixed(1)}%"></i></div><div class="num small">${pc(b.persen)}%</div></div>`).join('')}</div>
@@ -308,7 +309,40 @@
       el.innerHTML = `
         <div class="mcard green"><div class="top">Keuangan<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d. ${BULAN[b - 1]}</div><div class="val">${pc(t.keu)}%</div></div></div>
         <div class="mcard primary"><div class="top">Fisik<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d. ${BULAN[b - 1]}</div><div class="val">${pc(t.fisik)}%</div></div></div>`;
+      renderCocokBku(r);
     }).catch(() => {});
+  }
+  // Pemberitahuan kecocokan Realisasi Fisik dan Keuangan (RFK) dengan BKU s.d. periode BKU terakhir
+  function renderCocokBku(r) {
+    const el = $('#rfk-cocok'); if (!el || !Array.isArray(r.bkuBulan)) return; // API lama belum mengirim data pembanding BKU
+    const c = RC.cocokBku(r);
+    el.style.display = '';
+    if (!c.ada) {
+      el.innerHTML = `<div class="card-h"><h2>Kecocokan RFK dengan BKU</h2><span class="pill grey">Belum ada BKU</span></div>
+        <div class="notice blue">Belum ada baris BKU pada tahun ini, jadi realisasi RFK belum bisa dibandingkan.</div>`;
+      return;
+    }
+    const per = BULAN[c.upto - 1];
+    const sel = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${rp(Math.abs(v))}`;
+    const ok = c.cocok;
+    const rows = c.bulan.map((x) => `<tr><td>${BULAN[x.bulan - 1]}</td><td class="num">${rp(x.rfk)}</td><td class="num">${rp(x.bku)}</td><td class="num">${x.cocok ? '0' : sel(x.selisih)}</td><td>${x.cocok ? '<span class="pill up">Cocok</span>' : '<span class="pill red">Belum cocok</span>'}</td></tr>`).join('');
+    const notes = [];
+    if (c.tak > 1) notes.push(`Belanja BKU Rp ${rp(c.tak)} belum terpetakan ke rekening RFK (kode DPA atau kode belanja tidak ditemukan di RFK).`);
+    if (c.tanpaBku.length) notes.push(`${c.tanpaBku.map((m) => BULAN[m - 1]).join(', ')} belum memiliki data BKU di aplikasi, sehingga tidak dibandingkan.`);
+    if (c.fisik.keuanganTanpaFisik) notes.push(`${c.fisik.keuanganTanpaFisik} rekening sudah ada realisasi keuangan tetapi realisasi fisiknya masih 0.`);
+    if (c.fisik.fisikTanpaKeuangan) notes.push(`${c.fisik.fisikTanpaKeuangan} rekening sudah ada realisasi fisik tetapi realisasi keuangannya masih 0.`);
+    if (c.fisik.lebih100) notes.push(`${c.fisik.lebih100} rekening memiliki output fisik melebihi volume DPA.`);
+    const top = c.rinci.slice(0, 8).map((x) => `<tr><td>${BULAN[x.bulan - 1]}</td><td title="${esc(x.subNama)}">${esc(x.nama)}</td><td class="num">${rp(x.rfk)}</td><td class="num">${rp(x.bku)}</td><td class="num">${sel(x.selisih)}</td></tr>`).join('');
+    el.innerHTML = `
+      <div class="card-h"><h2>Kecocokan RFK dengan BKU</h2>${ok ? '<span class="pill up">Cocok</span>' : '<span class="pill red">Belum cocok</span>'}</div>
+      <div class="${ok ? 'notice blue' : 'notice'}" style="margin-bottom:10px">${ok
+        ? `Realisasi keuangan RFK sama dengan belanja BKU s.d. ${per}.`
+        : `Realisasi keuangan RFK <b>belum cocok</b> dengan BKU s.d. ${per}: RFK Rp ${rp(c.totalRfk)}, BKU Rp ${rp(c.totalBku)}, selisih ${sel(c.selisih)}.`}
+        <span class="muted small"> Realisasi fisik tidak punya pembanding di BKU; yang diperiksa kewajarannya terhadap keuangan.</span></div>
+      <div class="table-wrap"><table class="data"><thead><tr><th>Bulan</th><th class="num">RFK (Rp)</th><th class="num">BKU (Rp)</th><th class="num">Selisih</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${notes.length ? `<ul class="small" style="margin:10px 0 0 18px;padding:0">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+      ${c.rinci.length ? `<details style="margin-top:10px"><summary class="small" style="cursor:pointer">Rekening dengan selisih (${c.rinci.length}${c.rinci.length > 8 ? ', 8 terbesar' : ''})</summary>
+        <div class="table-wrap"><table class="data"><thead><tr><th>Bulan</th><th>Rekening</th><th class="num">RFK (Rp)</th><th class="num">BKU (Rp)</th><th class="num">Selisih</th></tr></thead><tbody>${top}</tbody></table></div></details>` : ''}`;
   }
   const tile = (icon, color, label, v) => `<div class="tile"><div class="ic" style="color:${color}">${ic(icon)}</div><div><span>${label}</span><b>Rp ${rp(v)}</b></div></div>`;
 
