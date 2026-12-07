@@ -622,7 +622,7 @@
       <div class="field"><label>Kode belanja</label><select class="input" name="kodeBelanja">${rekOpts(l?.kodeDpa, l?.kodeBelanja)}</select></div>
       ${fld('Nama rekanan / penyedia / wajib pajak', 'rekanan', `value="${v('rekanan')}"`)}
       <div class="field c9"><label>Uraian</label><textarea class="input" name="uraian" rows="1" required>${v('uraian')}</textarea></div>
-      ${fld('Jumlah (Rp)', 'jumlah', `inputmode="numeric" style="text-align:right;background:${mkCol === '#16a34a' ? '#dcfce7' : '#fee2e2'}" value="${l ? rp(l.jumlah) + ',00' : ''}" required`, 'c3')}
+      ${fld('Jumlah (Rp)', 'jumlah', `inputmode="numeric" style="text-align:right;background:${mkCol === '#16a34a' ? '#dcfce7' : '#fee2e2'}" value="${l ? rp(l.jumlah) : ''}" required`, 'c3')}
       ${sec('PAJAK')}
       ${fld('Nilai SPJ dari timbul pajak (Rp)', 'nilaiSpjPajak', `inputmode="numeric" style="text-align:right" value="${l?.nilaiSpjPajak ? rp(l.nilaiSpjPajak) : ''}"`)}
       ${fld('Kode akun', 'kodeAkun', `value="${v('kodeAkun')}"`)}
