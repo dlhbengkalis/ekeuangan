@@ -177,24 +177,24 @@ table.data tfoot td { position: sticky; bottom: 0; background: var(--surface-2);
 .login-bg .b1 { width: 340px; height: 340px; left: 8%; top: 8%; background: #C9D1E3; opacity: .7; }
 .login-bg .b2 { width: 380px; height: 380px; right: 6%; top: 2%; background: #CFE6C8; opacity: .6; }
 .login-bg .b3 { width: 620px; height: 420px; right: -8%; bottom: -12%; background: #C3CDE6; opacity: .7; }
-.login-card { position: relative; width: 100%; max-width: 480px; background: rgba(255,255,255,.78); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.9); border-radius: 30px; box-shadow: 0 24px 60px rgba(30,41,80,.12); padding: 36px 38px 40px; }
-.login-card .brand { box-shadow: none; background: none; padding: 0; margin-bottom: 34px; }
-.login-card .brand img { width: 40px; height: 48px; }
-.login-card h1 { font-size: 34px; font-weight: 700; letter-spacing: -.5px; margin: 0 0 8px; color: #0E1630; }
-.login-card p { color: var(--text-2); font-size: 16px; margin: 0 0 30px; }
-.login-card form { display: flex; flex-direction: column; gap: 18px; }
-.login-card .field label { font-size: 15px; color: var(--text-2); margin-bottom: 8px; display: block; }
+.login-card { position: relative; width: 100%; max-width: 380px; background: rgba(255,255,255,.78); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.9); border-radius: 22px; box-shadow: 0 18px 48px rgba(30,41,80,.12); padding: 26px 28px 30px; }
+.login-card .brand { box-shadow: none; background: none; padding: 0; margin-bottom: 22px; }
+.login-card .brand img { width: 30px; height: 36px; }
+.login-card h1 { font-size: 26px; font-weight: 700; letter-spacing: -.4px; margin: 0 0 6px; color: #0E1630; }
+.login-card p { color: var(--text-2); font-size: 13.5px; margin: 0 0 20px; }
+.login-card form { display: flex; flex-direction: column; gap: 13px; }
+.login-card .field label { font-size: 13px; color: var(--text-2); margin-bottom: 6px; display: block; }
 .lg-in { position: relative; }
-.lg-in .input { width: 100%; height: 52px; border-radius: 16px; border: 1px solid #DDE3F5; background: #E9EDFD; font-size: 17px; padding: 0 16px; }
+.lg-in .input { width: 100%; height: 42px; border-radius: 12px; border: 1px solid #DDE3F5; background: #E9EDFD; font-size: 14.5px; padding: 0 13px; }
 .lg-in .input:focus { outline: 0; border-color: #3768E8; box-shadow: 0 0 0 3px rgba(55,104,232,.18); background: #EDF0FE; }
-.lg-ic { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #6B7488; }
-.lg-ic + .input { padding-left: 50px; }
-.lg-in .input.pw { padding-right: 52px; letter-spacing: .5px; }
-.lg-eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: 0; border-radius: 10px; background: none; color: #6B7488; display: grid; place-items: center; cursor: pointer; }
+.lg-ic { width: 19px; height: 19px; position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #6B7488; }
+.lg-ic + .input { padding-left: 42px; }
+.lg-in .input.pw { padding-right: 44px; letter-spacing: .5px; }
+.lg-eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; border-radius: 10px; background: none; color: #6B7488; display: grid; place-items: center; cursor: pointer; }
 .lg-eye:hover { color: #0E1630; background: rgba(55,104,232,.08); }
-.login-card .btn.primary { height: 56px; border-radius: 16px; font-size: 18px; font-weight: 600; margin-top: 10px; background: #3768E8; border-color: #3768E8; box-shadow: 0 10px 24px rgba(55,104,232,.35); }
+.login-card .btn.primary { height: 44px; border-radius: 12px; font-size: 15px; font-weight: 600; margin-top: 6px; background: #3768E8; border-color: #3768E8; box-shadow: 0 8px 18px rgba(55,104,232,.3); }
 .login-card .btn.primary:hover { background: #2D5BD4; }
-@media (max-width: 520px) { .login-card { padding: 28px 22px 32px; border-radius: 24px; } .login-card h1 { font-size: 28px; } }
+@media (max-width: 520px) { .login-card { padding: 22px 18px 26px; border-radius: 18px; } .login-card h1 { font-size: 24px; } }
 
 /* ---------- modal & toast */
 .modal-bg { position: fixed; inset: 0; background: rgba(15, 23, 42, .38); display: flex; justify-content: flex-end; z-index: 50; }
