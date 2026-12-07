@@ -1084,7 +1084,8 @@
     const tuj = m.kotaTujuan || it.tujuan || '';
     const uraian = `Pembayaran biaya perjalanan dinas An. ${it.nama || ''} dalam rangka ${m.keperluan || it.maksud || ''}${tuj ? ' ke ' + spTujuanFull(tuj) : ''}${it.sppdNo ? ' dasar SPD Nomor : ' + it.sppdNo : ''}`.replace(/\s+/g, ' ').trim();
     const tb = window.LapBP?.terbilang ? `${window.LapBP.terbilang(Math.floor(jml))} Rupiah` : '';
-    const cell = (v) => `<td class="rp"><span>Rp.</span><span>${rp(v)}</span></td>`;
+    const rz = (v) => (Math.abs(Number(v) || 0) < 0.005 ? '-' : rp(v));
+    const cell = (v) => `<td class="rp"><span>Rp.</span><span>${rz(v)}</span></td>`;
     const sama = bayar && Math.abs(bayar - jml) < 0.5;
     const line = (n, lbl, v, cls = 'c') => `<tr><td class="${cls}">${n}</td><td>${lbl}</td>${cell(sama ? v : 0)}${cell(v)}${cell(sama ? 0 : v)}</tr>`;
     const SP = '<tr class="sp"><td></td><td></td><td></td><td></td><td></td></tr>';
@@ -1127,7 +1128,7 @@
       <div class="kw-h">PERHITUNGAN SPPD RAMPUNG</div>
       <table class="kw-t"><colgroup><col style="width:23.5pt"><col style="width:160.8pt"><col style="width:115.5pt"><col style="width:104.4pt"><col style="width:105.4pt"></colgroup>
         <thead><tr class="h1"><th>No.</th><th>Uraian</th><th>Uang Muka</th><th>Jumlah Ditetapkan</th><th>Lebih (Kurang)</th></tr><tr class="nm"><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
-        <tbody>${body}<tr class="jm"><td></td><td class="ct">JUMLAH</td><td class="rp"><span>Rp.</span><span>${rp(sama ? jml : 0)}</span></td><td class="rp"><span>Rp.</span><span>${rp(jml)}</span></td><td class="rp"><span>Rp.</span><span>${rp(sama ? 0 : jml)}</span></td></tr></tbody></table>
+        <tbody>${body}<tr class="jm"><td></td><td class="ct">JUMLAH</td><td class="rp"><span>Rp.</span><span>${rz(sama ? jml : 0)}</span></td><td class="rp"><span>Rp.</span><span>${rz(jml)}</span></td><td class="rp"><span>Rp.</span><span>${rz(sama ? 0 : jml)}</span></td></tr></tbody></table>
       <div class="kw-f"><div>${fl}</div><div>${fr}</div></div></div>`;
   }
   async function pageCetakSpdKw(kind) {

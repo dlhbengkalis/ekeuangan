@@ -1268,7 +1268,7 @@ button.bku-blok.no:hover { background: #fecaca; }
 .kw table.kw-t tr.nm th { height: 10pt; text-align: center; border-bottom: .5pt solid #000; }
 .kw table.kw-t td.c { text-align: center; }
 .kw table.kw-t td:nth-child(2) { padding-left: 5.1pt; } .kw table.kw-t td.ct { text-align: center; padding-left: 0; }
-.kw table.kw-t td.rp { padding: 0 .3pt 0 2.2pt; } .kw table.kw-t td.rp > span:first-child { float: left; } .kw table.kw-t td.rp > span:last-child { float: right; }
+.kw table.kw-t td.rp { padding: 0 5pt 0 4pt; } .kw table.kw-t td.rp > span:first-child { float: left; } .kw table.kw-t td.rp > span:last-child { float: right; }
 .kw table.kw-t tr.jm td { height: 14.2pt; vertical-align: middle; font-weight: 700; border-top: .5pt solid #000; border-bottom: .5pt solid #000; }
 .kw-f { display: flex; height: 178.6pt; overflow: hidden; } .kw-f > div { text-align: center; white-space: nowrap; }
 .kw-f > div:first-child { width: 238.9pt; } .kw-f > div:last-child { width: 270.7pt; } .kw-f .r { height: 9.4pt; line-height: 9.4pt; }
