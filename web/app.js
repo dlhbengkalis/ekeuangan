@@ -845,8 +845,11 @@
   const TGL_PJG = (d) => { if (!d) return '……………'; const [y, m, dd] = String(d).slice(0, 10).split('-'); return `${Number(dd)} ${BULAN[Number(m) - 1]} ${y}`; };
   const SP_KOP = `<div class="kop2"><img src="/logo-bengkalis.png" alt=""><div><div class="k1">PEMERINTAH KABUPATEN BENGKALIS</div><div class="k2">DINAS LINGKUNGAN HIDUP</div><div class="k3">Jalan Pertanian, Desa Senggoro, Bengkalis, Riau 28714,<br>Telepon (0766), 21582 Faksimile (0766) 21582<br>Laman www.dlh.bengkaliskab.go.id, Pos-el dlh_kab_bengkalis@sanapati.net</div></div></div>`;
   const SATKER = 'Dinas Lingkungan Hidup Kabupaten Bengkalis';
+  // cocokkan nama pegawai dengan master: abaikan huruf besar/kecil, titik, spasi ganda, dan gelar setelah koma
+  const nmKey = (v) => String(v || '').split(',')[0].replace(/\./g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  const pegFind = (nama) => { const L = S.spm?.pegawai || []; const k = String(nama || '').trim().toLowerCase(); return L.find((p) => String(p.nama).trim().toLowerCase() === k) || L.find((p) => nmKey(p.nama) === nmKey(nama)); };
   const spPegBlok = (g, withSatker) => g.members.map((y, i) => {
-    const q = (S.spm?.pegawai || []).find((p) => p.nama.toLowerCase() === String(y.nama).toLowerCase()) || {};
+    const q = pegFind(y.nama) || {};
     const out = q.unit === 'Outsourcing';
     const pg = q.pangkat && q.golongan ? `${q.pangkat} (${q.golongan})` : (q.pangkat || q.golongan || '-');
     const r = (l, v, b) => `<tr><td class="l">${l}</td><td class="c0">:</td><td>${b ? `<b>${v}</b>` : v}</td></tr>`;
@@ -874,7 +877,7 @@
   };
   const spKop = () => `<img class="sp-kop-img" src="/kop-dlh.png" alt="Kop surat Dinas Lingkungan Hidup Kabupaten Bengkalis">`;
   const spPeg = (y, withSatker) => {
-    const q = (S.spm?.pegawai || []).find((p) => p.nama.toLowerCase() === String(y.nama).toLowerCase()) || {};
+    const q = pegFind(y.nama) || {};
     const out = q.unit === 'Outsourcing';
     const jab = q.jabatan || '-';
     return { nama: y.nama, idLbl: out ? 'Nir' : 'Nip', id: q.nip || '-', pg: q.pangkat ? q.pangkat + (q.golongan ? ` (${q.golongan})` : '') : (q.golongan || '-'), jab: withSatker ? jab.replace(/Kabupaten/g, 'Kab.') : jab, out };
@@ -991,7 +994,7 @@
     const jns = m.jenis || (f.jns === 'biasa' ? 'luar' : 'dalam');
     const spm = S.spm || { pegawai: [], tujuan: [] };
     const tuj = [...new Set([...spm.tujuan.map((r) => r.nama)])];
-    const names = g ? g.members.map((y) => y.nama) : [''];
+    const names = g ? g.members.map((y) => (pegFind(y.nama) || {}).nama || y.nama) : [''];
     const pegOpts = (v) => { const L = spm.pegawai.map((r) => r.nama); if (v && !L.includes(v)) L.unshift(v); return `<option value="">— pilih pegawai —</option>${L.map((n) => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}`; };
     const pegRow = (v) => `<div class="peg-row"><select class="input" name="peg">${pegOpts(v)}</select><button type="button" class="icon-btn" data-peg-del title="Hapus pegawai">${ic('x')}</button></div>`;
     const dasarRow = (v) => `<div class="peg-row"><input class="input" name="dasar" placeholder="Dasar SPT (peraturan / surat / nota dinas)" value="${esc(v)}"><button type="button" class="icon-btn" data-peg-del title="Hapus dasar">${ic('x')}</button></div>`;
@@ -1035,13 +1038,13 @@
       const exist = g ? g.members : [];
       const dasar = fd.getAll('dasar').map((v) => String(v).trim()).filter(Boolean);
       for (const n of names2) {
-        const mem = exist.find((y) => y.nama === n);
+        const mem = exist.find((y) => y.nama === n) || exist.find((y) => nmKey(y.nama) === nmKey(n));
         let id = mem?.m?.id;
         if (id) await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...full(mem.m), ...common } });
         else id = (await api('/api/penatausahaan/sppd', { method: 'POST', body: { ...empty, jenis: mem ? (mem.jns === 'biasa' ? 'luar' : 'dalam') : sv('jenis'), noBku: mem?.noBku || '', sppdNo: mem?.sppdNo || '', namaPegawai: n, ...common } })).id;
         await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}/laporan`, { method: 'PUT', body: { ...(mem?.m?.laporan || {}), dasar, notaNo: sv('notaNo'), notaTgl: sv('notaTgl'), ttdSpt: sv('ttdSpt') } });
       }
-      for (const mem of exist) if (!names2.includes(mem.nama) && mem.m) await api(`/api/penatausahaan/sppd/${encodeURIComponent(mem.m.id)}`, { method: 'PUT', body: { ...full(mem.m), sptNo: '', sptTgl: '' } });
+      for (const mem of exist) if (!names2.some((n) => n === mem.nama || nmKey(n) === nmKey(mem.nama)) && mem.m) await api(`/api/penatausahaan/sppd/${encodeURIComponent(mem.m.id)}`, { method: 'PUT', body: { ...full(mem.m), sptNo: '', sptTgl: '' } });
       spDone(edit ? 'SPT diperbarui.' : 'SPT ditambahkan.');
     });
     const f2 = $('form', bg); f2.classList.add('wide');
@@ -1167,7 +1170,7 @@
       const kts = splitTuj(f.kotaTujuan.value).map((x) => x.toLowerCase()), kt = kts[0] || '';
       const rows = (k) => (spm[k] || []).filter((r) => kts.includes((r.tujuan || '').toLowerCase()));
       const mx = (a) => a.reduce((b, r) => (!b || Number(r.nilai) > Number(b.nilai) ? r : b), null);
-      const peg = (spm.pegawai || []).find((r) => String(r.nama).trim().toLowerCase() === f.namaPegawai.value.trim().toLowerCase());
+      const peg = pegFind(f.namaPegawai.value);
       const tk = peg ? tingkatOf(peg) : '';
       const pick = (k) => { const a = rows(k); const x = a.filter((r) => r.tingkat === tk); return mx(x.length ? x : a.filter((r) => !r.tingkat)); };
       const nil = (k, tg) => mx(rows(k).filter((r) => r.tingkat === tg));
