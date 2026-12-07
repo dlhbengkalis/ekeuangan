@@ -280,6 +280,10 @@
             ${tile('bku', '#13B7FF', 'Saldo Kas (BKU)', res.Saldo?.sd)}
             ${tile('target', '#D97706', 'Saldo Panjar', res['Saldo Panjar']?.sd)}
           </div>
+          <div class="dash-bidang" style="margin-top:18px">
+            <div class="card-h"><h2>Realisasi per Bidang</h2><span class="muted small">pagu · % SPJ</span></div>
+            <div class="bidang-list">${bidang.map((b) => `<div class="bar-row"><div class="nm" title="${esc(bidNm(b.nama))}">${esc(bidNm(b.nama))}</div><div class="progress"><i style="width:${Math.min(100, b.persen).toFixed(1)}%"></i></div><div class="num small">${pc(b.persen)}%</div></div>`).join('')}</div>
+          </div>
         </div>
         <div class="dash-right" style="display:flex;flex-direction:column;gap:16px;min-width:0">
           <div class="card">
@@ -290,10 +294,6 @@
             </div>
           </div>
           <div class="card" id="rfk-cocok" style="display:none"></div>
-          <div class="card" style="flex:1 0 240px;min-height:240px">
-            <div class="card-h"><h2>Realisasi per Bidang</h2><span class="muted small">pagu · % SPJ</span></div>
-            <div class="bidang-list">${bidang.map((b) => `<div class="bar-row"><div class="nm" title="${esc(bidNm(b.nama))}">${esc(bidNm(b.nama))}</div><div class="progress"><i style="width:${Math.min(100, b.persen).toFixed(1)}%"></i></div><div class="num small">${pc(b.persen)}%</div></div>`).join('')}</div>
-          </div>
         </div>
       </div>`, periodeCtl);
     if (periodeCtl) {
