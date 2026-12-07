@@ -839,6 +839,7 @@
       });
     });
   }
+  const splitTuj = (v) => String(v || '').split(/\s*[,;]\s*/).map((x) => x.trim()).filter(Boolean);
   const spDone = (msg) => { toast(msg); spDirty(); render(); };
   // ---- pratinjau SPT & SPPD (halaman pratinjau seperti Laporan BP/BPP)
   const TGL_PJG = (d) => { if (!d) return '……………'; const [y, m, dd] = String(d).slice(0, 10).split('-'); return `${Number(dd)} ${BULAN[Number(m) - 1]} ${y}`; };
@@ -994,7 +995,9 @@
     const pegRow = (v) => `<div class="peg-row"><select class="input" name="peg">${pegOpts(v)}</select><button type="button" class="icon-btn" data-peg-del title="Hapus pegawai">${ic('x')}</button></div>`;
     const dasarRow = (v) => `<div class="peg-row"><input class="input" name="dasar" placeholder="Dasar SPT (peraturan / surat / nota dinas)" value="${esc(v)}"><button type="button" class="icon-btn" data-peg-del title="Hapus dasar">${ic('x')}</button></div>`;
     const dasar0 = (m.laporan?.dasar || []);
-    const tujL = [...tuj]; const tuj0 = m.kotaTujuan || f.tujuan || ''; if (tuj0 && !tujL.includes(tuj0)) tujL.unshift(tuj0);
+    const tuj0L = splitTuj(m.kotaTujuan || f.tujuan || ''); const tujL = [...tuj]; tuj0L.forEach((t) => { if (!tujL.includes(t)) tujL.unshift(t); });
+    const tujOpts = (v) => `<option value="">— pilih tujuan —</option>${tujL.map((n) => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}`;
+    const tujRow = (v) => `<div class="peg-row"><select class="input" name="tujuan">${tujOpts(v)}</select><button type="button" class="icon-btn" data-peg-del title="Hapus tujuan">${ic('x')}</button></div>`;
     const html = `<div class="grid2 sppd-form">
       <h3 class="sp-h">Nota Dinas</h3>
       <div class="field" style="grid-column:span 8"><label>Nomor Nota Dinas</label><input class="input" name="notaNo" value="${esc(m.laporan?.notaNo || '')}"></div>
@@ -1006,11 +1009,11 @@
       <h3 class="sp-h">Dasar SPT</h3>
       <div id="dasar-list" style="grid-column:1/-1">${(dasar0.length ? dasar0 : ['']).map(dasarRow).join('')}</div>
       <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="dasar-add">${ic('plus')} Tambah dasar</button></div>
-      <div class="field" style="grid-column:1/-1"><label>Maksud / Keperluan</label><textarea class="input" name="keperluan" rows="2" style="text-align:center">${esc(m.keperluan || f.maksud || '')}</textarea></div>
-      <div class="field" style="grid-column:span 4"><label>Tujuan</label><select class="input" name="kotaTujuan"><option value="">— pilih tujuan —</option>${tujL.map((n) => `<option ${n === tuj0 ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
-      <div class="field" style="grid-column:span 4"><label>Lembaga / Instansi (Visum)</label><input class="input" name="instansiTujuan" value="${esc(m.instansiTujuan || '')}"></div>
-      <div class="field" style="grid-column:span 2"><label>Tgl. Berangkat</label><input class="input" type="date" name="berangkat" value="${esc(m.berangkat || '')}"></div>
-      <div class="field" style="grid-column:span 2"><label>Tgl. Kembali</label><input class="input" type="date" name="kembali" value="${esc(m.kembali || '')}"></div>
+      <div class="field" style="grid-column:1/-1"><label>Maksud / Keperluan</label><textarea class="input" name="keperluan" rows="2" style="text-align:left">${esc(m.keperluan || f.maksud || '')}</textarea></div>
+      <div class="field" style="grid-column:span 6"><label>Tujuan <span class="muted">(boleh lebih dari satu)</span></label><div id="tuj-list">${(tuj0L.length ? tuj0L : ['']).map(tujRow).join('')}</div><div><button type="button" class="btn btn-xs" id="tuj-add">${ic('plus')} Tambah tujuan</button></div></div>
+      <div class="field" style="grid-column:span 6"><label>Lembaga / Instansi (Visum)</label><input class="input" name="instansiTujuan" value="${esc(m.instansiTujuan || '')}"></div>
+      <div class="field" style="grid-column:span 6"><label>Tgl. Berangkat</label><input class="input" type="date" name="berangkat" value="${esc(m.berangkat || '')}"></div>
+      <div class="field" style="grid-column:span 6"><label>Tgl. Kembali</label><input class="input" type="date" name="kembali" value="${esc(m.kembali || '')}"></div>
       <h3 class="sp-h">Pegawai yang ditugaskan</h3>
       <div id="peg-list" style="grid-column:1/-1">${names.map(pegRow).join('')}</div>
       <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="peg-add">${ic('plus')} Tambah pegawai</button></div></div>`;
@@ -1018,7 +1021,7 @@
       const names2 = [...new Set(fd.getAll('peg').map((v) => String(v).trim()).filter(Boolean))];
       if (!names2.length) throw new Error('Isi minimal satu nama pegawai.');
       const sv = (k) => String(fd.get(k) || '');
-      const common = { sptNo: sv('sptNo'), sptTgl: sv('sptTgl'), keperluan: sv('keperluan'), kotaTujuan: sv('kotaTujuan'), instansiTujuan: sv('instansiTujuan'), berangkat: sv('berangkat'), kembali: sv('kembali') };
+      const common = { sptNo: sv('sptNo'), sptTgl: sv('sptTgl'), keperluan: sv('keperluan'), kotaTujuan: [...new Set(fd.getAll('tujuan').map((v) => String(v).trim()).filter(Boolean))].join(', '), instansiTujuan: sv('instansiTujuan'), berangkat: sv('berangkat'), kembali: sv('kembali') };
       const full = (mm) => ({ jenis: mm.jenis, noBku: mm.noBku, namaPegawai: mm.namaPegawai, keperluan: mm.keperluan, instansiTujuan: mm.instansiTujuan, kotaTujuan: mm.kotaTujuan, sptNo: mm.sptNo, sptTgl: mm.sptTgl, sppdNo: mm.sppdNo, berangkat: mm.berangkat, kembali: mm.kembali,
         uangHarian: mm.uangHarian, bayar30: mm.bayar30, transportDarat: mm.transportDarat, transportLaut: mm.transportLaut, transportTaksi: mm.transportTaksi, kontribusi: mm.kontribusi, representasi: mm.representasi, hotel: mm.hotel || {}, tiket: mm.tiket || { pergi: {}, pulang: {} } });
       const empty = { uangHarian: 0, bayar30: false, transportDarat: 0, transportLaut: 0, transportTaksi: 0, kontribusi: 0, representasi: 0, hotel: {}, tiket: { pergi: {}, pulang: {} } };
@@ -1038,6 +1041,7 @@
     const lst = $('#peg-list', bg);
     $('#peg-add', bg).addEventListener('click', () => { lst.insertAdjacentHTML('beforeend', pegRow('')); lst.lastElementChild.querySelector('select').focus(); });
     const delRow = (e) => { const d = e.target.closest('[data-peg-del]'); if (d) { const l = d.closest('.peg-row').parentNode; if (l.children.length > 1) d.closest('.peg-row').remove(); else d.closest('.peg-row').querySelector('input,select').value = ''; } };
+    const tl = $('#tuj-list', bg); $('#tuj-add', bg).addEventListener('click', () => { tl.insertAdjacentHTML('beforeend', tujRow('')); tl.lastElementChild.querySelector('select').focus(); }); tl.addEventListener('click', delRow);
     lst.addEventListener('click', delRow);
     const dl = $('#dasar-list', bg); dl.addEventListener('click', delRow);
     $('#dasar-add', bg).addEventListener('click', () => { dl.insertAdjacentHTML('beforeend', dasarRow('')); dl.lastElementChild.querySelector('input').focus(); });
@@ -1151,17 +1155,18 @@
     // kolom yang diisi manual oleh pengguna tidak ditimpa; kolom hasil isi otomatis ikut diperbarui
     AUTO.forEach((n) => { if (f[n]) f[n].addEventListener('input', (e) => { if (e.isTrusted) delete f[n].dataset.auto; }); });
     const applyStd = () => {
-      const kt = f.kotaTujuan.value.trim().toLowerCase();
-      const rows = (k) => (spm[k] || []).filter((r) => (r.tujuan || '').toLowerCase() === kt);
+      const kts = splitTuj(f.kotaTujuan.value).map((x) => x.toLowerCase()), kt = kts[0] || '';
+      const rows = (k) => (spm[k] || []).filter((r) => kts.includes((r.tujuan || '').toLowerCase()));
+      const mx = (a) => a.reduce((b, r) => (!b || Number(r.nilai) > Number(b.nilai) ? r : b), null);
       const peg = (spm.pegawai || []).find((r) => String(r.nama).trim().toLowerCase() === f.namaPegawai.value.trim().toLowerCase());
       const tk = peg ? tingkatOf(peg) : '';
-      const pick = (k) => { const a = rows(k); return a.find((r) => r.tingkat === tk) || a.find((r) => !r.tingkat); };
-      const nil = (k, tg) => { const a = rows(k).filter((r) => r.tingkat === tg); return a.length ? a[0] : null; };
+      const pick = (k) => { const a = rows(k); const x = a.filter((r) => r.tingkat === tk); return mx(x.length ? x : a.filter((r) => !r.tingkat)); };
+      const nil = (k, tg) => mx(rows(k).filter((r) => r.tingkat === tg));
       if (!rows('harian').length && !rows('penginapan').length && !rows('transport').length && !rows('tiket').length) { hint.style.display = 'none'; return; }
       const hari = f.berangkat.value && f.kembali.value ? dayDiff(f.berangkat.value, f.kembali.value) + 1 : 0;
       const put = (n, val) => { const el = f[n]; if (!el || val == null) return; const kosong = typeof val === 'number' ? !parseNum(el.value) : !String(el.value).trim(); if (!kosong && !el.dataset.auto) return; el.value = typeof val === 'number' ? (val ? `${rp(val)}` : '') : val; if (el.value) el.dataset.auto = '1'; else delete el.dataset.auto; };
       const hr = pick('harian'), pg = pick('penginapan'), rep = pick('representatif');
-      const dr = nil('transport', 'Darat'), tx = nil('transport', 'Taksi'), tt = rows('tiket')[0];
+      const dr = nil('transport', 'Darat'), tx = nil('transport', 'Taksi'), tt = mx(rows('tiket'));
       if (hr) put('uangHarian', hr.nilai);
       if (pg) put('h_perMalam', pg.nilai); else put('h_perMalam', 0);
       put('representasi', rep && hari ? rep.nilai * hari : 0);
@@ -1171,10 +1176,10 @@
       if (!tt) { ['pergi_harga', 'pulang_harga'].forEach((n) => put(n, 0)); ['pergi_tanggal', 'pulang_tanggal', 'pergi_asal', 'pergi_tujuan', 'pulang_asal', 'pulang_tujuan'].forEach((n) => { if (f[n] && f[n].dataset.auto) put(n, ''); }); }
       if (f.berangkat.value && f.kembali.value && hari > 1) { put('h_checkin', f.berangkat.value); put('h_checkout', f.kembali.value); }
       f.jenis.value = (hr || pg || dr || tt)?.jenis || f.jenis.value;
-      const bt = rows('batas').find((r) => !r.tingkat || r.tingkat === tk);
+      const bt = mx(rows('batas').filter((r) => !r.tingkat || r.tingkat === tk));
       const over = bt && hari > bt.nilai;
       hint.style.display = ''; hint.style.color = over ? '#dc2626' : '';
-      hint.textContent = `Standar biaya ${f.kotaTujuan.value.trim()}${tk ? ` · ${tk}` : ' · pilih Nama Pegawai dari daftar agar tingkat terbaca'}: uang harian Rp ${rp(hr?.nilai || 0)}/hari · penginapan Rp ${rp(pg?.nilai || 0)}/malam · representasi Rp ${rp(rep?.nilai || 0)}/hari · transport Rp ${rp(dr?.nilai || 0)} · taksi Rp ${rp(tx?.nilai || 0)}${tt ? ` · tiket Rp ${rp(tt.nilai)} (PP)` : ''}. Lama ${hari || '-'} hari${bt ? ` (maks. ${bt.nilai} hari${over ? ' — MELEBIHI BATAS' : ''})` : ''}. Kolom yang sudah diisi manual tidak ditimpa.`;
+      hint.textContent = `Standar biaya ${f.kotaTujuan.value.trim()}${kts.length > 1 ? ' (tarif tertinggi dari tujuan terpilih)' : ''}${tk ? ` · ${tk}` : ' · pilih Nama Pegawai dari daftar agar tingkat terbaca'}: uang harian Rp ${rp(hr?.nilai || 0)}/hari · penginapan Rp ${rp(pg?.nilai || 0)}/malam · representasi Rp ${rp(rep?.nilai || 0)}/hari · transport Rp ${rp(dr?.nilai || 0)} · taksi Rp ${rp(tx?.nilai || 0)}${tt ? ` · tiket Rp ${rp(tt.nilai)} (PP)` : ''}. Lama ${hari || '-'} hari${bt ? ` (maks. ${bt.nilai} hari${over ? ' — MELEBIHI BATAS' : ''})` : ''}. Kolom yang sudah diisi manual tidak ditimpa.`;
       total();
     };
     ['kotaTujuan', 'namaPegawai', 'berangkat', 'kembali'].forEach((n) => { f[n].addEventListener('change', applyStd); });
