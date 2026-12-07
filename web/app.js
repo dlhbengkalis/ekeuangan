@@ -1108,7 +1108,7 @@
     const bpp = /pembantu/i.test(bp.jab || '');
     const blkA = [R(), R(), R(), R('PEMBAYARAN TAHUN DINAS', 'A.'), R(), R(`TAHUN ANGGARAN ${esc(thn)}`), R('KODE REKENING'), R(), R(esc(kode)), R(), R(), R()].join('');
     const blkB = [R(), R('SETUJU BAYAR', 'B.'), R(paLbl), R(), R(), R(), R(), R(), R(), R(nm(pa.nama)), R(nipx('NIP', pa.nip)), R()].join('');
-    const blkC = [R(), R('LUNAS DIBAYAR', 'C.'), R(`PADA TGL. ${esc(tglTxt)}`), R('BENDAHARA PENGELUARAN'), R(bpp ? 'PEMBANTU' : ''), R(), R(), R(), R(), R(), R(), R(nm(bp.nama)), R(nipx('NIP', bp.nip)), R(), R()].join('');
+    const blkC = [R(), R('LUNAS DIBAYAR', 'C.'), (tglTxt ? R(`PADA TGL. ${esc(tglTxt)}`) : '<div class="r lt">PADA TGL.</div>'), R('BENDAHARA PENGELUARAN'), R(bpp ? 'PEMBANTU' : ''), R(), R(), R(), R(), R(), R(), R(nm(bp.nama)), R(nipx('NIP', bp.nip)), R(), R()].join('');
     const rr = (s = '') => `<div class="r">${s}</div>`;
     const fill = (m) => Array.from({ length: 19 }, (_, k) => rr(m[k] || '')).join('');
     const fl = fill({ 6: 'Mengetahui:', 7: 'Pejabat Pelaksana Teknis Kegiatan', 15: nm(pptk.nama), 16: nipx('NIP', pptk.nip) });

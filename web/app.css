@@ -1278,3 +1278,4 @@ button.bku-blok.no:hover { background: #fecaca; }
 .kw b { font-weight: 700; }
 .print-bar .kw-tgl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
 .print-bar .kw-tgl .input { height: 28px; width: 136px; padding: 0 8px; font-size: 12px; }
+.kw-l .r.lt { text-align: left; padding-left: 37.5pt; }
