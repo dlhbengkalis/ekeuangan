@@ -1280,9 +1280,13 @@ button.bku-blok.no:hover { background: #fecaca; }
 .print-bar .kw-tgl .input { height: 28px; width: 136px; padding: 0 8px; font-size: 12px; }
 .kw-l .r.lt { text-align: left; padding-left: 37.5pt; }
 
-/* label di dalam kolom (form Perjalanan Dinas) */
+/* label di dalam kolom (form SPT dan Perjalanan Dinas), teks 12px */
 .modal.fl .field:not(label) { position: relative; gap: 0; }
-.modal.fl .field:not(label) > label { position: absolute; left: 14px; top: 8px; z-index: 1; font-size: 11.5px; line-height: 1; color: var(--muted); font-weight: 500; pointer-events: none; white-space: nowrap; max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; }
-.modal.fl .field:not(label) > .input { height: 52px; padding-top: 19px; padding-bottom: 3px; }
-.modal.fl .field:not(label) > select.input { padding-top: 17px; }
-.modal.fl .field:not(label) > textarea.input { height: auto; padding-top: 22px; }
+.modal.fl .field:not(label) > label { position: absolute; left: 12px; top: 6px; z-index: 1; font-size: 10px; line-height: 1; color: var(--muted); font-weight: 500; pointer-events: none; white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
+.modal.fl .field:not(label) > .input, .modal.fl .field:not(label) .input { font-size: 12px; height: 40px; padding: 15px 12px 2px; }
+.modal.fl .field:not(label) > select.input { padding-top: 13px; }
+.modal.fl .field:not(label) > textarea.input { height: auto; padding-top: 18px; }
+.modal.fl .field:not(label) > .input[type=date] { padding-right: 8px; }
+.sppd-form .input, .sppd-form select.input, .sppd-form textarea.input, .sppd-form .dtw .ph, .sppd-form .peg-row .input { font-size: 12px; }
+.sppd-form .input:not(textarea) { height: 36px; }
+.sppd-form .dtw .ph { top: 50%; }
