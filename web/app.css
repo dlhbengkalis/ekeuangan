@@ -1177,7 +1177,6 @@ table.xl tr.xl-P td, table.xl tr.xl-K td { background: #fff; }
 
 /* tabel SPT: lebar kolom dapat digeser */
 #sppd-table.rsz { table-layout: fixed; max-width: none; }
-#sppd-table.rsz th { position: relative; }
 #sppd-table.rsz td { overflow: hidden; }
 #sppd-table.rsz td.stk > span, #sppd-table.rsz td.stk > b { overflow: hidden; text-overflow: ellipsis; }
 #sppd-table.rsz td .clip { max-width: none !important; white-space: normal; }
