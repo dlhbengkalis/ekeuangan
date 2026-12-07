@@ -1909,7 +1909,7 @@ async function handle(req: Request): Promise<Response> {
     const kind = seg[3], id = seg[4];
     const idn = id ? Number(id) : 0;
     const BIAYA = ['transport', 'penginapan', 'harian', 'representatif', 'tiket', 'batas'];
-    const kinds = ['pegawai', 'tujuan', 'standar', ...BIAYA];
+    const kinds = ['pegawai', 'tujuan', 'standar', 'ttd', ...BIAYA];
     const isB = BIAYA.includes(kind);
     if (!kinds.includes(kind)) throw new HttpError(404, 'Data master tidak dikenal.');
     if (!id && m === 'GET') {
@@ -1919,9 +1919,10 @@ async function handle(req: Request): Promise<Response> {
       }
       const rows = kind === 'pegawai' ? await sql`select * from ekeuangan.sppd_pegawai order by (urut = 0), urut, id`
         : kind === 'tujuan' ? await sql`select * from ekeuangan.sppd_tujuan order by nama`
+        : kind === 'ttd' ? await sql`select * from ekeuangan.sppd_ttd order by (urut = 0), urut, id`
         : await sql`select * from ekeuangan.sppd_standar order by kota`;
       return json(req, { rows: rows.map((r: Any) => ({
-        id: Number(r.id), urut: Number(r.urut ?? 0), nama: r.nama, nip: r.nip, pangkat: r.pangkat, golongan: r.golongan, jabatan: r.jabatan, unit: r.unit,
+        id: Number(r.id), urut: Number(r.urut ?? 0), nama: r.nama, nip: r.nip, pangkat: r.pangkat, jabatan1: r.jabatan1, jabatan2: r.jabatan2, golongan: r.golongan, jabatan: r.jabatan, unit: r.unit,
         jenis: r.jenis, provinsi: r.provinsi, kota: r.kota, uangHarian: Number(r.uang_harian ?? 0), penginapan: Number(r.penginapan ?? 0), transport: Number(r.transport ?? 0),
       })) });
     }
@@ -1935,6 +1936,9 @@ async function handle(req: Request): Promise<Response> {
       } else if (kind === 'pegawai') {
         if (!str(b.nama, 200)) throw new HttpError(400, 'Nama pegawai wajib diisi.');
         await sql`insert into ekeuangan.sppd_pegawai (urut, nama, nip, pangkat, golongan, jabatan, unit) values (${int(b.urut) > 0 ? int(b.urut) : Number((await sql`select coalesce(max(urut), 0) + 1 as n from ekeuangan.sppd_pegawai`)[0].n)}, ${str(b.nama, 200)}, ${str(b.nip, 40)}, ${str(b.pangkat, 100)}, ${str(b.golongan, 20)}, ${str(b.jabatan, 200)}, ${str(b.unit, 200)})`;
+      } else if (kind === 'ttd') {
+        if (!str(b.nama, 200)) throw new HttpError(400, 'Nama penandatangan wajib diisi.');
+        await sql`insert into ekeuangan.sppd_ttd (urut, nama, nip, pangkat, jabatan1, jabatan2) values (${int(b.urut) > 0 ? int(b.urut) : Number((await sql`select coalesce(max(urut), 0) + 1 as n from ekeuangan.sppd_ttd`)[0].n)}, ${str(b.nama, 200)}, ${str(b.nip, 40)}, ${str(b.pangkat, 100)}, ${str(b.jabatan1, 200)}, ${str(b.jabatan2, 200)})`;
       } else if (kind === 'tujuan') {
         if (!str(b.nama, 200)) throw new HttpError(400, 'Nama tujuan wajib diisi.');
         await sql`insert into ekeuangan.sppd_tujuan (nama, jenis, provinsi) values (${str(b.nama, 200)}, ${jenisOf(b.jenis)}, ${str(b.provinsi, 100)})`;
@@ -1953,6 +1957,9 @@ async function handle(req: Request): Promise<Response> {
       } else if (kind === 'pegawai') {
         if (!str(b.nama, 200)) throw new HttpError(400, 'Nama pegawai wajib diisi.');
         n = (await sql`update ekeuangan.sppd_pegawai set urut = ${Math.max(0, int(b.urut))}, nama = ${str(b.nama, 200)}, nip = ${str(b.nip, 40)}, pangkat = ${str(b.pangkat, 100)}, golongan = ${str(b.golongan, 20)}, jabatan = ${str(b.jabatan, 200)}, unit = ${str(b.unit, 200)} where id = ${idn} returning id`).length;
+      } else if (kind === 'ttd') {
+        if (!str(b.nama, 200)) throw new HttpError(400, 'Nama penandatangan wajib diisi.');
+        n = (await sql`update ekeuangan.sppd_ttd set urut = ${Math.max(0, int(b.urut))}, nama = ${str(b.nama, 200)}, nip = ${str(b.nip, 40)}, pangkat = ${str(b.pangkat, 100)}, jabatan1 = ${str(b.jabatan1, 200)}, jabatan2 = ${str(b.jabatan2, 200)} where id = ${idn} returning id`).length;
       } else if (kind === 'tujuan') {
         if (!str(b.nama, 200)) throw new HttpError(400, 'Nama tujuan wajib diisi.');
         n = (await sql`update ekeuangan.sppd_tujuan set nama = ${str(b.nama, 200)}, jenis = ${jenisOf(b.jenis)}, provinsi = ${str(b.provinsi, 100)} where id = ${idn} returning id`).length;
@@ -1967,6 +1974,7 @@ async function handle(req: Request): Promise<Response> {
       const n = isB ? (await sql`delete from ekeuangan.sppd_biaya where id = ${idn} and kind = ${kind} returning id`).length
         : kind === 'pegawai' ? (await sql`delete from ekeuangan.sppd_pegawai where id = ${idn} returning id`).length
         : kind === 'tujuan' ? (await sql`delete from ekeuangan.sppd_tujuan where id = ${idn} returning id`).length
+        : kind === 'ttd' ? (await sql`delete from ekeuangan.sppd_ttd where id = ${idn} returning id`).length
         : (await sql`delete from ekeuangan.sppd_standar where id = ${idn} returning id`).length;
       if (!n) throw new HttpError(404, 'Data tidak ditemukan.');
       return json(req, { ok: true });

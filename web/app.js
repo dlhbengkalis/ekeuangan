@@ -694,7 +694,7 @@
   async function loadSpm() {
     if (S.spm) return;
     const g = (p) => api(p).then((r) => r.rows).catch(() => []);
-    const ks = ['pegawai', 'tujuan', ...BIAYA_K.map((b) => b[0])];
+    const ks = ['pegawai', 'tujuan', 'ttd', ...BIAYA_K.map((b) => b[0])];
     const res = await Promise.all(ks.map((k) => g('/api/penatausahaan/sppd-master/' + k)));
     S.spm = Object.fromEntries(ks.map((k, i) => [k, res[i]]));
   }
@@ -781,12 +781,12 @@
     } else {
       const kind = S.spmKind || 'pegawai';
       const bk = BIAYA_K.find((b) => b[0] === kind);
-      const cols = bk ? [bk[2], 'Jenis', bk[3], bk[4]] : { pegawai: ['No.', 'Nama', 'NIP / NIR', 'Pangkat / Gol.', 'Jabatan', 'Status'], tujuan: ['Nama Tujuan', 'Jenis', 'Provinsi'], }[kind];
+      const cols = bk ? [bk[2], 'Jenis', bk[3], bk[4]] : { pegawai: ['No.', 'Nama', 'NIP / NIR', 'Pangkat / Gol.', 'Jabatan', 'Status'], tujuan: ['Nama Tujuan', 'Jenis', 'Provinsi'], ttd: ['No.', 'Nama', 'NIP', 'Pangkat / Gol.', 'Jabatan (baris 1)', 'Jabatan (baris 2)'], }[kind];
       const jl = (j) => (j === 'luar' ? 'Luar daerah' : 'Dalam daerah');
-      const cell = bk ? (r) => [`<b>${esc(r.tujuan)}</b>`, jl(r.jenis), esc(r.tingkat), kind === 'batas' ? `${r.nilai} hari` : rp(r.nilai)] : { pegawai: (r) => [esc(r.urut || ''), `<b>${esc(r.nama)}</b>`, esc(r.nip), esc(r.pangkat && r.golongan ? `${r.pangkat} (${r.golongan})` : (r.pangkat || r.golongan || '')), esc(r.jabatan), ['ASN', 'PPPK', 'PPPK PW', 'Outsourcing'].includes(r.unit) ? r.unit : 'ASN'], tujuan: (r) => [`<b>${esc(r.nama)}</b>`, jl(r.jenis), esc(r.provinsi)]}[kind];
+      const cell = bk ? (r) => [`<b>${esc(r.tujuan)}</b>`, jl(r.jenis), esc(r.tingkat), kind === 'batas' ? `${r.nilai} hari` : rp(r.nilai)] : { pegawai: (r) => [esc(r.urut || ''), `<b>${esc(r.nama)}</b>`, esc(r.nip), esc(r.pangkat && r.golongan ? `${r.pangkat} (${r.golongan})` : (r.pangkat || r.golongan || '')), esc(r.jabatan), ['ASN', 'PPPK', 'PPPK PW', 'Outsourcing'].includes(r.unit) ? r.unit : 'ASN'], tujuan: (r) => [`<b>${esc(r.nama)}</b>`, jl(r.jenis), esc(r.provinsi)], ttd: (r) => [esc(r.urut || ''), `<b>${esc(r.nama)}</b>`, esc(r.nip), esc(r.pangkat), esc(r.jabatan1), esc(r.jabatan2)]}[kind];
       const rows = (S.spm[kind] || []).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
       const numc = bk ? [3] : [];
-      content = `<div class="seg sp-tabs" style="margin-bottom:10px;max-width:100%;overflow-x:auto">${[['pegawai', 'Pegawai'], ['tujuan', 'Tujuan Perjalanan'], ...BIAYA_K.map((b) => [b[0], b[1]])].map(([k, l]) => `<button class="${k === kind ? 'on' : ''}" data-act="sp-kind" data-kind="${k}">${l}</button>`).join('')}</div>
+      content = `<div class="seg sp-tabs" style="margin-bottom:10px;max-width:100%;overflow-x:auto">${[['pegawai', 'Pegawai'], ['tujuan', 'Tujuan Perjalanan'], ['ttd', 'Penandatangan'], ...BIAYA_K.map((b) => [b[0], b[1]])].map(([k, l]) => `<button class="${k === kind ? 'on' : ''}" data-act="sp-kind" data-kind="${k}">${l}</button>`).join('')}</div>
         <div class="table-wrap"><table class="data${kind === 'pegawai' ? ' sp-peg-tbl' : ''}"><thead><tr>${cols.map((c, i) => `<th${numc.includes(i) ? ' class="num"' : ''}>${c}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r) => `<tr data-mid="${r.id}">${cell(r).map((c, i) => `<td${numc.includes(i) ? ' class="num"' : ''}>${c}</td>`).join('')}<td><div class="row-actions">${W ? `<button class="icon-btn" title="Ubah" data-act="sp-m-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus" data-act="sp-m-del">${ic('trash')}</button>` : ''}</div></td></tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="empty">Belum ada data.</td></tr>`}</tbody></table></div>
         ${bk && ['transport', 'penginapan', 'harian', 'representatif', 'tiket', 'batas'].includes(kind) ? '<p class="muted small">Tarif ini mengisi otomatis kolom terkait pada form perjalanan (Edit/Tambah Perjalanan Dinas) bila Nama Pegawai (menentukan tingkat) dan Tujuan cocok dengan data master, serta mengikuti lama hari. Tingkat: Eselon II, Eselon III / Gol. IV, Eselon IV / Gol. III, II, I; kosong = berlaku untuk semua tingkat. Sesuaikan dengan Peraturan Bupati / SBU yang berlaku (verifikasi ke regulasi terbaru).</p>' : ''}`;
     }
@@ -885,7 +885,7 @@
   const spTujuanFull = (t) => { const x = String(t || '').trim(); return !x ? '……' : /^(kecamatan|kota|kabupaten|provinsi)\b/i.test(x) ? x : `Kecamatan ${x}`; };
   function spDocHtml(kind, g, kp, pil) {
     const it = pil || g.first;
-    if (kind === 'spt') { const tn = String(((g.first.m || {}).laporan || {}).ttdSpt || '').trim().toLowerCase(); const q = tn && (S.spm?.pegawai || []).find((p) => String(p.nama).trim().toLowerCase() === tn); if (q) kp = { nama: q.nama, nip: q.nip, pangkat: q.pangkat ? q.pangkat + (q.golongan ? ` (${q.golongan})` : '') : (q.golongan || ''), jabatan1: String(q.jabatan || '').toUpperCase(), jabatan2: ' ' }; }
+    if (kind === 'spt') { const tid = String(((g.first.m || {}).laporan || {}).ttdSpt || ''); const q = tid && (S.spm?.ttd || []).find((p) => String(p.id) === tid); if (q) kp = { nama: q.nama, nip: q.nip, pangkat: q.pangkat, jabatan1: q.jabatan1, jabatan2: q.jabatan2 || ' ' }; }
     const m = it.m || {};
     const lap = m.laporan || {};
     const dasar = [...(lap.dasar || [])];
@@ -1005,7 +1005,7 @@
     const insL = String(m.instansiTujuan || '').split(/\s*;\s*/).map((x) => x.trim()).filter(Boolean);
     const insRow = (v) => `<div class="peg-row"><input class="input" name="instansi" placeholder="Lembaga / Instansi (Visum)" aria-label="Lembaga / Instansi (Visum)" value="${esc(v)}"><button type="button" class="icon-btn" data-peg-del title="Hapus lembaga">${ic('x')}</button></div>`;
     const ttd0 = String(m.laporan?.ttdSpt || '');
-    const ttdL = (spm.pegawai || []).map((r) => r.nama); if (ttd0 && !ttdL.includes(ttd0)) ttdL.unshift(ttd0);
+    const ttdL = spm.ttd || [];
     const html = `<div class="grid2 sppd-form">
       <h3 class="sp-h">Nota Dinas</h3>
       <div class="field" style="grid-column:span 5"><input class="input" name="notaNo" placeholder="Nomor Nota Dinas" aria-label="Nomor Nota Dinas" value="${esc(m.laporan?.notaNo || '')}"></div>
@@ -1014,7 +1014,7 @@
       <h3 class="sp-h">SPT</h3>
       <div class="field" style="grid-column:span 5"><input class="input" name="sptNo" placeholder="Nomor SPT" aria-label="Nomor SPT" value="${esc(g?.sptNo || '')}"></div>
       <div class="field dtw" style="grid-column:span 3"><input class="input" type="date" name="sptTgl" aria-label="Tgl. SPT" value="${esc(g?.sptTgl || '')}"><span class="ph">Tgl. SPT</span></div>
-      <div class="field" style="grid-column:span 4"><select class="input" name="ttdSpt" aria-label="Pejabat Penandatangan SPT"><option value="">Penandatangan SPT: Kepala Dinas (bawaan)</option>${ttdL.map((n) => `<option ${n === ttd0 ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+      <div class="field" style="grid-column:span 4"><select class="input" name="ttdSpt" aria-label="Pejabat Penandatangan SPT"><option value="">Penandatangan SPT: Kepala Dinas (bawaan)</option>${ttdL.map((r) => `<option value="${r.id}" ${String(r.id) === ttd0 ? 'selected' : ''}>${esc(r.nama)}${r.jabatan2 || r.jabatan1 ? ' — ' + esc(r.jabatan2 || r.jabatan1) : ''}</option>`).join('')}</select></div>
       <h3 class="sp-h">Dasar SPT</h3>
       <div id="dasar-list" style="grid-column:1/-1">${(dasar0.length ? dasar0 : ['']).map(dasarRow).join('')}</div>
       <div style="grid-column:1/-1"><button type="button" class="btn btn-xs" id="dasar-add">${ic('plus')} Tambah dasar</button></div>
@@ -1072,8 +1072,9 @@
       ${sp('pangkat', 'Pangkat', 7, out0 ? 'disabled' : '')}${sp('golongan', 'Golongan', 5, out0 ? 'disabled' : '')}
       ${sp('jabatan', 'Jabatan', 12)}</div>`,
       tujuan: `<div class="form-grid" style="grid-template-columns:1fr 1fr">${t('nama', 'Nama tujuan', 2)}${jn}${t('provinsi', 'Provinsi')}</div>`,
+      ttd: `<div class="grid2 sppd-form"><div class="field" style="grid-column:span 3"><label>No.</label><input class="input" name="urut" inputmode="numeric" value="${esc(r?.urut || '')}" placeholder="otomatis"></div>${sp('nama', 'Nama', 9)}${sp('nip', 'NIP', 5)}${sp('pangkat', 'Pangkat / Golongan', 7)}${sp('jabatan1', 'Jabatan baris 1 (mis. a.n. KEPALA DINAS LINGKUNGAN HIDUP)', 12)}${sp('jabatan2', 'Jabatan baris 2 (mis. SEKRETARIS)', 12)}</div>`,
       }[kind] || (() => { const bk = BIAYA_K.find((b) => b[0] === kind); return `<div class="form-grid" style="grid-template-columns:1fr 1fr">${t('tujuan', bk[2], 2)}${jn}${t('tingkat', bk[3])}${m('nilai', bk[4], 2)}</div>`; })();
-    const ttl = { pegawai: 'Pegawai', tujuan: 'Tujuan Perjalanan' }[kind] || BIAYA_K.find((b) => b[0] === kind)[1];
+    const ttl = { pegawai: 'Pegawai', tujuan: 'Tujuan Perjalanan', ttd: 'Penandatangan' }[kind] || BIAYA_K.find((b) => b[0] === kind)[1];
     const bgm = modal(`${edit ? 'Ubah' : 'Tambah'} ${ttl}`, html, async (fd) => {
       const body = Object.fromEntries(fd.entries());
       if (kind === 'pegawai') { const out = body.status === 'Outsourcing'; body.unit = body.status; if (out) { body.pangkat = ''; body.golongan = ''; } delete body.status; }
