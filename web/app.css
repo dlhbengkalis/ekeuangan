@@ -1279,3 +1279,10 @@ button.bku-blok.no:hover { background: #fecaca; }
 .print-bar .kw-tgl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
 .print-bar .kw-tgl .input { height: 28px; width: 136px; padding: 0 8px; font-size: 12px; }
 .kw-l .r.lt { text-align: left; padding-left: 37.5pt; }
+
+/* label di dalam kolom (form Perjalanan Dinas) */
+.modal.fl .field:not(label) { position: relative; gap: 0; }
+.modal.fl .field:not(label) > label { position: absolute; left: 14px; top: 8px; z-index: 1; font-size: 11.5px; line-height: 1; color: var(--muted); font-weight: 500; pointer-events: none; white-space: nowrap; max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; }
+.modal.fl .field:not(label) > .input { height: 52px; padding-top: 19px; padding-bottom: 3px; }
+.modal.fl .field:not(label) > select.input { padding-top: 17px; }
+.modal.fl .field:not(label) > textarea.input { height: auto; padding-top: 22px; }

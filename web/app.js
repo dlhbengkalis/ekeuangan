@@ -141,6 +141,7 @@
       ${bodyHtml}
       <button class="btn primary" type="submit">${esc(submitLabel)}</button></form>`;
     { const sb = $('button[type=submit]', bg), cb = $('[data-close]', bg), box = document.createElement('div'); box.className = 'hd-act'; cb.parentNode.insertBefore(box, cb); box.append(sb, cb); }
+    if (S.flModal) { $('form', bg).classList.add('fl'); S.flModal = false; }
     const close = () => bg.remove();
     bg.addEventListener('click', (e) => { if (e.target === bg || e.target.closest('[data-close]')) close(); });
     $('form', bg).addEventListener('submit', async (e) => {
@@ -1419,6 +1420,7 @@
       <label class="field sp-chk" style="grid-column:1/-1;display:flex;flex-direction:row;gap:8px;align-items:center;padding:2px 0"><input type="checkbox" name="bayar30" ${x?.bayar30 ? 'checked' : ''}> Tanpa Menginap (biaya hotel dibayarkan 30% dari biaya per malam)</label>
       <label class="field sp-chk" style="grid-column:1/-1;display:flex;flex-direction:row;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" id="use-flight"> Perjalanan menggunakan pesawat (tampilkan isian tiket)</label>
       <div id="flight-blok" style="display:none">${flight('pergi', 'Tiket Pesawat — Berangkat')}${flight('pulang', 'Tiket Pesawat — Kembali')}</div></div>`;
+    S.flModal = true;
     const bg = modal(edit || fromList ? 'Edit Perjalanan Dinas' : 'Tambah Perjalanan Dinas', html, async (fd) => {
       const g = (k) => String(fd.get(k) || '');
       const fl = (w) => Object.fromEntries(['asal', 'tujuan', 'harga', 'tanggal', 'maskapai', 'kode', 'kursi', 'booking', 'noTiket'].map((k) => [k, g(`${w}_${k}`)]));
