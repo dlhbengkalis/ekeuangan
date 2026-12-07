@@ -210,8 +210,8 @@
     const periode = S.app?.meta?.periode || '';
     return `<div class="shell${S.collapsed ? ' collapsed' : ''}">
       <aside class="sidebar">
-        <div class="brand"><img src="/logo-bengkalis.png" alt=""><div><b>e-keuangan</b><span>DLH Kab. Bengkalis</span></div></div>
-        <div class="menu-label"><span>Menu</span><button class="icon-btn collapse-btn" data-act="toggle-nav" title="${S.collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}">${ic(S.collapsed ? 'chevR' : 'chevL')}</button></div>
+        <div class="brand"><img src="/logo-bengkalis.png" alt=""><div><b>e-keuangan</b><span>DLH Kab. Bengkalis</span></div><button class="icon-btn collapse-btn" data-act="toggle-nav" title="${S.collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}">${ic(S.collapsed ? 'chevR' : 'chevL')}</button></div>
+        <div class="menu-label"><span>Menu</span></div>
         <nav class="nav">${NAV.map(([id, label0, icon]) => { const label = id === 'dpa' ? dpaJenis() : label0;
           return `<a href="#/${id}" class="${id === active ? 'active' : ''}" title="${label}">${ic(icon)}<span>${label}</span></a>`; }).join('')}</nav>
         <nav class="nav nav-bottom">${isAdmin() ? NAV_BAWAH.map(([id, label, icon]) =>

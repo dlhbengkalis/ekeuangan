@@ -2034,3 +2034,6 @@ button.bku-blok.no:hover { background: #fecaca; }
 .sppd-form .input, .sppd-form select.input, .sppd-form textarea.input, .sppd-form .dtw .ph, .sppd-form .peg-row .input { font-size: 12px; }
 .sppd-form .input:not(textarea) { height: 36px; }
 .sppd-form .dtw .ph { top: 50%; }
+.brand .collapse-btn { margin-left: auto; flex: none; }
+.shell.collapsed .brand { flex-direction: column; gap: 6px; }
+.shell.collapsed .brand .collapse-btn { margin: 0; }
