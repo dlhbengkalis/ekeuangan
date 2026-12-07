@@ -1063,7 +1063,7 @@
     const tuj = [...new Set([...spm.tujuan.map((r) => r.nama)])];
     const names = g ? g.members.map((y) => (pegFind(y.nama) || {}).nama || y.nama) : [''];
     const pegOpts = (v) => { v = fmtNama(v); const L = spm.pegawai.map((r) => fmtNama(r.nama)); if (v && !L.includes(v)) L.unshift(v); return `<option value="">— pilih pegawai —</option>${L.map((n) => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}`; };
-    const pegRow = (v) => `<div class="peg-row"><select class="input" name="peg">${pegOpts(v)}</select><button type="button" class="icon-btn" data-peg-del title="Hapus pegawai">${ic('x')}</button></div>`;
+    const pegRow = (v) => `<div class="peg-row"><span class="peg-grip" data-peg-grip title="Tarik untuk mengubah urutan" aria-label="Geser urutan">⋮⋮</span><select class="input" name="peg">${pegOpts(v)}</select><button type="button" class="icon-btn" data-peg-del title="Hapus pegawai">${ic('x')}</button></div>`;
     const dasarRow = (v) => `<div class="peg-row"><textarea class="input dasar-ta" name="dasar" rows="1" placeholder="Dasar SPT (peraturan / surat / nota dinas)" style="text-align:left;padding:10px 14px;line-height:1.5;min-height:0;height:auto;resize:vertical;overflow:hidden">${esc(v)}</textarea><button type="button" class="icon-btn" data-peg-del title="Hapus dasar">${ic('x')}</button></div>`;
     const dasar0 = (m.laporan?.dasar || []);
     const tuj0L = splitTuj(m.kotaTujuan || f.tujuan || ''); const tujL = [...tuj]; tuj0L.forEach((t) => { if (!tujL.includes(t)) tujL.unshift(t); });
@@ -1126,6 +1126,14 @@
     const il = $('#ins-list', bg); $('#ins-add', bg).addEventListener('click', () => { il.insertAdjacentHTML('beforeend', insRow('')); il.lastElementChild.querySelector('input').focus(); });
     const tl = $('#tuj-list', bg); $('#tuj-add', bg).addEventListener('click', () => { tl.insertAdjacentHTML('beforeend', tujRow('')); tl.lastElementChild.querySelector('select').focus(); }); tl.addEventListener('click', delRow); il.addEventListener('click', delRow);
     lst.addEventListener('click', delRow);
+    lst.addEventListener('pointerdown', (e) => {
+      const g = e.target.closest('[data-peg-grip]'); if (!g) return;
+      e.preventDefault(); const row = g.closest('.peg-row'); row.classList.add('dragging');
+      try { g.setPointerCapture(e.pointerId); } catch (_) {}
+      const mv = (ev) => { const rows = [...lst.children].filter((r) => r !== row); for (const r of rows) { const b = r.getBoundingClientRect(); if (ev.clientY >= b.top && ev.clientY <= b.bottom) { const after = ev.clientY > b.top + b.height / 2; lst.insertBefore(row, after ? r.nextSibling : r); break; } } };
+      const up = () => { row.classList.remove('dragging'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); };
+      g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+    });
     const dl = $('#dasar-list', bg); dl.addEventListener('click', delRow);
     const fitTa = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
     dl.addEventListener('input', (e) => { if (e.target.matches('textarea')) fitTa(e.target); });
