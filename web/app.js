@@ -11,8 +11,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const nf0 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
-  const rp = (v) => nf0.format(Math.round(Number(v) || 0));
+  const nf0 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const rp = (v) => nf0.format(Math.round((Number(v) || 0) * 100) / 100);
   const pc = (v) => (Number(v) || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pct = (a, b) => (b ? (a / b) * 100 : 0);
   const sum = (arr, f) => arr.reduce((a, x) => a + (Number(f(x)) || 0), 0);

@@ -158,7 +158,7 @@ export function compose(base: Any, manual: ManualState): Any {
     const sub = doc.subkegiatan.find((x: Any) => x.kode === r.subKode);
     const bel = sub?.belanja.find((b: Any) => b.kode === r.rekKode);
     if (!bel) continue;
-    (bel.rincian = bel.rincian || []).push({ id: r.id, kelompokId: r.kelompokId || null, uraian: r.uraian, spesifikasi: r.spesifikasi || '', koefisien: r.koefisien, satuan: r.satuan, hargaSatuan: r.hargaSatuan, total: Math.round(r.koefisien * r.hargaSatuan) });
+    (bel.rincian = bel.rincian || []).push({ id: r.id, kelompokId: r.kelompokId || null, uraian: r.uraian, spesifikasi: r.spesifikasi || '', koefisien: r.koefisien, satuan: r.satuan, hargaSatuan: r.hargaSatuan, total: Math.round(r.koefisien * r.hargaSatuan * 100) / 100 });
   }
   for (const k of manual.kelompok || []) {
     const sub = doc.subkegiatan.find((x: Any) => x.kode === k.subKode);
@@ -167,7 +167,7 @@ export function compose(base: Any, manual: ManualState): Any {
   }
   for (const s of doc.subkegiatan) for (const b of s.belanja) {
     if (b.rincian) {
-      b.rincianTotal = sumBy(b.rincian, (x: Any) => x.total);
+      b.rincianTotal = Math.round(sumBy(b.rincian, (x: Any) => x.total) * 100) / 100;
       // Pagu rekening = jumlah rincian objek belanja (sub kegiatan, program, dan total pagu mengikuti secara berjenjang).
       if (b.rincian.length && b.rincianTotal > 0) {
         b.pagu = b.rincianTotal; b.anggaranB18 = b.rincianTotal; b.sisa = b.rincianTotal - (b.realSpj || 0);
@@ -802,6 +802,11 @@ const json = (req: Request, body: unknown, status = 200) =>
 
 const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 const str = (v: unknown, max = 500) => String(v ?? '').trim().slice(0, max);
+/** Nilai rupiah dengan dua digit desimal (pagu, harga satuan). */
+const money = (v: unknown) => {
+  const n = Math.round(Number(String(v ?? '').replace(/[^\d.-]/g, '')) * 100) / 100;
+  return Number.isFinite(n) ? n : 0;
+};
 const int = (v: unknown) => {
   const n = Math.round(Number(String(v ?? '').replace(/[^\d.-]/g, '')));
   return Number.isFinite(n) ? n : 0;
@@ -1493,7 +1498,7 @@ async function handle(req: Request): Promise<Response> {
       }
       const reks = Array.isArray(b.rekening) ? b.rekening : [];
       if (!reks.length) throw new HttpError(400, 'Minimal satu rekening belanja.');
-      const clean = reks.map((r: Any) => ({ kode: str(r.kode, 40), nama: str(r.nama, 300), pagu: int(r.pagu), vol: Math.max(0, Number(r.vol) || 0), sat: str(r.sat, 40) }));
+      const clean = reks.map((r: Any) => ({ kode: str(r.kode, 40), nama: str(r.nama, 300), pagu: money(r.pagu), vol: Math.max(0, Number(r.vol) || 0), sat: str(r.sat, 40) }));
       for (const r of clean) {
         if (!/^5(\.\d+)+$/.test(r.kode) || !r.nama || r.pagu <= 0) throw new HttpError(400, `Rekening ${r.kode || '?'} tidak valid.`);
       }
@@ -1553,7 +1558,7 @@ async function handle(req: Request): Promise<Response> {
       if (!baseKodes.has(kode) && !isManualSub) throw new HttpError(404, 'Sub kegiatan tidak ditemukan.');
       if (seg.length === 5 && m === 'POST') {
         const b = await body();
-        const r = { kode: str(b.kode, 40), nama: str(b.nama, 300), pagu: int(b.pagu) };
+        const r = { kode: str(b.kode, 40), nama: str(b.nama, 300), pagu: money(b.pagu) };
         if (!/^5(\.\d+)+$/.test(r.kode) || !r.nama || r.pagu <= 0) throw new HttpError(400, 'Data rekening tidak valid.');
         const sub = base.subkegiatan.find((s: Any) => s.kode === kode);
         if (sub?.belanja.some((x: Any) => x.kode === r.kode)
@@ -1572,7 +1577,7 @@ async function handle(req: Request): Promise<Response> {
       if (seg.length >= 6 && !inBase && !inManual) throw new HttpError(404, 'Rekening tidak ditemukan.');
       if (seg.length === 6 && m === 'PUT') {
         const b = await body();
-        const nama = str(b.nama, 300), pagu = int(b.pagu);
+        const nama = str(b.nama, 300), pagu = money(b.pagu);
         if (!nama || pagu <= 0) throw new HttpError(400, 'Uraian dan pagu rekening wajib diisi (pagu > 0).');
         if (inManual) await sql`update ekeuangan.dpa_rek set nama = ${nama}, pagu = ${pagu} where tahun = ${ta} and sub_kode = ${kode} and kode = ${rek}`;
         else await sql`insert into ekeuangan.dpa_override (tahun, sub_kode, rek_kode, nama, pagu) values (${ta}, ${kode}, ${rek}, ${nama}, ${pagu})
@@ -1619,7 +1624,7 @@ async function handle(req: Request): Promise<Response> {
       if (seg[6] === 'rincian') {
         const readR = async () => {
           const b = await body();
-          const r = { kelompokId: b.kelompokId ? String(b.kelompokId) : null, uraian: str(b.uraian, 300), spesifikasi: str(b.spesifikasi, 1000), koefisien: Number(b.koefisien), satuan: str(b.satuan, 40), hargaSatuan: int(b.hargaSatuan) };
+          const r = { kelompokId: b.kelompokId ? String(b.kelompokId) : null, uraian: str(b.uraian, 300), spesifikasi: str(b.spesifikasi, 1000), koefisien: Number(b.koefisien), satuan: str(b.satuan, 40), hargaSatuan: money(b.hargaSatuan) };
           if (!r.uraian || !r.satuan) throw new HttpError(400, 'Uraian dan satuan wajib diisi.');
           if (!Number.isFinite(r.koefisien) || r.koefisien <= 0) throw new HttpError(400, 'Koefisien harus lebih dari 0.');
           if (r.hargaSatuan < 0) throw new HttpError(400, 'Harga satuan tidak boleh negatif.');
