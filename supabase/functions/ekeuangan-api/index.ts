@@ -1854,6 +1854,7 @@ async function handle(req: Request): Promise<Response> {
         ttdSpt: str(b.ttdSpt, 160),
         pegUrut: Math.max(0, Math.min(999, Math.trunc(Number(b.pegUrut)) || 0)),
         ttdNd: str(b.ttdNd, 160),
+        ttdJenis: b.ttdJenis === 'tte' ? 'tte' : 'basah',
         notaNo: str(b.notaNo, 120), notaTgl: /^\d{4}-\d{2}-\d{2}$/.test(String(b.notaTgl || '')) ? String(b.notaTgl) : '',
         dasar: (Array.isArray(b.dasar) ? b.dasar : []).slice(0, 10).map((x: unknown) => str(x, 500)).filter(Boolean),
         catatan: str(b.catatan, 500), tanggal: /^\d{4}-\d{2}-\d{2}$/.test(String(b.tanggal || '')) ? String(b.tanggal) : new Date().toISOString().slice(0, 10),

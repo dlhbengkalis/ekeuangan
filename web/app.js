@@ -866,7 +866,7 @@
     const out = q.unit === 'Outsourcing';
     const pg = q.pangkat && q.golongan ? `${q.pangkat} (${q.golongan})` : (q.pangkat || q.golongan || '-');
     const r = (l, v, b) => `<tr><td class="l">${l}</td><td class="c0">:</td><td>${b ? `<b>${v}</b>` : v}</td></tr>`;
-    return `<div class="pb-item"><span class="no">${g.members.length > 1 || true ? i + 1 + '.' : ''}</span><table class="pt">${r('Nama', esc(y.nama), true)}${r(out ? 'Nir' : 'Nip', esc(q.nip || '-'))}${r(withSatker ? 'Pangkat/Golongan' : 'Pangkat/Gol', esc(out ? '-' : pg))}${r('Jabatan', esc(q.jabatan || '-'))}${withSatker ? r('Satuan Kerja', SATKER) : ''}</table></div>`;
+    return `<div class="pb-item"><span class="no">${g.members.length > 1 || true ? i + 1 + '.' : ''}</span><table class="pt">${r('Nama', esc(y.nama), true)}${r(out ? 'NIR' : 'NIP', esc(q.nip || '-'))}${r(withSatker ? 'Pangkat/Golongan' : 'Pangkat/Gol', esc(out ? '-' : pg))}${r('Jabatan', esc(q.jabatan || '-'))}${withSatker ? r('Satuan Kerja', SATKER) : ''}</table></div>`;
   }).join('');
   const spInfo = (g) => {
     const f = g.first, m = f.m || {}, lap = m.laporan || {};
@@ -893,7 +893,7 @@
     const q = pegFind(y.nama) || {};
     const out = q.unit === 'Outsourcing';
     const jab = q.jabatan || '-';
-    return { nama: y.nama, idLbl: out ? 'Nir' : 'Nip', id: q.nip || '-', pg: q.pangkat ? q.pangkat + (q.golongan ? ` (${q.golongan})` : '') : (q.golongan || '-'), jab: withSatker ? jab.replace(/Kabupaten/g, 'Kab.') : jab, out };
+    return { nama: y.nama, idLbl: out ? 'NIR' : 'NIP', id: q.nip || '-', pg: q.pangkat ? q.pangkat + (q.golongan ? ` (${q.golongan})` : '') : (q.golongan || '-'), jab: withSatker ? jab.replace(/Kabupaten/g, 'Kab.') : jab, out };
   };
   const spTujuanFull = (t) => { const x = String(t || '').trim(); return !x ? '……' : /^(kecamatan|kota|kabupaten|provinsi)\b/i.test(x) ? x : `Kecamatan ${x}`; };
   function spDocHtml(kind, g, kp, pil) {
@@ -905,10 +905,10 @@
     if (lap.notaNo) dasar.push(`Sekretaris Dinas Lingkungan Hidup Kabupaten Bengkalis Nomor : ${lap.notaNo}${lap.notaTgl ? ' tanggal ' + TGL_PJG(lap.notaTgl) : ''}.`);
     const keperluan = esc(m.keperluan || it.maksud || '');
     const tujuan = m.kotaTujuan || it.tujuan || '';
-    const jenisTxt = it.jns === 'kota' ? 'dalam kota' : 'biasa';
     if (kind === 'nd') {
       const tq = (S.spm?.ttd || []).find((p) => String(p.id) === String(lap.ttdNd || ''));
-      const ndTtd = tq ? `<div class="sp-ttd" style="margin-top:14px">${esc(tq.jabatan1)}<br>${esc(tq.jabatan2)}<div class="sp"></div><b><u>${esc(tq.nama)}</u></b><br>${esc(tq.pangkat)}<br>NIP. ${esc(tq.nip || '………………')}</div>` : '';
+      const ndTtd = tq && lap.ttdJenis !== 'tte' ? `<div class="sp-ttd" style="margin-top:14px">${esc(tq.jabatan1)}<br>${esc(tq.jabatan2)}<div class="sp"></div><b><u>${esc(tq.nama)}</u></b><br>${esc(tq.pangkat)}<br>NIP. ${esc(tq.nip || '………………')}</div>` : '';
+      const insTxt = String(m.instansiTujuan || '').split(/\s*;\s*/).filter(Boolean).join(', ');
       const d0 = String((lap.dasar || [])[0] || '').replace(/[.\s]+$/, '');
       const mem = g.members.map((y, i) => { const p = spPeg(y, false); return `<tr><td class="nn">${i + 1}.</td><td class="nl">Nama</td><td class="nc">:</td><td class="nv"><b>${esc(p.nama)}</b></td></tr>
         <tr><td></td><td class="nl">${p.idLbl}</td><td class="nc">:</td><td class="nv">${esc(p.id)}</td></tr>
@@ -922,12 +922,12 @@
         <tr><td>Nomor</td><td>:</td><td>${esc(lap.notaNo || '……………………')}</td></tr>
         <tr><td>Sifat</td><td>:</td><td>Biasa</td></tr>
         <tr><td>Lampiran</td><td>:</td><td>1 (satu) eksamplar</td></tr>
-        <tr><td>Hal</td><td>:</td><td>Mohon persetujuan penerbitan ST dan SPD <i>Ke ${esc(spTujuanFull(tujuan))}</i></td></tr></table>
+        <tr><td>Hal</td><td>:</td><td>Mohon persetujuan penerbitan ST dan SPD Ke ${esc(spTujuanFull(tujuan))}</td></tr></table>
         <hr class="nd-hr">
-        <p class="ind j">Berdasarkan ${esc(d0 || '……………………')}, ${keperluan || '……………………'}</p>
+        <p class="ind j">Berdasarkan ${esc(d0 || '……………………')}, Melaksanakan tugas dalam rangka ${keperluan || '……………………'}${insTxt ? ' ke ' + esc(insTxt) : ''}${tujuan ? ' di ' + esc(spTujuanFull(tujuan)) : ''}.</p>
         <p class="ind j">Sehubungan hal tersebut mohon kiranya Bapak berkenan menerbitkan Surat Tugas (ST) dan Surat Perjalanan Dinas (SPD) untuk kegiatan dimaksud sebagai berikut:</p>
         <table class="nd-m">${mem}</table>
-        <p class="ind j">Adapun perjalanan dinas ${jenisTxt} yang bersangkutan selama ${esc(spLama(m))} terhitung dari tanggal ${esc(spRentang(m))}.</p>
+        <p class="ind j">Adapun perjalanan dinas biasa yang bersangkutan selama ${esc(spLama(m))} terhitung dari tanggal ${esc(spRentang(m))}.</p>
         <p class="ind j">Demikian disampaikan, atas perkenan Bapak diucapkan terima kasih.</p>${ndTtd}`;
     }
     if (kind === 'spt') {
@@ -1081,6 +1081,7 @@
       <div class="field" style="grid-column:span 5"><input class="input" name="notaNo" placeholder="Nomor Nota Dinas" aria-label="Nomor Nota Dinas" value="${esc(m.laporan?.notaNo || '')}"></div>
       <div class="field dtw" style="grid-column:span 3"><input class="input" type="date" name="notaTgl" aria-label="Tgl. Nota Dinas" value="${esc(m.laporan?.notaTgl || '')}"><span class="ph">Tgl. Nota Dinas</span></div>
       <div class="field" style="grid-column:span 4"><select class="input" name="ttdNd" aria-label="Pejabat Penandatangan Nota Dinas">${ttdOpt(ttdN, 'Penandatangan Nota Dinas: pilih')}</select></div>
+      <div class="field" style="grid-column:span 4"><select class="input" name="ttdJenis" aria-label="Jenis tanda tangan Nota Dinas"><option value="basah" ${m.laporan?.ttdJenis !== 'tte' ? 'selected' : ''}>Tanda tangan: TTD Basah</option><option value="tte" ${m.laporan?.ttdJenis === 'tte' ? 'selected' : ''}>Tanda tangan: TTE (blok penandatangan dihilangkan)</option></select></div>
       <h3 class="sp-h">SPT</h3>
       <div class="field" style="grid-column:span 5"><input class="input" name="sptNo" placeholder="Nomor SPT" aria-label="Nomor SPT" value="${esc(g?.sptNo || '')}"></div>
       <div class="field dtw" style="grid-column:span 3"><input class="input" type="date" name="sptTgl" aria-label="Tgl. SPT" value="${esc(g?.sptTgl || '')}"><span class="ph">Tgl. SPT</span></div>
@@ -1112,7 +1113,7 @@
         let id = mem?.m?.id;
         if (id) await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...full(mem.m), ...common, namaPegawai: n } });
         else id = (await api('/api/penatausahaan/sppd', { method: 'POST', body: { ...empty, jenis: mem ? (mem.jns === 'biasa' ? 'luar' : 'dalam') : sv('jenis'), noBku: mem?.noBku || '', sppdNo: mem?.sppdNo || '', namaPegawai: n, ...common } })).id;
-        await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}/laporan`, { method: 'PUT', body: { ...(mem?.m?.laporan || {}), dasar, notaNo: sv('notaNo'), notaTgl: sv('notaTgl'), ttdSpt: sv('ttdSpt'), ttdNd: sv('ttdNd'), pegUrut: pi + 1 } });
+        await api(`/api/penatausahaan/sppd/${encodeURIComponent(id)}/laporan`, { method: 'PUT', body: { ...(mem?.m?.laporan || {}), dasar, notaNo: sv('notaNo'), notaTgl: sv('notaTgl'), ttdSpt: sv('ttdSpt'), ttdNd: sv('ttdNd'), ttdJenis: sv('ttdJenis') === 'tte' ? 'tte' : 'basah', pegUrut: pi + 1 } });
       }
       for (const mem of exist) if (!names2.some((n) => n === mem.nama || nmKey(n) === nmKey(mem.nama)) && mem.m) await api(`/api/penatausahaan/sppd/${encodeURIComponent(mem.m.id)}`, { method: 'PUT', body: { ...full(mem.m), sptNo: '', sptTgl: '' } });
       spDone(edit ? 'SPT diperbarui.' : 'SPT ditambahkan.');
