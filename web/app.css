@@ -1252,11 +1252,11 @@ button.bku-blok.no:hover { background: #fecaca; }
 .spd .kv { display: flex; line-height: 1.25; } .spd .kv > span:first-child { width: var(--lw, 70pt); flex: none; } .spd .kv > span:nth-child(2) { width: 8pt; flex: none; } .spd .kv > span:last-child { flex: 1; }
 .spd .gap { height: 26pt; } .spd .pj { line-height: 1.3; } .spd .j { text-align: justify; }
 .kw { position: relative; width: 510.6pt; box-sizing: border-box; border: .5pt solid #000; font: 8pt/9.4pt "Bookman Old Style", Bookman, "URW Bookman", "ITC Bookman", Georgia, serif; color: #000; }
-.kw .a { position: absolute; white-space: nowrap; } .kw .jd { font: 700 14pt/16.4pt "Bookman Old Style", Bookman, "URW Bookman", Georgia, serif; }
+.kw .a { position: absolute; white-space: nowrap; } .kw .jd { font: 700 16pt/18.7pt "Bookman Old Style", Bookman, "URW Bookman", Georgia, serif; }
 .kw .hg { width: 212pt; padding-left: 14.2pt; white-space: normal; box-sizing: border-box; } .kw .hg i { position: absolute; left: 0; font-style: normal; }
 .kw .yt { width: 160pt; text-align: center; }
-.kw-top { position: relative; height: 329.6pt; }
-.kw-l { position: absolute; left: 0; top: 37.5pt; width: 184.6pt; height: 292.1pt; border-right: .5pt solid #000; box-sizing: border-box; }
+.kw-top { position: relative; height: 367.2pt; }
+.kw-l { position: absolute; left: 0; top: 0; width: 184.6pt; height: 367.2pt; border-right: .5pt solid #000; box-sizing: border-box; }
 .kw-l .blk { border-bottom: .5pt solid #000; } .kw-l .blk:last-child { border-bottom: 0; }
 .kw-l .r { position: relative; height: 9.386pt; line-height: 9.386pt; padding-left: 24.1pt; text-align: center; white-space: nowrap; }
 .kw-l .ab { position: absolute; left: 7.4pt; font-weight: 400; }
@@ -1270,7 +1270,7 @@ button.bku-blok.no:hover { background: #fecaca; }
 .kw table.kw-t td:nth-child(2) { padding-left: 5.1pt; } .kw table.kw-t td.ct { text-align: center; padding-left: 0; }
 .kw table.kw-t td.rp { padding: 0 .3pt 0 2.2pt; } .kw table.kw-t td.rp > span:first-child { float: left; } .kw table.kw-t td.rp > span:last-child { float: right; }
 .kw table.kw-t tr.jm td { height: 14.2pt; vertical-align: middle; font-weight: 700; border-top: .5pt solid #000; border-bottom: .5pt solid #000; }
-.kw-f { display: flex; height: 141.4pt; overflow: hidden; } .kw-f > div { text-align: center; white-space: nowrap; }
+.kw-f { display: flex; height: 178.6pt; overflow: hidden; } .kw-f > div { text-align: center; white-space: nowrap; }
 .kw-f > div:first-child { width: 238.9pt; } .kw-f > div:last-child { width: 270.7pt; } .kw-f .r { height: 9.4pt; line-height: 9.4pt; }
 .spd table.spd-t tr.g1 td { border-bottom: 0; padding-bottom: 0; } .spd table.spd-t tr.gm td { border-top: 0; border-bottom: 0; padding-top: 0; padding-bottom: 0; } .spd table.spd-t tr.gl td { border-top: 0; padding-top: 0; }
 .spd table.spd-t tr.g1 td[rowspan] { border-bottom: .75pt solid #000; } .spd table.spd-t tr.g1 .sub, .spd table.spd-t tr.gm .sub, .spd table.spd-t tr.gl .sub { margin: 2pt 0; }

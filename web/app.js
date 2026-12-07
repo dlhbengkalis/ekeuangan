@@ -1100,22 +1100,23 @@
     const kode = it.bku?.kodeBelanja ? (sc.kode ? sc.kode + '.' : '') + it.bku.kodeBelanja : (sc.kode || '……………………………….');
     const P = (l, tp, s, cls = '') => `<div class="a ${cls}" style="left:${l}pt;top:${tp}pt">${s}</div>`;
     const HG = (l, tp, s) => `<div class="a hg" style="left:${l}pt;top:${tp}pt"><i>:</i>${s}</div>`;
-    const blkA = [R(), R('PEMBAYARAN TAHUN DINAS', 'A.'), R(`TAHUN ANGGARAN ${esc(thn)}`), R('KODE REKENING'), R(esc(kode)), R(), R()].join('');
-    const blkB = [R(), R('SETUJU BAYAR', 'B.'), R('PENGGUNA ANGGARAN/'), R('KUASA PENGGUNA ANGGARAN'), R(), R(), R(), R(`[ ${esc(pa.nama || 'NAMA PA/KPA')} ]`), R(`[ NIP. ${esc(pa.nip || 'XXXXXXXXXXXX')} ]`), R()].join('');
-    const blkC = [R(), R('LUNAS DIBAYAR', 'C.'), R(`PADA TGL. ${it.tglBku ? esc(TGL_PJG(it.tglBku)) : '00 XXXXXXXXX 0000'}`), R('BENDAHARA PENGELUARAN/'), R('BENDAHARA PENGELUARAN'), R('PEMBANTU'), R(), R(), R(), R(), R(`[ ${esc(bp.nama || 'NAMA BP/BPP')} ]`), R(`[ NIP. ${esc(bp.nip || 'XXXXXXXXXXXX')} ]`), R(), R()].join('');
+    const blkA = [R(), R(), R(), R('PEMBAYARAN TAHUN DINAS', 'A.'), R(), R(`TAHUN ANGGARAN ${esc(thn)}`), R('KODE REKENING'), R(), R(esc(kode)), R(), R(), R()].join('');
+    const blkB = [R(), R('SETUJU BAYAR', 'B.'), R('PENGGUNA ANGGARAN/'), R('KUASA PENGGUNA ANGGARAN'), R(), R(), R(), R(), R(), R(`[ ${esc(pa.nama || 'NAMA PA/KPA')} ]`), R(`[ NIP. ${esc(pa.nip || 'XXXXXXXXXXXX')} ]`), R()].join('');
+    const blkC = [R(), R('LUNAS DIBAYAR', 'C.'), R(`PADA TGL. ${it.tglBku ? esc(TGL_PJG(it.tglBku)) : '00 XXXXXXXXX 0000'}`), R('BENDAHARA PENGELUARAN/'), R('BENDAHARA PENGELUARAN'), R('PEMBANTU'), R(), R(), R(), R(), R(), R(`[ ${esc(bp.nama || 'NAMA BP/BPP')} ]`), R(`[ NIP. ${esc(bp.nip || 'XXXXXXXXXXXX')} ]`), R(), R()].join('');
     const rr = (s = '') => `<div class="r">${s}</div>`;
-    const fl = [rr(), rr(), rr(), rr(), rr('Mengetahui:'), rr('Pejabat Pelaksana Teknis Kegiatan'), rr(), rr(), rr(), rr(), rr(), rr(`[ ${esc(pptk.nama || 'NAMA PPTK')} ]`), rr(`[ NIP. ${esc(pptk.nip || 'XXXXXXXXXXXX')} ]`), rr(), rr()].join('');
-    const fr = [rr(), rr(), rr(), rr('Bengkalis, ……………………………'), rr('Dihitung Oleh:'), rr('Bendahara Pengeluaran/'), rr('Bendahara Pengeluaran Pembantu'), rr(), rr(), rr(), rr(), rr(`[ ${esc(bp.nama || 'NAMA BP/BPP')} ]`), rr(`[ NIP. ${esc(bp.nip || 'XXXXXXXXXXXX')} ]`), rr(), rr()].join('');
+    const fill = (m) => Array.from({ length: 19 }, (_, k) => rr(m[k] || '')).join('');
+    const fl = fill({ 6: 'Mengetahui:', 7: 'Pejabat Pelaksana Teknis Kegiatan', 15: `[ ${esc(pptk.nama || 'NAMA PPTK')} ]`, 16: `[ NIP. ${esc(pptk.nip || 'XXXXXXXXXXXX')} ]` });
+    const fr = fill({ 5: 'Bengkalis, ……………………………', 6: 'Dihitung Oleh:', 7: 'Bendahara Pengeluaran/', 8: 'Bendahara Pengeluaran Pembantu', 15: `[ ${esc(bp.nama || 'NAMA BP/BPP')} ]`, 16: `[ NIP. ${esc(bp.nip || 'XXXXXXXXXXXX')} ]` });
     return `<div class="kw">
       <div class="kw-top">
-        ${P(362.1, 4.6, 'Kas No.')}${P(189.7, 20.7, 'KWITANSI', 'jd')}
+        ${P(362.1, 4.6, 'Kas No.')}${P(189.7, 24.4, 'KWITANSI', 'jd')}
         <div class="kw-l"><div class="blk">${blkA}</div><div class="blk">${blkB}</div><div class="blk">${blkC}</div></div>
-        ${P(189.7, 46.9, 'SUDAH TERIMA DARI')}${HG(293.1, 46.9, 'PENGGUNA ANGGARAN /<br>KUASA PENGGUNA ANGGARAN')}
-        ${P(189.7, 75.1, 'UANG SEBESAR')}${HG(293.1, 75.1, `Rp. ${rp(jml)}<br>(${esc(tb || 'terbilang')})`)}
-        ${P(189.7, 113.1, 'YAITU')}${HG(293.1, 113.1, esc(uraian))}
-        ${P(293.1, 188.3, 'Nomor')}${P(340.8, 188.3, `: ${esc(it.sppdNo || '[ Nomor SPPD ]')}`)}
-        ${P(293.1, 198.1, 'Tanggal')}${P(340.8, 198.1, `: ${esc(it.sptTgl ? TGL_PJG(it.sptTgl) : '[ Tanggal SPPD ]')}`)}
-        ${P(268.4, 240.4, 'Yang Terima', 'yt')}${P(268.4, 292.1, `[ ${esc(it.nama || 'NAMA')} ]`, 'yt')}${P(268.4, 301.4, `[ ${out ? 'NIR' : 'NIP'}. ${esc(pg.nip || 'XXXXXXXXXXXX')} ]`, 'yt')}
+        ${P(189.7, 56.3, 'SUDAH TERIMA DARI')}${HG(293.1, 56.3, 'PENGGUNA ANGGARAN /<br>KUASA PENGGUNA ANGGARAN')}
+        ${P(189.7, 84.5, 'UANG SEBESAR')}${HG(293.1, 84.5, `Rp. ${rp(jml)}<br>(${esc(tb || 'terbilang')})`)}
+        ${P(189.7, 122.5, 'YAITU')}${HG(293.1, 122.5, esc(uraian))}
+        ${P(293.1, 216.4, 'Nomor')}${P(340.8, 216.4, `: ${esc(it.sppdNo || '[ Nomor SPPD ]')}`)}
+        ${P(293.1, 226.3, 'Tanggal')}${P(340.8, 226.3, `: ${esc(it.sptTgl ? TGL_PJG(it.sptTgl) : '[ Tanggal SPPD ]')}`)}
+        ${P(268.4, 268.6, 'Yang Terima', 'yt')}${P(268.4, 329.6, `[ ${esc(it.nama || 'NAMA')} ]`, 'yt')}${P(268.4, 339.0, `[ ${out ? 'NIR' : 'NIP'}. ${esc(pg.nip || 'XXXXXXXXXXXX')} ]`, 'yt')}
       </div>
       <div class="kw-h">PERHITUNGAN SPPD RAMPUNG</div>
       <table class="kw-t"><colgroup><col style="width:23.5pt"><col style="width:160.8pt"><col style="width:115.5pt"><col style="width:104.4pt"><col style="width:105.4pt"></colgroup>
