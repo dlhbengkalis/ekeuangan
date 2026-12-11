@@ -179,7 +179,7 @@ table.data tfoot td { position: sticky; bottom: 0; background: var(--surface-2);
 .login-bg .b3 { width: 620px; height: 420px; right: -8%; bottom: -12%; background: #C3CDE6; opacity: .7; }
 .login-card { position: relative; width: 100%; max-width: 340px; background: rgba(255,255,255,.78); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.9); border-radius: 22px; box-shadow: 0 18px 48px rgba(30,41,80,.12); padding: 22px 24px 26px; }
 .login-card .brand { box-shadow: none; background: none; padding: 0; margin-bottom: 18px; }
-.login-card .brand img { width: 28px; height: 34px; }
+.login-card .brand img { width: 40px; height: 40px; }
 .login-card h1 { font-size: 24px; font-weight: 700; letter-spacing: -.4px; margin: 0 0 5px; color: #0E1630; }
 .login-card p { color: var(--text-2); font-size: 13.5px; margin: 0 0 16px; }
 .login-card form { display: flex; flex-direction: column; gap: 11px; }

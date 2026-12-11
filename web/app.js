@@ -210,7 +210,7 @@
     const periode = S.app?.meta?.periode || '';
     return `<div class="shell${S.collapsed ? ' collapsed' : ''}">
       <aside class="sidebar">
-        <div class="brand"><img src="/logo-bengkalis.png" alt=""><div><b>e-keuangan</b><span>DLH Kab. Bengkalis</span></div><button class="icon-btn collapse-btn" data-act="toggle-nav" title="${S.collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}">${ic(S.collapsed ? 'chevR' : 'chevL')}</button></div>
+        <div class="brand"><img src="/logo-app.png?v=1" alt="e-keuangan"><div><b>e-keuangan</b><span>DLH Kab. Bengkalis</span></div><button class="icon-btn collapse-btn" data-act="toggle-nav" title="${S.collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}">${ic(S.collapsed ? 'chevR' : 'chevL')}</button></div>
         <div class="menu-label"><span>Menu</span></div>
         <nav class="nav">${NAV.map(([id, label0, icon]) => { const label = id === 'dpa' ? dpaJenis() : label0;
           return `<a href="#/${id}" class="${id === active ? 'active' : ''}" title="${label}">${ic(icon)}<span>${label}</span></a>`; }).join('')}</nav>
@@ -235,7 +235,7 @@
     const EYE = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const EYE_OFF = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.6 10.6 0 0 1 12 19C5.6 19 2 12 2 12a18.6 18.6 0 0 1 5.1-5.9M9.9 5.2A9.9 9.9 0 0 1 12 5c6.4 0 10 7 10 7a18.7 18.7 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2M2 2l20 20"/></svg>';
     $('#app').innerHTML = `<div class="login"><div class="login-bg"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div><div class="login-card">
-      <div class="brand"><img src="/logo-bengkalis.png" alt=""><div><b>e-keuangan</b><span>Dinas Lingkungan Hidup Kab. Bengkalis</span></div></div>
+      <div class="brand"><img src="/logo-app.png?v=1" alt="e-keuangan"><div><b>e-keuangan</b><span>Dinas Lingkungan Hidup Kab. Bengkalis</span></div></div>
       <h1>Masuk</h1><p>Gunakan username atau NIP yang terdaftar.</p>
       <form id="f-login">
         <div class="field"><label>Username / NIP</label><div class="lg-in"><svg class="lg-ic" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><input class="input" name="identitas" autocomplete="username" required></div></div>
