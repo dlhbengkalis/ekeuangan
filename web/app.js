@@ -42,9 +42,11 @@
 
   // ------------------------------------------------------------------ ikon (garis, 24px)
   const P = {
+    bank: '<path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M3 10h18"/>',
     home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     dpa: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     bku: '<path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/>',
+    barchart: '<path d="M5 20V11M12 20V4M19 20v-7"/>',
     rfk: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     report: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
     rfkrep: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 16v-4M12 16V8M17 16v-6"/>',
@@ -264,6 +266,9 @@
   }
 
   // ------------------------------------------------------------------ halaman: dashboard
+  const rfkCards = (bln, keu, fisik) => `
+    <div class="mcard green"><span class="mic">${ic('coins')}</span><div class="mtx"><div class="top">Keuangan</div><div class="lbl">s.d. ${bln}</div></div><div class="val">${keu}</div></div>
+    <div class="mcard primary"><span class="mic">${ic('clipcheck')}</span><div class="mtx"><div class="top">Fisik</div><div class="lbl">s.d. ${bln}</div></div><div class="val">${fisik}</div></div>`;
   async function pageDashboard() {
     const d = await loadApp();
     const rk = d.ringkasan, res = d.resume || {};
@@ -282,42 +287,43 @@
         <select class="input" id="db-thn" style="width:92px" title="Tahun BKU">${tahunL.map((y) => `<option value="${y}" ${y === cY ? 'selected' : ''}>${y}</option>`).join('')}</select>
         ${canWrite() ? `<button class="btn btn-xs" data-act="ibku-per-add" title="Tambah periode BKU">${ic('plus')} Periode</button>` : ''}`;
     }
+    const perPill = `<span class="per-pill">${ic('cal')} ${esc(ibi?.periode ? BULAN[Number(String(ibi.periode).split('-')[1]) - 1] : '')} · TA ${esc(String(ibi?.periode || '').slice(0, 4))}</span>`;
     $('#app').innerHTML = shell('dashboard', 'Ringkasan', `Selamat datang kembali, ${esc(S.session.user.nama)}!`, `
-      <div class="grid-2 dash">
-        <div class="card">
-          <div class="card-h"><h2>Pagu Anggaran ${esc(d.meta.opd)}</h2></div>
-          <div class="big">Rp ${rp(rk.pagu)}</div>
-          <div class="real-grid">
-            <span>Terealisasi (SPJ)</span><b>Rp ${rp(rk.realSd)}</b><span class="pill up">${pc(rk.persen)}%</span>
-            <span>Sisa Anggaran</span><b>Rp ${rp(rk.sisa)}</b><span></span>
+      <div class="dash2">
+        <div class="dcol">
+          <div class="card dpagu">
+            <div class="dpagu-top"><span class="dico green">${ic('bank')}</span><div><div class="dt">Pagu Anggaran ${esc(d.meta.opd)}</div><div class="big">Rp ${rp(rk.pagu)}</div></div></div>
+            <div class="real-grid">
+              <span>Terealisasi (SPJ)</span><b>Rp ${rp(rk.realSd)}</b><span class="pill up">${pc(rk.persen)}%</span>
+              <span>Sisa Anggaran</span><b>Rp ${rp(rk.sisa)}</b><span></span>
+            </div>
+            <div class="actions-2">
+              <a class="btn-soft" href="#/bku">${ic('up')} Input BKU</a>
+              <a class="btn-soft" href="#/rfk">${ic('down')} Input RFK</a>
+            </div>
           </div>
-          <div class="actions-2">
-            <a class="btn-soft" href="#/bku">${ic('up')} Input BKU</a>
-            <a class="btn-soft" href="#/rfk">${ic('down')} Input RFK</a>
+          <div class="card">
+            <div class="card-h"><h2><span class="hic green">${ic('wallet')}</span>Kondisi Keuangan s.d ${esc(d.meta.periode || '')}</h2></div>
+            <div class="tiles">
+              ${tile('coins', '#22A06B', 'Realisasi s.d. bulan ini', rk.realSd)}
+              ${tile('wallet', '#006EFF', 'Sisa Anggaran', rk.sisa)}
+              ${tile('bku', '#13B7FF', 'Saldo Kas (BKU)', res.Saldo?.sd)}
+              ${tile('target', '#D97706', 'Saldo Panjar', res['Saldo Panjar']?.sd)}
+            </div>
           </div>
-          <div class="card-h"><h2>Kondisi Keuangan s.d ${esc(d.meta.periode || '')}</h2></div>
-          <div class="tiles">
-            ${tile('coins', '#22A06B', 'Realisasi s.d. bulan ini', rk.realSd)}
-            ${tile('wallet', '#006EFF', 'Sisa Anggaran', rk.sisa)}
-            ${tile('bku', '#13B7FF', 'Saldo Kas (BKU)', res.Saldo?.sd)}
-            ${tile('target', '#D97706', 'Saldo Panjar', res['Saldo Panjar']?.sd)}
-          </div>
-          <div class="dash-bidang" style="margin-top:18px">
-            <div class="card-h"><h2>Realisasi per Bidang</h2><span class="muted small">pagu · % SPJ</span></div>
+          <div class="card dash-bidang">
+            <div class="card-h"><h2><span class="hic blue">${ic('barchart')}</span>Realisasi per Bidang</h2><span class="muted small">pagu · % SPJ</span></div>
             <div class="bidang-list">${bidang.map((b) => `<div class="bar-row"><div class="nm" title="${esc(bidNm(b.nama))}">${esc(bidNm(b.nama))}</div><div class="progress"><i style="width:${Math.min(100, b.persen).toFixed(1)}%"></i></div><div class="num small">${pc(b.persen)}%</div></div>`).join('')}</div>
           </div>
         </div>
-        <div class="dash-right" style="display:flex;flex-direction:column;gap:16px;min-width:0">
+        <div class="dcol">
           <div class="card">
-            <div class="card-h"><h2>Realisasi RFK</h2><a class="link-btn" href="#/cetak/rfk-lengkap">${ic('rfkrep')} Laporan RFK</a></div>
-            <div class="money-cards" id="rfk-cards">
-              <div class="mcard green"><div class="top">Keuangan<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d.</div><div class="val">…</div></div></div>
-              <div class="mcard primary"><div class="top">Fisik<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d.</div><div class="val">…</div></div></div>
-            </div>
+            <div class="card-h"><h2><span class="hic green">${ic('barchart')}</span>Realisasi RFK</h2><a class="link-btn" href="#/cetak/rfk-lengkap">${ic('rfkrep')} Laporan RFK</a></div>
+            <div class="money-cards" id="rfk-cards">${rfkCards('', '…', '…')}</div>
           </div>
           <div class="card" id="rfk-cocok" style="display:none"></div>
         </div>
-      </div>`, periodeCtl);
+      </div>`, periodeCtl + perPill);
     if (periodeCtl) {
       const pick = (ym) => { S.bulan = ym; S.app = null; render(); };
       const [cY, cM] = String(ibi.periode).split('-');
@@ -328,9 +334,7 @@
       const b = lastBulan(r);
       const t = RC.compute(r.master, r.idx, b);
       const el = $('#rfk-cards'); if (!el) return;
-      el.innerHTML = `
-        <div class="mcard green"><div class="top">Keuangan<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d. ${BULAN[b - 1]}</div><div class="val">${pc(t.keu)}%</div></div></div>
-        <div class="mcard primary"><div class="top">Fisik<span class="rings"><i></i><i></i></span></div><div><div class="lbl">s.d. ${BULAN[b - 1]}</div><div class="val">${pc(t.fisik)}%</div></div></div>`;
+      el.innerHTML = rfkCards(BULAN[b - 1], pc(t.keu) + '%', pc(t.fisik) + '%');
       renderCocokBku(r);
     }).catch(() => {});
   }
@@ -356,7 +360,7 @@
     if (c.fisik.lebih100) notes.push(`${c.fisik.lebih100} rekening memiliki output fisik melebihi volume DPA.`);
     const top = c.rinci.slice(0, 8).map((x) => `<tr><td>${BULAN[x.bulan - 1]}</td><td title="${esc(x.subNama)}">${esc(x.nama)}</td><td class="num">${rp(x.rfk)}</td><td class="num">${rp(x.bku)}</td><td class="num">${sel(x.selisih)}</td></tr>`).join('');
     el.innerHTML = `
-      <div class="card-h"><h2>Kecocokan RFK dengan BKU</h2>${ok ? '<span class="pill up">Cocok</span>' : '<span class="pill red">Belum cocok</span>'}</div>
+      <div class="card-h"><h2><span class="hic green">${ic('check')}</span>Kecocokan RFK dengan BKU</h2>${ok ? '<span class="pill up">Cocok</span>' : '<span class="pill red">Belum cocok</span>'}</div>
       <div class="${ok ? 'notice blue' : 'notice'}" style="margin-bottom:10px">${ok
         ? `Realisasi keuangan RFK sama dengan belanja BKU s.d. ${per}.`
         : `Realisasi keuangan RFK <b>belum cocok</b> dengan BKU s.d. ${per}: RFK Rp ${rp(c.totalRfk)}, BKU Rp ${rp(c.totalBku)}, selisih ${sel(c.selisih)}.`}
