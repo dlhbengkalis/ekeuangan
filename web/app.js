@@ -664,7 +664,7 @@
       toast(edit ? 'Baris diperbarui.' : 'Baris ditambahkan.'); S.app = null; await loadApp(true); if (after) after(); else render();
     });
     const f = $('form', bg);
-    f.classList.add('wide'); fillSubSel(bg, subCur2);
+    f.classList.add('wide');
     // dropdown: daftar menampilkan "kode — nama", kolom terisi hanya menampilkan kode
     const kodeOnly = (sel) => { for (const o of sel.options) { if (o.dataset.full === undefined) o.dataset.full = o.textContent; o.textContent = o.value && o === sel.selectedOptions[0] ? o.value : o.dataset.full; } };
     const fullList = (sel) => { for (const o of sel.options) if (o.dataset.full !== undefined) o.textContent = o.dataset.full; };
