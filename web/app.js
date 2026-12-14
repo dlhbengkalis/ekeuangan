@@ -378,11 +378,11 @@
         ? `Realisasi keuangan RFK sama dengan belanja BKU s.d. ${per}.`
         : `Realisasi keuangan RFK <b>belum cocok</b> dengan BKU s.d. ${per}: RFK Rp ${rp(c.totalRfk)}, BKU Rp ${rp(c.totalBku)}, selisih ${sel(c.selisih)}.`}
         <span class="muted small"> Realisasi fisik tidak punya pembanding di BKU; yang diperiksa kewajarannya terhadap keuangan.</span></div>
-      <div class="table-wrap"><table class="data"><thead><tr><th>Bulan</th><th class="num">RFK (Rp)</th><th class="num">BKU (Rp)</th><th class="num">Selisih</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="table-wrap cocok-tb"><table class="data"><thead><tr><th>Bulan</th><th class="num">RFK (Rp)</th><th class="num">BKU (Rp)</th><th class="num">Selisih</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${!ok && canWrite() ? `<div style="margin-top:12px"><button class="btn-soft" data-act="rfk-sinkron-bku" title="Isi keuangan RFK bulan ber-BKU dengan belanja BKU (fisik tidak diubah)">Sesuaikan RFK dengan BKU</button> <span class="muted small">Mengganti realisasi keuangan RFK s.d. ${per} dengan belanja BKU; cadangan data lama disimpan.</span></div>` : ''}
       ${notes.length ? `<ul class="small" style="margin:10px 0 0 18px;padding:0">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
       ${c.rinci.length ? `<details style="margin-top:10px"><summary class="small" style="cursor:pointer">Rekening dengan selisih (${c.rinci.length}${c.rinci.length > 8 ? ', 8 terbesar' : ''})</summary>
-        <div class="table-wrap"><table class="data"><thead><tr><th>Bulan</th><th>Rekening</th><th class="num">RFK (Rp)</th><th class="num">BKU (Rp)</th><th class="num">Selisih</th></tr></thead><tbody>${top}</tbody></table></div></details>` : ''}`;
+        <div class="table-wrap cocok-tb"><table class="data"><thead><tr><th>Bulan</th><th>Rekening</th><th class="num">RFK (Rp)</th><th class="num">BKU (Rp)</th><th class="num">Selisih</th></tr></thead><tbody>${top}</tbody></table></div></details>` : ''}`;
   }
   const tile = (icon, color, label, v) => `<div class="tile"><div class="ic" style="color:${color}">${ic(icon)}</div><div><span>${label}</span><b>Rp ${rp(v)}</b></div></div>`;
 

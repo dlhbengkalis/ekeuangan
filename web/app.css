@@ -2094,3 +2094,12 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
 .dash2 #rfk-cocok table.data th { background: #f4f7fb; font-size: 12.5px; }
 .dash2 #rfk-cocok .pill.up { background: #dcfce7; color: #15803d; border-color: #bbf0cd; }
 @media (max-width: 1000px) { .dash2 { grid-template-columns: 1fr; } }
+
+/* Kartu Kecocokan RFK dengan BKU: tabel muat tanpa gulir kiri-kanan */
+.table-wrap.cocok-tb { overflow-x: hidden; }
+.cocok-tb table.data { table-layout: auto; font-size: 13px; }
+.cocok-tb table.data th, .cocok-tb table.data td { padding: 9px 6px; white-space: nowrap; }
+.cocok-tb table.data th:first-child, .cocok-tb table.data td:first-child { padding-left: 12px; }
+.cocok-tb table.data th:last-child, .cocok-tb table.data td:last-child { padding-right: 10px; }
+.cocok-tb table.data td:nth-child(2):not(.num) { white-space: normal; }
+@media (max-width: 520px) { .cocok-tb table.data { font-size: 12px; } .cocok-tb table.data th, .cocok-tb table.data td { padding: 8px 4px; } }
