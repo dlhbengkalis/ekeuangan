@@ -795,7 +795,7 @@ async function rfkScope(u: Any): Promise<Set<string> | null> {
   return new Set((d.subkegiatan || []).filter((s: Any) => normNm(s.bidang) === b).map((s: Any) => String(s.kode)));
 }
 /** Saring dokumen /api/app untuk PPTK: hanya sub kegiatan miliknya; agregat dihitung ulang, data kas/BKU gabungan dikosongkan. */
-function scopeDocPptk(d: Any, sc: Set<string>): Any {
+function scopeDocPptk(d: Any, sc: Set<string>, keepKas = false): Any {
   const subs = (d.subkegiatan || []).filter((s: Any) => sc.has(String(s.kode)));
   d.subkegiatan = subs;
   const sm = (f: (s: Any) => number) => subs.reduce((a: number, s: Any) => a + (f(s) || 0), 0);
@@ -816,7 +816,8 @@ function scopeDocPptk(d: Any, sc: Set<string>): Any {
   d.bidang = [...grp((s) => s.bidang)].map(([nama, xs]) => ({ nama, ...tot(xs) })).sort((a, b) => b.pagu - a.pagu);
   d.programs = (d.programs || []).filter((p: Any) => subs.some((s: Any) => s.programKode === p.kode)).map((p: Any) => ({ ...p, ...tot(subs.filter((s: Any) => s.programKode === p.kode)) }));
   d.pptk = (d.pptk || []).filter((p: Any) => subs.some((s: Any) => s.pptk === p.nama)).map((p: Any) => ({ ...p, ...tot(subs.filter((s: Any) => s.pptk === p.nama)) }));
-  d.bku = []; d.spm = []; d.pajak = []; d.lra = []; d.resume = {}; d.lap = undefined; d.rekening = (d.rekening || []).filter((r: Any) => sc.has(String(r.sub || r.subKode || '')));
+  if (!keepKas) { d.bku = []; d.spm = []; d.pajak = []; d.lra = []; d.resume = {}; d.lap = undefined; }
+  d.rekening = (d.rekening || []).filter((r: Any) => sc.has(String(r.sub || r.subKode || '')));
   return d;
 }
 const ROLES: Record<string, string> = {
@@ -1186,7 +1187,10 @@ async function handle(req: Request): Promise<Response> {
   if (path === '/api/app' && m === 'GET') {
     const doc = await buildDoc(url.searchParams, true);
     const sc = await pptkScope(me);
-    return json(req, sc ? scopeDocPptk(doc, sc) : doc);
+    if (sc) return json(req, scopeDocPptk(doc, sc));
+    // BPP: DPA (sub kegiatan, program, bidang, rekening, ringkasan) hanya milik bidangnya; data buku/kas tetap dari sisi pencatat
+    const scB = await rfkScope(me);
+    return json(req, scB ? scopeDocPptk(doc, scB, true) : doc);
   }
 
 
