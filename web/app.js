@@ -197,6 +197,8 @@
     ['laporan-rfk', 'Laporan RFK', 'rfkrep'],
     ['sppd', 'SPPD', 'car'],
   ];
+  // judul menu laporan mengikuti peran: BP -> Laporan BP, BPP -> Laporan BPP, lainnya -> Laporan BP/BPP
+  const lapLabel = () => (role() === 'bpp' ? 'Laporan BPP' : role() === 'bendahara' ? 'Laporan BP' : 'Laporan BP/BPP');
   const dpaJenis = () => {
     const a = S.app, t = (a?.tahunList || []).find((x) => String(x.tahun) === String(a?.taAktif));
     const j = String(t?.jenis || a?.meta?.jenisDokumen || '').toUpperCase();
@@ -217,7 +219,7 @@
       <aside class="sidebar">
         <div class="brand"><img src="/logo-app.png?v=1" alt="e-keuangan"><div><b>e-keuangan</b><span>DLH Kab. Bengkalis</span></div><button class="icon-btn collapse-btn" data-act="toggle-nav" title="${S.collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}">${ic(S.collapsed ? 'chevR' : 'chevL')}</button></div>
         <div class="menu-label"><span>Menu</span></div>
-        <nav class="nav">${NAV.map(([id, label0, icon]) => { const label = id === 'dpa' ? dpaJenis() : label0;
+        <nav class="nav">${NAV.map(([id, label0, icon]) => { const label = id === 'dpa' ? dpaJenis() : id === 'laporan' ? lapLabel() : label0;
           return `<a href="#/${id}" class="${id === active ? 'active' : ''}" title="${label}">${ic(icon)}<span>${label}</span></a>`; }).join('')}</nav>
         <nav class="nav nav-bottom">${isAdmin() ? NAV_BAWAH.map(([id, label, icon]) =>
           `<a href="#/${id}" class="${id === active ? 'active' : ''}" title="${label}">${ic(icon)}<span>${label}</span></a>`).join('') : ''}</nav>
@@ -2173,7 +2175,7 @@
       <div class="rep${r.rfk ? '' : ' nb'}" data-rep="${r.id}"><div class="ic clk" data-act="rep-view" title="Pratinjau">${ic(r.rfk ? 'rfkrep' : 'doc')}</div>
         <div${r.rfk ? ' class="clk" data-act="rep-view" title="Buka pratinjau"' : ''}><b>${esc(r.judul)}</b><p>${esc(r.desc)}</p></div>
         ${r.rfk ? `<div class="acts">${r.bulan ? `<select class="input" data-bulan style="width:150px;height:36px">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === defBulan ? 'selected' : ''}>${n}${saved.has(i + 1) ? ' ✓' : ''}</option>`).join('')}</select>` : ''}</div>` : ''}</div>`).join('')}</div></div>`).join('');
-    $('#app').innerHTML = shell(rfkMode ? 'laporan-rfk' : 'laporan', rfkMode ? 'Laporan RFK' : 'Laporan BP/BPP',
+    $('#app').innerHTML = shell(rfkMode ? 'laporan-rfk' : 'laporan', rfkMode ? 'Laporan RFK' : lapLabel(),
       rfkMode ? 'Format cetak Laporan Realisasi Fisik dan Keuangan sesuai lembar Excel RFK (A4)' : 'Laporan, buku pembantu, dan jurnal Bendahara Pengeluaran / Bendahara Pengeluaran Pembantu', body);
     { const last = S.lastRep && $(`.rep[data-rep="${S.lastRep}"]`); if (last) { last.classList.add('rep-last'); last.scrollIntoView({ block: 'center' }); } }
     $$('[data-bulan]').forEach((el) => el.addEventListener('change', (e) => { S.rfkCetakBulan = Number(e.target.value); $$('[data-bulan]').forEach((o) => { o.value = e.target.value; }); }));
