@@ -2028,6 +2028,8 @@
     return `<table class="xl${detail ? ' detail' : ''}">${xlThead(withX)}<tbody>${rows.join('')}${xlTot(t, withX)}</tbody><tfoot><tr class="xl-end"><td colspan="${withX ? 16 : 15}"></td></tr></tfoot></table>`;
   }
 
+  // Akun BPP tidak memakai tiga lembar RFK ini (cakupan seluruh dinas / gaji)
+  const BPP_HIDE_RFK = ['rfk-tanpa-gaji', 'rfk-gaji', 'rfk-rekap-jenis'];
   const REPORTS = [
     // --- Laporan BP/BPP (sumber: dokumen anggaran & BKU)
     { id: 'dpa-rincian', grp: 'Penganggaran', judul: 'Rincian Anggaran & Realisasi per Sub Kegiatan dan Rekening', desc: 'Pagu DPA, realisasi SPJ, dan sisa sampai rekening belanja', o: 'landscape',
@@ -2188,7 +2190,7 @@
     let r2 = null;
     if (rfkMode) r2 = await loadRfk2();
     const HIDE_GRP = ['Penatausahaan & Pembukuan', 'Jurnal & Laporan Keuangan'];
-    const list = REPORTS.filter((r) => !!r.rfk === !!rfkMode && !HIDE_GRP.includes(r.grp));
+    const list = REPORTS.filter((r) => !!r.rfk === !!rfkMode && !HIDE_GRP.includes(r.grp) && !(myBagian() && BPP_HIDE_RFK.includes(r.id)));
     const groups = [...new Set(list.map((r) => r.grp))];
     const saved = new Set((r2?.real || []).filter((x) => x[2] || x[3]).map((x) => x[1]));
     const defBulan = r2 ? (S.rfkCetakBulan || lastBulan(r2)) : 0;
@@ -2282,7 +2284,7 @@
   async function pageCetak(id, params) {
     const rep = REPORTS.find((r) => r.id === id);
     S.lastRep = id;
-    if (!rep) { location.hash = '#/laporan'; return; }
+    if (!rep || (myBagian() && BPP_HIDE_RFK.includes(id))) { location.hash = rep && rep.rfk ? '#/laporan-rfk' : '#/laporan'; return; }
     const d = await loadApp();
     const ctx = {};
     if (rep.bp) {
