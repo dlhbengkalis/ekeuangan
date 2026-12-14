@@ -618,7 +618,7 @@
     $('#app').innerHTML = shell('bku', 'Buku Kas Umum (BKU)', '', `
       ${warn.length || unm.length ? `<div class="note warn">${warn.map(esc).join('<br>')}${unm.length ? `<br>Tidak ada di DPA: ${unm.join('; ')}` : ''}</div>` : ''}
       <div class="toolbar tb-sm">
-        <select class="input" id="ib-buku" style="width:260px">${bukuOpts.map((b) => `<option value="${esc(b)}" ${b === (bukuEff()) ? 'selected' : ''}>${esc(bukuLabel(b))}</option>`).join('')}</select>
+        <select class="input" id="ib-buku" style="width:260px${myBagian() ? ';display:none' : ''}">${bukuOpts.map((b) => `<option value="${esc(b)}" ${b === (bukuEff()) ? 'selected' : ''}>${esc(bukuLabel(b))}</option>`).join('')}</select>
         <div class="search">${ic('search')}<input class="input" id="bku-q" placeholder="Cari no. BKU, uraian, kode, rekanan…" value="${esc(S.bkuQ || '')}"></div>
         <div class="grow"></div>${(() => { const bk = (S.app?.bku || []).filter((x) => x.penerimaan || x.pengeluaran); const sld = bk.length ? Number(bk[bk.length - 1].saldo) || 0 : Number(S.app?.bkuSaldoAwal) || 0; return `<span class="small" style="color:${sld < 0 ? '#dc2626' : '#1d4ed8'};font-weight:700">Saldo Rp. ${rp(sld)},00</span>`; })()}
         ${canWrite() ? `<button class="btn primary btn-xs" data-act="ibku-add">${ic('plus')} Tambah baris</button>` : ''}</div>
@@ -2316,7 +2316,7 @@
     const title = rep.noTitle || rep.noKop ? '' : `<div class="doc-title">${esc(rep.title ? rep.title() : rep.judul)}</div><div class="doc-sub">${esc(d.meta.opd.toUpperCase())} — Periode ${esc(d.meta.periode)}</div>`;
     $('#app').innerHTML = `<div class="print-page">
       <div class="print-bar"><a class="btn" href="${back}">${ic('back')} Kembali</a><b>${esc(rep.judul)}</b><div class="grow"></div>
-        ${rep.bp ? `<label class="small muted">Akun</label><select class="input" id="pp-akun" style="width:250px;height:36px">${['BP', ...(d.ibku?.pencatat || []).filter((p) => !window.LapBP.isBpBook(p)).sort()].map((b) => `<option value="${esc(b)}" ${b === ctx.buku ? 'selected' : ''}>${esc(b === 'BP' ? 'Bendahara Pengeluaran (BP)' : b)}</option>`).join('')}</select>
+        ${rep.bp ? `${myBagian() ? '' : '<label class="small muted">Akun</label>'}<select class="input" id="pp-akun" style="width:250px;height:36px${myBagian() ? ';display:none' : ''}">${(myBagian() ? [myBagian()] : ['BP', ...(d.ibku?.pencatat || []).filter((p) => !window.LapBP.isBpBook(p)).sort()]).map((b) => `<option value="${esc(b)}" ${b === ctx.buku ? 'selected' : ''}>${esc(b === 'BP' ? 'Bendahara Pengeluaran (BP)' : b)}</option>`).join('')}</select>
           <label class="small muted">Bulan</label><select class="input" id="pp-bln" style="width:150px;height:36px">${(d.ibku?.bulan || []).map((m) => `<option value="${m}" ${m === d.lap?.periode ? 'selected' : ''}>${BULAN[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}</option>`).join('')}</select>
           <label class="small muted">Tanggal tutup</label><input class="input" id="pp-tgl-bp" type="date" style="width:150px;height:36px" value="${esc(ctx.tgl)}">
           ${rep.id === 'bp-06' ? (() => { const o = window.LapBP.rincianOpts(d); return `<label class="small muted">Sub kegiatan</label><select class="input" id="pp-sub" style="width:260px;height:36px"><option value="">Semua sub kegiatan</option>${o.subs.map((x) => `<option value="${esc(x.kode)}" ${x.kode === ctx.sub ? 'selected' : ''}>${esc(x.kode)} — ${esc(x.nama)}</option>`).join('')}</select>
