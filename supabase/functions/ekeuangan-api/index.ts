@@ -697,7 +697,7 @@ export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts
     if (buku !== 'BP' && buku !== 'ALL') {
       // BPP: saldo awal buku = saldo awal Kas + Bank + Panjar milik pencatat itu
       const mine = Object.keys(BKS).find((n) => n.trim().toLowerCase() === buku.trim().toLowerCase());
-      if (mine) { const b = BKS[mine]; let sd = b.kas.lalu + b.bank.lalu + b.pgu.lalu + b.ptu.lalu; doc.bkuSaldoAwal = sd; for (const r of doc.bku) { sd += r.penerimaan - r.pengeluaran; r.saldo = sd; } }
+      if (mine) { const b = BKS[mine]; doc.bukuSaldo = { saldo: b.kas.saldo + b.bank.saldo + b.pgu.saldo + b.ptu.saldo, panjar: Math.abs(b.pgu.saldo + b.ptu.saldo), kas: b.kas.saldo, bank: b.bank.saldo }; let sd = b.kas.lalu + b.bank.lalu + b.pgu.lalu + b.ptu.lalu; doc.bkuSaldoAwal = sd; for (const r of doc.bku) { sd += r.penerimaan - r.pengeluaran; r.saldo = sd; } }
     }
     doc.lap = {
       periode, buku, books: BKS, pejabat: base.pejabat || [], led: ledgerBooks(lines, base, periode, buku, BKS), adm: admBlock(lines, base, periode, buku),

@@ -274,11 +274,17 @@
     <div class="mcard primary"><span class="mic">${ic('clipcheck')}</span><div class="mtx"><div class="top">Fisik</div><div class="lbl">s.d. ${bln}</div></div><div class="val">${fisik}</div></div>`;
   async function pageDashboard() {
     const d = await loadApp();
-    const rk = d.ringkasan, res = d.resume || {};
+    let rk = d.ringkasan, res = d.resume || {};
+    const mb = myBagian(); // akun BPP: dashboard hanya untuk bidangnya
+    if (mb) {
+      const bd = (d.bidang || []).find((b) => normS(b.nama) === normS(mb)) || {};
+      rk = { pagu: bd.pagu || 0, realSd: bd.sd || 0, sisa: bd.sisa || 0, persen: bd.persen || 0 };
+      res = { Saldo: { sd: d.bukuSaldo?.saldo || 0 }, 'Saldo Panjar': { sd: d.bukuSaldo?.panjar || 0 } };
+    }
     const bidNm = (n) => (/bendahara pengeluaran/i.test(String(n || '')) ? 'Sekretariat' : n);
     const BID_ORD = ['sekretariat', 'tata lingkungan', 'sampah', 'penaatan', 'pengendalian pencemaran'];
     const bidRank = (n) => { const i = BID_ORD.findIndex((k) => String(bidNm(n) || '').toLowerCase().includes(k)); return i < 0 ? 99 : i; };
-    const bidang = (d.bidang || []).slice().sort((a, b) => bidRank(a.nama) - bidRank(b.nama) || b.pagu - a.pagu);
+    const bidang = (d.bidang || []).filter((b) => !mb || normS(b.nama) === normS(mb)).slice().sort((a, b) => bidRank(a.nama) - bidRank(b.nama) || b.pagu - a.pagu);
 
     const ibi = d.ibku;
     let periodeCtl = '';
@@ -295,7 +301,7 @@
       <div class="dash2">
         <div class="dcol">
           <div class="card dpagu">
-            <div class="dpagu-top"><span class="dico green">${ic('bank')}</span><div><div class="dt">Pagu Anggaran ${esc(d.meta.opd)}</div><div class="big">Rp ${rp(rk.pagu)}</div></div></div>
+            <div class="dpagu-top"><span class="dico green">${ic('bank')}</span><div><div class="dt">Pagu Anggaran ${esc(mb || d.meta.opd)}</div><div class="big">Rp ${rp(rk.pagu)}</div></div></div>
             <div class="real-grid">
               <span>Terealisasi (SPJ)</span><b>Rp ${rp(rk.realSd)}</b><span class="pill up">${pc(rk.persen)}%</span>
               <span>Sisa Anggaran</span><b>Rp ${rp(rk.sisa)}</b><span></span>
@@ -335,10 +341,11 @@
     }
     loadRfk2().then((r) => {
       const b = lastBulan(r);
-      const t = RC.compute(r.master, r.idx, b);
+      const kodeBid = mb ? new Set((d.subkegiatan || []).filter((x) => normS(x.bidang) === normS(mb)).map((x) => x.kode)) : null;
+      const t = RC.compute(r.master, r.idx, b, kodeBid ? { filter: (s) => kodeBid.has(s.kode) } : {});
       const el = $('#rfk-cards'); if (!el) return;
       el.innerHTML = rfkCards(BULAN[b - 1], pc(t.keu) + '%', pc(t.fisik) + '%');
-      renderCocokBku(r);
+      if (!mb) renderCocokBku(r);
     }).catch(() => {});
   }
   // Pemberitahuan kecocokan Realisasi Fisik dan Keuangan (RFK) dengan BKU s.d. periode BKU terakhir
