@@ -128,7 +128,7 @@
   const isAdmin = () => role() === 'admin';
   // BPP: buku dan penulisan BKU dibatasi pada bidangnya sendiri (users.bagian = nama bagian pada master BP/BPP)
   const myBagian = () => (role() === 'bpp' ? String(S.session?.user?.bagian || '') : '');
-  const bukuEff = () => myBagian() || bukuEff();
+  const bukuEff = () => myBagian() || S.buku || 'BP';
 
   // ------------------------------------------------------------------ toast & modal
   let toastT;
