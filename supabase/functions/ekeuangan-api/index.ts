@@ -786,6 +786,14 @@ async function pptkScope(u: Any): Promise<Set<string> | null> {
   const d = await buildDoc();
   return new Set((d.subkegiatan || []).filter((s: Any) => normNm(s.pptk) === nm).map((s: Any) => String(s.kode)));
 }
+/** Lingkup RFK: PPTK = sub kegiatan miliknya; BPP = sub kegiatan pada bidangnya (users.bagian = nama bidang). Null = tanpa batas. */
+async function rfkScope(u: Any): Promise<Set<string> | null> {
+  if (u.role === 'pptk') return await pptkScope(u);
+  if (u.role !== 'bpp') return null;
+  const b = normNm(bppBagian(u));
+  const d = await buildDoc();
+  return new Set((d.subkegiatan || []).filter((s: Any) => normNm(s.bidang) === b).map((s: Any) => String(s.kode)));
+}
 /** Saring dokumen /api/app untuk PPTK: hanya sub kegiatan miliknya; agregat dihitung ulang, data kas/BKU gabungan dikosongkan. */
 function scopeDocPptk(d: Any, sc: Set<string>): Any {
   const subs = (d.subkegiatan || []).filter((s: Any) => sc.has(String(s.kode)));
@@ -1220,6 +1228,8 @@ async function handle(req: Request): Promise<Response> {
   }
 
   // ----- RFK (Laporan Realisasi Fisik dan Keuangan) — hanya baca
+  if ((path === '/api/rfk' || (seg[1] === 'rfk' && (seg[2] === 'sheet' || seg[2] === 'input'))) && (me.role === 'bpp' || me.role === 'pptk'))
+    throw new HttpError(403, 'Data RFK gabungan tidak tersedia untuk peran ini.');
   if (path === '/api/rfk' && m === 'GET') {
     const rows = await sql`select doc from ekeuangan.rfk_doc where id = 1`;
     if (!rows.length) throw new HttpError(503, 'Data RFK belum dimuat.');
@@ -1268,10 +1278,12 @@ async function handle(req: Request): Promise<Response> {
       const master = await loadMaster();
       const { sums, tak, ada } = await hitungBku(master);
       if (!ada.length) throw new HttpError(400, 'Belum ada data BKU pada tahun anggaran ini.');
-      const rows = await sql`select rek_key, bulan, fisik, keuangan from ekeuangan.rfk_real where bulan in ${sql(ada)}`;
+      const scS = await rfkScope(me);
+      const inScope = (key: string) => !scS || (master.items as Any[]).some((x: Any) => x.lv === 'R' && x.key === key && scS.has(String(x.sub)));
+      const rows = (await sql`select rek_key, bulan, fisik, keuangan from ekeuangan.rfk_real where bulan in ${sql(ada)}`).filter((r: Any) => inScope(r.rek_key));
       const cur = new Map<string, Any>(rows.map((r: Any) => [`${r.rek_key}|${r.bulan}`, r]));
       const todo: { key: string; bulan: number; f: number; k: number; lama: number }[] = [];
-      const keys = new Set<string>([...sums.keys(), ...rows.map((r: Any) => r.rek_key)]);
+      const keys = new Set<string>([...sums.keys()].filter(inScope).concat(rows.map((r: Any) => r.rek_key)));
       for (const key of keys) for (const bulan of ada) {
         const baru = Math.round(((sums.get(key)?.[bulan - 1]) || 0) * 100) / 100;
         const o = cur.get(`${key}|${bulan}`);
@@ -1330,7 +1342,7 @@ async function handle(req: Request): Promise<Response> {
       } catch (_e) { /* tanpa data BKU: isian manual saja */ }
       const real: Any[] = [];
       for (const [key, c] of cell) for (let m = 0; m < 12; m++) if (c.f[m] || c.k[m]) real.push([key, m + 1, c.f[m], c.k[m]]);
-      const scR = await pptkScope(me);
+      const scR = await rfkScope(me);
       if (scR) {
         const items: Any[] = []; const keepR = new Set<string>();
         let P: Any = null, K: Any = null, pDone = false, kDone = false, curS = false;
@@ -1358,7 +1370,7 @@ async function handle(req: Request): Promise<Response> {
       const master = await loadMaster();
       const key = str(b.key, 80);
       if (!(master.items || []).some((x: Any) => x.lv === 'R' && x.key === key)) throw new HttpError(400, 'Rekening tidak dikenal.');
-      { const scW = await pptkScope(me); if (scW && !(master.items || []).some((x: Any) => x.lv === 'R' && x.key === key && scW.has(String(x.sub)))) throw new HttpError(403, 'Rekening ini bukan milik sub kegiatan Anda.'); }
+      { const scW = await rfkScope(me); if (scW && !(master.items || []).some((x: Any) => x.lv === 'R' && x.key === key && scW.has(String(x.sub)))) throw new HttpError(403, 'Rekening ini bukan milik sub kegiatan/bidang Anda.'); }
       const list = Array.isArray(b.pekerjaan) ? b.pekerjaan : [];
       if (list.length > 50) throw new HttpError(400, 'Terlalu banyak pekerjaan.');
       const num = (v: unknown, max: number) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= max ? n : 0; };
@@ -1376,7 +1388,7 @@ async function handle(req: Request): Promise<Response> {
       const b = await body();
       const master = await loadMaster();
       const sub = str(b.sub, 40), tw = Number(b.triwulan);
-      { const scW = await pptkScope(me); if (scW && !scW.has(sub)) throw new HttpError(403, 'Sub kegiatan ini bukan milik Anda.'); }
+      { const scW = await rfkScope(me); if (scW && !scW.has(sub)) throw new HttpError(403, 'Sub kegiatan ini bukan milik Anda.'); }
       if (!Number.isInteger(tw) || tw < 1 || tw > 4) throw new HttpError(400, 'Triwulan harus 1–4.');
       const reks = new Map<string, Any>((master.items || []).filter((x: Any) => x.lv === 'R' && x.sub === sub).map((x: Any) => [x.key, x]));
       if (!reks.size) throw new HttpError(400, 'Sub kegiatan tidak dikenal.');
