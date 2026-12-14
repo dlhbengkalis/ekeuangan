@@ -1914,6 +1914,10 @@ async function handle(req: Request): Promise<Response> {
   // ----- penatausahaan / SPPD (master perjalanan dinas, terpisah dari input BKU)
   if (seg[1] === 'penatausahaan' && seg[2] === 'sppd') {
     const key = seg[3];
+    const bkuDpaOfSppd = async () => {
+      const rs = await sql`select sppd_id, kode_dpa from ekeuangan.bku_line where sppd_id is not null and kode_dpa <> ''`;
+      return new Map<string, string>(rs.map((r: Any) => [String(r.sppd_id), String(r.kode_dpa)]));
+    };
     const sppdRow = (r: Any) => ({
       id: r.id, jenis: r.jenis, noBku: r.no_bku, namaPegawai: r.nama_pegawai, keperluan: r.keperluan, instansiTujuan: r.instansi_tujuan, kotaTujuan: r.kota_tujuan,
       sptNo: r.spt_no, sptTgl: iso(r.spt_tgl), sppdNo: r.sppd_no, berangkat: iso(r.berangkat), kembali: iso(r.kembali), uangHarian: Number(r.uang_harian),
@@ -1924,11 +1928,23 @@ async function handle(req: Request): Promise<Response> {
     });
     if (!key && m === 'GET') {
       const rows = await sql`select * from ekeuangan.sppd order by berangkat nulls last, urut`;
-      const scS = await pptkScope(me);
-      const out = rows.map(sppdRow).filter((x: Any) => !scS || scS.has(String(x.laporan?.subKode || '')));
+      const scS = await rfkScope(me);
+      let out = rows.map(sppdRow);
+      if (scS) { // sub kegiatan SPPD = isian laporan, atau kode DPA baris BKU yang terhubung (sama seperti tampilan klien)
+        const dpa = await bkuDpaOfSppd();
+        out = out.filter((x: Any) => scS.has(String(x.laporan?.subKode || dpa.get(String(x.id)) || '')));
+      }
       return json(req, { rows: out });
     }
-    requireRole(me, WRITE_ROLES);
+    requireRole(me, [...WRITE_ROLES]);
+    if (key && me.role === 'bpp') { // BPP hanya boleh mengubah SPPD milik bidangnya
+      const scG = (await rfkScope(me))!;
+      const row = (await sql`select laporan from ekeuangan.sppd where id = ${key}`)[0];
+      if (row) {
+        const eff = String(row.laporan?.subKode || (await bkuDpaOfSppd()).get(String(key)) || '');
+        if (!scG.has(eff)) throw new HttpError(403, 'SPPD ini bukan milik bidang Anda.');
+      }
+    }
     if (key && seg[4] === 'status' && m === 'PUT') {
       const b = await body();
       const st = ['Menunggu', 'Disetujui', 'Ditolak'].includes(b.status) ? b.status : null;
@@ -1940,6 +1956,7 @@ async function handle(req: Request): Promise<Response> {
     }
     if (key && seg[4] === 'laporan' && m === 'PUT') {
       const b = await body();
+      if (me.role === 'bpp' && str(b.subKode, 40) && !(await rfkScope(me))!.has(str(b.subKode, 40))) throw new HttpError(403, 'Sub kegiatan itu bukan milik bidang Anda.');
       const lap = {
         ringkasan: str(b.ringkasan, 4000), hasil: str(b.hasil, 4000), tindakLanjut: str(b.tindakLanjut, 4000), kesimpulan: str(b.kesimpulan, 4000),
         verifikasi: ['Belum Ada', 'Menunggu Verifikasi', 'Diverifikasi', 'Perlu Perbaikan'].includes(b.verifikasi) ? b.verifikasi : 'Menunggu Verifikasi',
