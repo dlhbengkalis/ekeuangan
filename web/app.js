@@ -1999,7 +1999,7 @@
     <td class="num nb-r">${fmtVol(o.out)}</td><td class="sat">${esc(o.sat || '')}</td><td class="num">${fmtNum(n.tertimbang, 2)}</td><td class="num">${fmtNum(n.keu, 2)}</td><td class="num">${fmtNum(n.rp)}</td>
     <td class="num">${fmtNum(n.tFisik, 2)}</td><td class="num">${fmtNum(n.tKeu, 2)}</td>${o.withX ? `<td class="x">${o.x || ''}</td>` : ''}<td class="num">${fmtNum(n.sisa)}</td></tr>`;
   // baris keterangan (lokasi, pekerjaan, PA/PPTK) — hanya kolom uraian & volume terisi
-  const xlInfo = (label, withX, o = {}) => `<tr class="xl-i"><td></td><td>${label}</td><td></td><td class="num nb-r">${o.vol ? fmtVol(o.vol) : ''}</td><td class="sat">${esc(o.sat || '')}</td>${'<td></td>'.repeat(9)}${withX ? `<td class="x">${o.x || ''}</td>` : ''}<td></td></tr>`;
+  const xlInfo = (label, withX, o = {}) => `<tr class="xl-i"><td></td><td>${label}</td><td></td><td class="num nb-r">${o.vol ? fmtVol(o.vol) : ''}</td><td class="sat">${esc(o.sat || '')}</td><td></td><td></td><td class="nb-r"></td><td class="sat"></td>${'<td></td>'.repeat(5)}${withX ? `<td class="x">${o.x || ''}</td>` : ''}<td></td></tr>`;
   const xlTot = (t, withX) => `<tr class="xl-tot"><td></td><td>JUMLAH</td><td class="num">${fmtNum(t.pagu)}</td><td class="nb-r"></td><td class="sat"></td><td></td><td class="num">${fmtNum(t.fisik, 2)}</td><td class="nb-r"></td><td class="sat"></td><td></td>
     <td class="num">${fmtNum(t.keu, 2)}</td><td class="num">${fmtNum(t.rp)}</td><td class="num">${fmtNum(t.tFisik, 2)}</td><td class="num">${fmtNum(t.tKeu, 2)}</td>${withX ? '<td></td>' : ''}<td class="num">${fmtNum(t.sisa)}</td></tr>`;
   function rfkXlTable(t, { detail, withX }) {
@@ -2020,7 +2020,7 @@
           }
           { const pa = paOf(s); if (pa?.nama) { paIdx = rows.length; rows.push(xlInfo(xlLabel(pa.label || 'PA', pa.nama), withX)); } }
           rows.push(xlInfo(xlLabel('PPTK', pptkNama(s.pptk)), withX));
-          rows.push(`<tr class="xl-gap">${'<td></td>'.repeat(withX ? 16 : 15)}</tr>`);
+          rows.push(`<tr class="xl-gap">${Array.from({ length: withX ? 16 : 15 }, (_, i) => (i === 3 || i === 7 ? '<td class="nb-r"></td>' : i === 4 || i === 8 ? '<td class="sat"></td>' : '<td></td>')).join('')}</tr>`);
           grpStart = rows.length;
         }
       }
