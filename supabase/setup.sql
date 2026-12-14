@@ -20,7 +20,7 @@ create table if not exists ekeuangan.users (
   username text not null unique,
   nip text not null default '',
   jabatan text not null default '',
-  role text not null check (role in ('admin', 'bendahara', 'pptk', 'viewer')),
+  role text not null check (role in ('admin', 'bendahara', 'bpp', 'pptk', 'viewer')),
   opd text not null default 'Dinas Lingkungan Hidup',
   aktif boolean not null default true,
   pass_hash text not null,

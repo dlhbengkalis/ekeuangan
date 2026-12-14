@@ -769,9 +769,9 @@ const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS')
   || 'https://ekeuangan.dlhbengkalis.id,http://127.0.0.1:4120,http://localhost:4120,http://127.0.0.1:4173,http://localhost:4173')
   .split(',').map((s) => s.trim()).filter(Boolean);
 const SESSION_HOURS = 8;
-const WRITE_ROLES = ['admin', 'bendahara'];
+const WRITE_ROLES = ['admin', 'bendahara', 'bpp'];
 const ROLES: Record<string, string> = {
-  admin: 'Administrator', bendahara: 'Bendahara Pengeluaran', pptk: 'PPTK', viewer: 'Pimpinan / Viewer',
+  admin: 'Administrator', bendahara: 'Bendahara Pengeluaran', bpp: 'Bendahara Pengeluaran Pembantu', pptk: 'PPTK', viewer: 'Pimpinan / Viewer',
 };
 const BKU_PREFIX = 'BKU/DLH-B02';
 
@@ -1219,7 +1219,7 @@ async function handle(req: Request): Promise<Response> {
     };
     if (seg[3] === 'sinkron-bku' && seg.length === 4 && m === 'POST') {
       // samakan realisasi KEUANGAN RFK (isian tersimpan) dengan belanja BKU untuk bulan yang sudah punya BKU; fisik tidak diubah
-      requireRole(me, ['admin', 'bendahara']);
+      requireRole(me, WRITE_ROLES);
       const master = await loadMaster();
       const { sums, tak, ada } = await hitungBku(master);
       if (!ada.length) throw new HttpError(400, 'Belum ada data BKU pada tahun anggaran ini.');
@@ -1291,7 +1291,7 @@ async function handle(req: Request): Promise<Response> {
       });
     }
     if (seg[3] === 'pekerjaan' && seg.length === 4 && m === 'PUT') {
-      requireRole(me, ['admin', 'bendahara', 'pptk']);
+      requireRole(me, [...WRITE_ROLES, 'pptk']);
       const b = await body();
       const master = await loadMaster();
       const key = str(b.key, 80);
@@ -1309,7 +1309,7 @@ async function handle(req: Request): Promise<Response> {
       return json(req, { ok: true });
     }
     if (seg[3] === 'real' && seg.length === 4 && m === 'PUT') {
-      requireRole(me, ['admin', 'bendahara', 'pptk']);
+      requireRole(me, [...WRITE_ROLES, 'pptk']);
       const b = await body();
       const master = await loadMaster();
       const sub = str(b.sub, 40), tw = Number(b.triwulan);
@@ -1364,7 +1364,7 @@ async function handle(req: Request): Promise<Response> {
       });
     }
     if (seg.length === 4 && m === 'PUT') {
-      requireRole(me, ['admin', 'bendahara', 'pptk']);
+      requireRole(me, [...WRITE_ROLES, 'pptk']);
       const b = await body();
       const list = Array.isArray(b.rows) ? b.rows : [];
       if (!list.length || list.length > 500) throw new HttpError(400, 'Data RFK kosong atau terlalu banyak.');

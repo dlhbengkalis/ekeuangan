@@ -123,8 +123,8 @@
   };
 
   const role = () => S.session?.user?.role || '';
-  const canWrite = () => ['admin', 'bendahara'].includes(role());
-  const canRfk = () => ['admin', 'bendahara', 'pptk'].includes(role());
+  const canWrite = () => ['admin', 'bendahara', 'bpp'].includes(role());
+  const canRfk = () => ['admin', 'bendahara', 'bpp', 'pptk'].includes(role());
   const isAdmin = () => role() === 'admin';
 
   // ------------------------------------------------------------------ toast & modal
@@ -1750,7 +1750,7 @@
         <td><div class="row-actions"><button class="icon-btn" title="Ubah" data-act="user-edit">${ic('edit')}</button><button class="icon-btn" title="Atur ulang kata sandi" data-act="user-pass">${ic('key')}</button>
         ${u.id !== S.session.user.id ? `<button class="icon-btn" title="Hapus" data-act="user-del">${ic('trash')}</button>` : ''}</div></td></tr>`).join('')}</tbody></table></div>`);
   }
-  const ROLES = [['admin', 'Administrator'], ['bendahara', 'Bendahara Pengeluaran'], ['pptk', 'PPTK'], ['viewer', 'Pimpinan / Viewer']];
+  const ROLES = [['admin', 'Administrator'], ['bendahara', 'Bendahara Pengeluaran'], ['bpp', 'Bendahara Pengeluaran Pembantu'], ['pptk', 'PPTK'], ['viewer', 'Pimpinan / Viewer']];
   function userForm(u) {
     const isNew = !u;
     modal(isNew ? 'Tambah Pengguna' : 'Ubah Pengguna', `
