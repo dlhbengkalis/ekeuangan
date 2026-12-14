@@ -1260,7 +1260,9 @@ async function handle(req: Request): Promise<Response> {
       const sums = new Map<string, number[]>();
       const tak: number[] = Array(12).fill(0);
       const ada = new Set<number>();
+      const penB = me.role === 'bpp' ? normNm(bppBagian(me)) : '';
       for (const l of (await loadIbku()).lines) {
+        if (penB && normNm(l.pencatat) !== penB) continue; // BPP: hanya BKU bidangnya sendiri
         if (!String(l.tanggal).startsWith(String(ta))) continue;
         const mo = Number(String(l.tanggal).slice(5, 7));
         if (mo >= 1 && mo <= 12) ada.add(mo);
@@ -1356,7 +1358,7 @@ async function handle(req: Request): Promise<Response> {
         }
         master.items = items;
         const f2 = (a: Any[]) => a.filter((x) => keepR.has(x[0]));
-        return json(req, { master, real: f2(real), realManual: f2(realManual), bku: f2(bku), bkuAmt: f2(bkuAmt), bkuTak: [], bkuBulan,
+        return json(req, { master, real: f2(real), realManual: f2(realManual), bku: f2(bku), bkuAmt: f2(bkuAmt), bkuTak: me.role === 'bpp' ? bkuTak : [], bkuBulan,
           terakhir: last ? { diubah: last.diubah, oleh: last.oleh } : null });
       }
       return json(req, {

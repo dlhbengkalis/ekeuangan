@@ -348,7 +348,7 @@
       const t = RC.compute(r.master, r.idx, b, kodeBid ? { filter: (s) => kodeBid.has(s.kode) } : {});
       const el = $('#rfk-cards'); if (!el) return;
       el.innerHTML = rfkCards(BULAN[b - 1], pc(t.keu) + '%', pc(t.fisik) + '%');
-      if (!mb && !mp) renderCocokBku(r);
+      if (!mp) renderCocokBku(r);
     }).catch(() => {});
   }
   // Pemberitahuan kecocokan Realisasi Fisik dan Keuangan (RFK) dengan BKU s.d. periode BKU terakhir
