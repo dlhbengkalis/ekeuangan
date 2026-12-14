@@ -770,6 +770,13 @@ const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS')
   .split(',').map((s) => s.trim()).filter(Boolean);
 const SESSION_HOURS = 8;
 const WRITE_ROLES = ['admin', 'bendahara', 'bpp'];
+/** BPP hanya boleh mengelola buku bidangnya sendiri (users.bagian = nama pencatat/bagian pada master BP/BPP). */
+const bppBagian = (u: Any): string | null => {
+  if (u.role !== 'bpp') return null;
+  const b = String(u.bagian || '').trim();
+  if (!b) throw new HttpError(403, 'Akun BPP belum dikaitkan dengan bidang. Hubungi administrator.');
+  return b;
+};
 const ROLES: Record<string, string> = {
   admin: 'Administrator', bendahara: 'Bendahara Pengeluaran', bpp: 'Bendahara Pengeluaran Pembantu', pptk: 'PPTK', viewer: 'Pimpinan / Viewer',
 };
@@ -815,7 +822,7 @@ const int = (v: unknown) => {
 function userJson(u: Any) {
   return {
     id: Number(u.id), nama: u.nama, username: u.username, nip: u.nip || '', jabatan: u.jabatan || '',
-    role: u.role, roleLabel: ROLES[u.role] || u.role, opd: u.opd || '', aktif: !!u.aktif,
+    role: u.role, roleLabel: ROLES[u.role] || u.role, bagian: u.bagian || '', opd: u.opd || '', aktif: !!u.aktif,
     dibuat: u.dibuat, terakhirMasuk: u.terakhir_masuk,
     pangkat: u.pangkat || '', email: u.email || '', telepon: u.telepon || '', foto: u.foto || '',
   };
@@ -1713,15 +1720,18 @@ async function handle(req: Request): Promise<Response> {
     const sub = seg[3];
     if (!sub && m === 'GET') {
       const bulan = url.searchParams.get('bulan');
-      const pen = url.searchParams.get('pencatat');
+      const bpp = bppBagian(me);
+      const pen = bpp || url.searchParams.get('pencatat');
       const ib = await loadIbku();
       const periode = ibkuPeriode(ib.lines, bulan || allBulan(ib).pop());
       let lines = ib.lines.filter((l) => String(l.tanggal).slice(0, 7) === periode);
       if (pen && pen !== 'ALL') lines = lines.filter((l) => (pen === 'BP' ? l.pencatat === BP_NAME : l.pencatat === pen));
-      return json(req, { periode, bulan: allBulan(ib), periodeKosong: ib.extra, pencatat: [...new Set(ib.lines.map((l) => l.pencatat))].sort(), lines });
+      return json(req, { periode, bulan: allBulan(ib), periodeKosong: ib.extra, pencatat: bpp ? [bpp] : [...new Set(ib.lines.map((l) => l.pencatat))].sort(), lines });
     }
     requireRole(me, WRITE_ROLES);
+    const bppB = bppBagian(me);
     if (sub === 'periode') {
+      if (bppB) throw new HttpError(403, 'Periode BKU hanya dapat diatur oleh Bendahara Pengeluaran atau administrator.');
       const b = await body();
       const ymv = String(b.periode || url.searchParams.get('periode') || '');
       const mt = ymv.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
@@ -1765,6 +1775,7 @@ async function handle(req: Request): Promise<Response> {
         nilaiSp2d: Math.max(0, int(b.nilaiSp2d)), nilaiSpjPajak: Math.max(0, int(b.nilaiSpjPajak)), ntpn: str(b.ntpn, 40), billing: str(b.billing, 40),
         kodeAkun: str(b.kodeAkun, 20), kodeJenisPajak: str(b.kodeJenisPajak, 20), rekanan: str(b.rekanan, 200), npwp: str(b.npwp, 40), sppdId: str(b.sppdId, 60) || null,
       };
+      if (bppB) r.pencatat = bppB;
       if (!r.tanggal) throw new HttpError(400, 'Tanggal wajib diisi.');
       if (!IBKU_KATEGORI.includes(r.kategori)) throw new HttpError(400, 'Kategori transaksi tidak dikenal.');
       if (r.mk !== 'M' && r.mk !== 'K') throw new HttpError(400, 'M/K harus M (penerimaan) atau K (pengeluaran).');
@@ -1806,6 +1817,7 @@ async function handle(req: Request): Promise<Response> {
     }
     if (sub && m === 'PUT') {
       const { r } = await readLine();
+      if (bppB && !(await sql`select 1 from ekeuangan.bku_line where id = ${sub} and pencatat = ${bppB}`).length) throw new HttpError(403, 'Baris ini bukan milik buku bidang Anda.');
       const upd = await sql`update ekeuangan.bku_line set no_bku = coalesce(nullif(${r.noBku}, ''), no_bku), tanggal = ${r.tanggal}, uraian = ${r.uraian}, jumlah = ${r.jumlah},
         kategori = ${r.kategori}, mk = ${r.mk}, kode_dpa = ${r.kodeDpa}, kode_belanja = ${r.kodeBelanja}, jenis_dana = ${r.jenisDana}, pencatat = ${r.pencatat},
         spm_no = ${r.spmNo}, spm_tgl = ${r.spmTgl}, sp2d_no = ${r.sp2dNo}, sp2d_tgl = ${r.sp2dTgl}, no_cek = ${r.noCek}, nilai_sp2d = ${r.nilaiSp2d},
@@ -1815,6 +1827,7 @@ async function handle(req: Request): Promise<Response> {
       return json(req, { ok: true });
     }
     if (sub && m === 'DELETE') {
+      if (bppB && !(await sql`select 1 from ekeuangan.bku_line where id = ${sub} and pencatat = ${bppB}`).length) throw new HttpError(403, 'Baris ini bukan milik buku bidang Anda.');
       const del = await sql`delete from ekeuangan.bku_line where id = ${sub} returning id`;
       if (!del.length) throw new HttpError(404, 'Baris IBKU tidak ditemukan.');
       return json(req, { ok: true });
@@ -2037,14 +2050,17 @@ async function handle(req: Request): Promise<Response> {
       const u = {
         nama: str(b.nama, 200), username: str(b.username, 60).toLowerCase(), nip: str(b.nip, 40),
         jabatan: str(b.jabatan, 200), role: str(b.role, 20), opd: str(b.opd, 200), aktif: b.aktif !== false,
+        bagian: str(b.bagian, 200),
       };
       const pw = String(b.password ?? '');
       if (!u.nama || !/^[a-z0-9._-]{3,60}$/.test(u.username)) throw new HttpError(400, 'Nama wajib diisi; username 3–60 karakter (huruf kecil, angka, titik, minus, garis bawah).');
       if (!ROLES[u.role]) throw new HttpError(400, 'Peran tidak dikenal.');
+      if (u.role === 'bpp' && !u.bagian) throw new HttpError(400, 'Pilih bidang untuk akun Bendahara Pengeluaran Pembantu.');
+      if (u.role !== 'bpp') u.bagian = '';
       if (pw.length < 8) throw new HttpError(400, 'Kata sandi minimal 8 karakter.');
       try {
-        const rows = await sql`insert into ekeuangan.users (nama, username, nip, jabatan, role, opd, aktif, pass_hash)
-          values (${u.nama}, ${u.username}, ${u.nip}, ${u.jabatan}, ${u.role}, ${u.opd}, ${u.aktif},
+        const rows = await sql`insert into ekeuangan.users (nama, username, nip, jabatan, role, bagian, opd, aktif, pass_hash)
+          values (${u.nama}, ${u.username}, ${u.nip}, ${u.jabatan}, ${u.role}, ${u.bagian}, ${u.opd}, ${u.aktif},
             extensions.crypt(${pw}, extensions.gen_salt('bf', 10))) returning *`;
         return json(req, { user: userJson(rows[0]) }, 201);
       } catch (e) {
@@ -2062,17 +2078,20 @@ async function handle(req: Request): Promise<Response> {
         nip: b.nip !== undefined ? str(b.nip, 40) : cur.nip,
         jabatan: b.jabatan !== undefined ? str(b.jabatan, 200) : cur.jabatan,
         role: b.role !== undefined ? str(b.role, 20) : cur.role,
+        bagian: b.bagian !== undefined ? str(b.bagian, 200) : (cur.bagian || ''),
         opd: b.opd !== undefined ? str(b.opd, 200) : cur.opd,
         aktif: b.aktif !== undefined ? !!b.aktif : cur.aktif,
       };
       if (!next.nama || !/^[a-z0-9._-]{3,60}$/.test(next.username)) throw new HttpError(400, 'Nama/username tidak valid.');
       if (!ROLES[next.role]) throw new HttpError(400, 'Peran tidak dikenal.');
+      if (next.role === 'bpp' && !next.bagian) throw new HttpError(400, 'Pilih bidang untuk akun Bendahara Pengeluaran Pembantu.');
+      if (next.role !== 'bpp') next.bagian = '';
       if (cur.role === 'admin' && cur.aktif && (next.role !== 'admin' || !next.aktif) && (await activeAdmins(id)) === 0) {
         throw new HttpError(400, 'Akun administrator terakhir tidak dapat dinonaktifkan atau diubah perannya.');
       }
       try {
         const rows = await sql`update ekeuangan.users set nama = ${next.nama}, username = ${next.username}, nip = ${next.nip},
-          jabatan = ${next.jabatan}, role = ${next.role}, opd = ${next.opd}, aktif = ${next.aktif} where id = ${id} returning *`;
+          jabatan = ${next.jabatan}, role = ${next.role}, bagian = ${next.bagian}, opd = ${next.opd}, aktif = ${next.aktif} where id = ${id} returning *`;
         if (!next.aktif) await sql`delete from ekeuangan.sessions where user_id = ${id}`;
         return json(req, { user: userJson(rows[0]) });
       } catch (e) {

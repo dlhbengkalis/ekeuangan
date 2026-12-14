@@ -115,7 +115,7 @@
   const loadApp = async (force) => {
     if (force) { S.rfk2 = null; S.ibku = null; } // RFK dan BKU mengikuti DPA: muat ulang setelah DPA berubah
     if (!S.app || force || (S.appTa || '') !== taNow()) {
-      const q = new URLSearchParams({ buku: S.buku || 'BP' }); if (S.bulan) q.set('bulan', S.bulan); if (taNow()) q.set('ta', taNow());
+      const q = new URLSearchParams({ buku: bukuEff() }); if (S.bulan) q.set('bulan', S.bulan); if (taNow()) q.set('ta', taNow());
       S.app = await api(`/api/app?${q}`); S.appTa = taNow();
       if (taNow() && S.app.taAktif && String(S.app.taAktif) !== taNow()) setTa(null);
     }
@@ -126,6 +126,9 @@
   const canWrite = () => ['admin', 'bendahara', 'bpp'].includes(role());
   const canRfk = () => ['admin', 'bendahara', 'bpp', 'pptk'].includes(role());
   const isAdmin = () => role() === 'admin';
+  // BPP: buku dan penulisan BKU dibatasi pada bidangnya sendiri (users.bagian = nama bagian pada master BP/BPP)
+  const myBagian = () => (role() === 'bpp' ? String(S.session?.user?.bagian || '') : '');
+  const bukuEff = () => myBagian() || bukuEff();
 
   // ------------------------------------------------------------------ toast & modal
   let toastT;
@@ -577,7 +580,7 @@
   const ymLabel = (ym) => { const [y, m] = String(ym).split('-'); return `${BULAN[Number(m) - 1] || ''} ${y}`; };
   const bukuLabel = (b) => (b === 'BP' ? 'Sekretariat' : b === 'ALL' ? 'Bendahara Pengeluaran (BP)' : b);
   const loadIbku = async () => {
-    const q = new URLSearchParams({ pencatat: S.buku || 'BP' }); if (S.bulan) q.set('bulan', S.bulan);
+    const q = new URLSearchParams({ pencatat: bukuEff() }); if (S.bulan) q.set('bulan', S.bulan);
     S.ibku = await api(`/api/penatausahaan/ibku?${q}`); return S.ibku;
   };
   async function pageIbku() {
@@ -588,7 +591,7 @@
     const rows = ib.lines.filter((l) => !q || [l.noBku, l.uraian, l.kategori, l.kodeDpa, l.kodeBelanja, l.rekanan, l.pencatat].join(' ').toLowerCase().includes(q));
     const PEN_ORD = ['tata lingkungan', 'sampah', 'penaatan', 'pengendalian pencemaran'];
     const penRank = (n) => { const i = PEN_ORD.findIndex((k) => String(n).toLowerCase().includes(k)); return i < 0 ? 99 : i; };
-    const bukuOpts = ['ALL', 'BP', ...ib.pencatat.filter((p) => p !== BP_NAME).sort((a, b) => penRank(a) - penRank(b) || String(a).localeCompare(String(b)))];
+    const bukuOpts = myBagian() ? [myBagian()] : ['ALL', 'BP', ...ib.pencatat.filter((p) => p !== BP_NAME).sort((a, b) => penRank(a) - penRank(b) || String(a).localeCompare(String(b)))];
     const warn = [...(info.peringatan || [])];
     const unm = (info.tidakTerpetakan || []).slice(0, 5).map((u) => `${esc(u.kode)} (${esc((u.noBku || []).join(', '))})`);
     const body = rows.map((l) => `<tr data-key="${esc(l.id)}">
@@ -605,7 +608,7 @@
     $('#app').innerHTML = shell('bku', 'Buku Kas Umum (BKU)', '', `
       ${warn.length || unm.length ? `<div class="note warn">${warn.map(esc).join('<br>')}${unm.length ? `<br>Tidak ada di DPA: ${unm.join('; ')}` : ''}</div>` : ''}
       <div class="toolbar tb-sm">
-        <select class="input" id="ib-buku" style="width:260px">${bukuOpts.map((b) => `<option value="${esc(b)}" ${b === (S.buku || 'BP') ? 'selected' : ''}>${esc(bukuLabel(b))}</option>`).join('')}</select>
+        <select class="input" id="ib-buku" style="width:260px">${bukuOpts.map((b) => `<option value="${esc(b)}" ${b === (bukuEff()) ? 'selected' : ''}>${esc(bukuLabel(b))}</option>`).join('')}</select>
         <div class="search">${ic('search')}<input class="input" id="bku-q" placeholder="Cari no. BKU, uraian, kode, rekanan…" value="${esc(S.bkuQ || '')}"></div>
         <div class="grow"></div>${(() => { const bk = (S.app?.bku || []).filter((x) => x.penerimaan || x.pengeluaran); const sld = bk.length ? Number(bk[bk.length - 1].saldo) || 0 : Number(S.app?.bkuSaldoAwal) || 0; return `<span class="small" style="color:${sld < 0 ? '#dc2626' : '#1d4ed8'};font-weight:700">Saldo Rp. ${rp(sld)},00</span>`; })()}
         ${canWrite() ? `<button class="btn primary btn-xs" data-act="ibku-add">${ic('plus')} Tambah baris</button>` : ''}</div>
@@ -635,7 +638,7 @@
       ${sec('TRANSAKSI')}
       <div class="field"><label>Kategori transaksi</label><select class="input" name="kategori">${IBKU_KAT.map((k) => `<option ${k === (l?.kategori || 'Transaksi Non Tunai') ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div>
       <div class="field c2"><label>LS atau UP/GU/TU</label><select class="input" name="jenisDana"><option value="">—</option>${IBKU_JENIS.map((j) => `<option ${j === l?.jenisDana ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
-      <div class="field c6"><label>Pencatatan dilakukan oleh (otomatis)</label><input class="input" name="pencatat" list="ib-pen" value="${v('pencatat', S.buku && !['BP', 'ALL'].includes(S.buku) ? S.buku : BP_NAME)}"><datalist id="ib-pen">${pencatat.map((p) => `<option value="${esc(p)}">`).join('')}</datalist></div>
+      <div class="field c6"><label>Pencatatan dilakukan oleh (otomatis)</label><input class="input" name="pencatat" list="ib-pen" ${myBagian() ? 'readonly title="Dikunci sesuai bidang Anda"' : ''} value="${myBagian() ? esc(myBagian()) : v('pencatat', S.buku && !['BP', 'ALL'].includes(S.buku) ? S.buku : BP_NAME)}"><datalist id="ib-pen">${pencatat.map((p) => `<option value="${esc(p)}">`).join('')}</datalist></div>
       <div class="field"><label>Kode DPA (sub kegiatan)</label><select class="input" name="kodeDpa"><option value="">—</option>${subOpts}</select></div>
       <div class="field"><label>Kode belanja</label><select class="input" name="kodeBelanja">${rekOpts(l?.kodeDpa, l?.kodeBelanja)}</select></div>
       ${fld('Nama rekanan / penyedia / wajib pajak', 'rekanan', `value="${v('rekanan')}"`)}
@@ -1230,7 +1233,7 @@
       const rekOpts = (sk, sel) => `<option value="">—</option>${(d.subkegiatan.find((x) => x.kode === sk)?.belanja || []).filter((b) => String(b.kode).startsWith(SPPD_KB)).map((b) => `<option value="${esc(b.kode)}" ${b.kode === sel ? 'selected' : ''}>${esc(b.kode)} — ${esc((b.nama || '').slice(0, 80))}</option>`).join('')}`;
       const uraian = `Pembayaran biaya perjalanan dinas An. ${mm.namaPegawai || ''} dalam rangka ${mm.keperluan || ''}${mm.kotaTujuan ? ' Kecamatan ' + mm.kotaTujuan : ''}${mm.sppdNo ? ' dasar SPD Nomor : ' + mm.sppdNo : ''}`.replace(/\s+/g, ' ').trim();
       const total = sppdTotal(mm).total;
-      const pen0 = esc(S.buku && !['BP', 'ALL'].includes(S.buku) ? S.buku : BP_NAME);
+      const pen0 = esc(myBagian() || (S.buku && !['BP', 'ALL'].includes(S.buku) ? S.buku : BP_NAME));
       const html = `<div class="grid2 ibku-form">
         <div class="field c3"><label>Nomor BKU</label><input class="input" name="noBku" value="${esc(mm.noBku || '')}" autofocus></div>
         <div class="field c3"><label>LS atau UP/GU/TU</label><select class="input" name="jenisDana">${IBKU_JENIS.map((j) => `<option ${j === 'UP/GU' ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
@@ -1253,7 +1256,7 @@
         S.app = null; spDone(`Ditambahkan ke BKU dengan nomor ${no}.`);
       });
       const f = $('form', bgx); f.classList.add('wide');
-      f.kodeDpa.addEventListener('change', () => { f.kodeBelanja.innerHTML = rekOpts(f.kodeDpa.value, kb0); f.pencatat.value = subCtx({ bku: { kodeDpa: f.kodeDpa.value } }).bp?.nama || pen0; });
+      f.kodeDpa.addEventListener('change', () => { f.kodeBelanja.innerHTML = rekOpts(f.kodeDpa.value, kb0); if (!myBagian()) f.pencatat.value = subCtx({ bku: { kodeDpa: f.kodeDpa.value } }).bp?.nama || pen0; });
       if (subs.length === 1) { f.kodeDpa.value = subs[0].kode; f.kodeDpa.dispatchEvent(new Event('change')); }
       return;
     }
@@ -1745,7 +1748,7 @@
       <div class="toolbar"><div class="grow"></div><button class="btn primary" data-act="user-add">${ic('plus')} Pengguna</button></div>
       <div class="table-wrap"><table class="data"><thead><tr><th>Nama</th><th>Username</th><th>NIP</th><th>Jabatan</th><th>Peran</th><th>Status</th><th>Terakhir masuk</th><th></th></tr></thead>
       <tbody>${r.users.map((u) => `<tr data-id="${u.id}"><td><b>${esc(u.nama)}</b></td><td>${esc(u.username)}</td><td class="small">${esc(u.nip)}</td><td class="small">${esc(u.jabatan)}</td>
-        <td><span class="tag">${esc(u.roleLabel)}</span></td><td>${u.aktif ? '<span class="pill up">Aktif</span>' : '<span class="pill grey">Nonaktif</span>'}</td>
+        <td><span class="tag">${esc(u.roleLabel)}</span>${u.bagian ? `<div class="small muted">${esc(u.bagian)}</div>` : ''}</td><td>${u.aktif ? '<span class="pill up">Aktif</span>' : '<span class="pill grey">Nonaktif</span>'}</td>
         <td class="small muted">${u.terakhirMasuk ? new Date(u.terakhirMasuk).toLocaleString('id-ID') : '—'}</td>
         <td><div class="row-actions"><button class="icon-btn" title="Ubah" data-act="user-edit">${ic('edit')}</button><button class="icon-btn" title="Atur ulang kata sandi" data-act="user-pass">${ic('key')}</button>
         ${u.id !== S.session.user.id ? `<button class="icon-btn" title="Hapus" data-act="user-del">${ic('trash')}</button>` : ''}</div></td></tr>`).join('')}</tbody></table></div>`);
@@ -1753,20 +1756,24 @@
   const ROLES = [['admin', 'Administrator'], ['bendahara', 'Bendahara Pengeluaran'], ['bpp', 'Bendahara Pengeluaran Pembantu'], ['pptk', 'PPTK'], ['viewer', 'Pimpinan / Viewer']];
   function userForm(u) {
     const isNew = !u;
-    modal(isNew ? 'Tambah Pengguna' : 'Ubah Pengguna', `
+    const bagianBpp = [...new Set((S.app?.refs?.pejabat || []).map((x) => String(x.bagian || '').trim()).filter((b) => b && b.toLowerCase() !== 'bendahara pengeluaran'))];
+    const bgU = modal(isNew ? 'Tambah Pengguna' : 'Ubah Pengguna', `
       <div class="field"><label>Nama lengkap</label><input class="input" name="nama" value="${esc(u?.nama || '')}" required></div>
       <div class="form-grid"><div class="field"><label>Username</label><input class="input" name="username" value="${esc(u?.username || '')}" required></div>
       <div class="field"><label>NIP</label><input class="input" name="nip" value="${esc(u?.nip || '')}"></div></div>
       <div class="field"><label>Jabatan</label><input class="input" name="jabatan" value="${esc(u?.jabatan || '')}"></div>
       <div class="form-grid"><div class="field"><label>Peran</label><select class="input" name="role">${ROLES.map(([v, l]) => `<option value="${v}" ${u?.role === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="field"><label>Status</label><select class="input" name="aktif"><option value="1">Aktif</option><option value="0" ${u && !u.aktif ? 'selected' : ''}>Nonaktif</option></select></div></div>
+      <div class="field" id="usr-bagian" style="display:${u?.role === 'bpp' ? '' : 'none'}"><label>Bidang / bagian (sesuai master BP/BPP)</label><select class="input" name="bagian"><option value="">— pilih bidang —</option>${bagianBpp.map((b) => `<option value="${esc(b)}" ${b === u?.bagian ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select><span class="muted small">Akun ini hanya dapat melihat dan mengubah buku BKU bidang tersebut.</span></div>
       ${isNew ? '<div class="field"><label>Kata sandi awal (min. 8 karakter)</label><input class="input" type="password" name="password" autocomplete="new-password" required></div>' : ''}`,
     async (fd) => {
-      const body = { nama: fd.get('nama'), username: fd.get('username'), nip: fd.get('nip'), jabatan: fd.get('jabatan'), role: fd.get('role'), aktif: fd.get('aktif') === '1', opd: 'Dinas Lingkungan Hidup' };
+      const body = { nama: fd.get('nama'), username: fd.get('username'), nip: fd.get('nip'), jabatan: fd.get('jabatan'), role: fd.get('role'), bagian: fd.get('role') === 'bpp' ? fd.get('bagian') : '', aktif: fd.get('aktif') === '1', opd: 'Dinas Lingkungan Hidup' };
+      if (body.role === 'bpp' && !body.bagian) throw new Error('Pilih bidang untuk akun Bendahara Pengeluaran Pembantu.');
       if (isNew) await api('/api/admin/users', { method: 'POST', body: { ...body, password: fd.get('password') } });
       else await api(`/api/admin/users/${u.id}`, { method: 'PATCH', body });
       toast('Data pengguna disimpan.'); render();
     });
+    const rs = $('select[name=role]', bgU); rs.addEventListener('change', () => { $('#usr-bagian', bgU).style.display = rs.value === 'bpp' ? '' : 'none'; });
   }
 
 
@@ -2248,7 +2255,7 @@
     const d = await loadApp();
     const ctx = {};
     if (rep.bp) {
-      ctx.buku = S.buku || 'BP';
+      ctx.buku = bukuEff();
       ctx.tgl = params.get('tgl') || window.LapBP.tglTutupDefault(d.lap?.periode || '');
       ctx.sub = params.get('sub') || ''; ctx.rek = params.get('rek') || ''; ctx.jenis = params.get('jenis') || ''; ctx.pptk = params.get('pptk') || '';
     }
