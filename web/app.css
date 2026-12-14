@@ -340,6 +340,9 @@ table.xl thead tr.nums th { font-weight: normal; font-size: 6.5pt; padding: 1px;
 table.xl td.num { text-align: right; white-space: nowrap; }
 table.xl td.c { text-align: center; }
 table.xl td.sat { white-space: nowrap; }
+/* kolom Volume (4) dan Output (7): tanpa garis pemisah antara angka dan satuan */
+table.xl td.nb-r { border-right: 0; }
+table.xl td.sat { border-left: 0; }
 table.xl tbody td { border-top: 0; border-bottom: 0; }
 table.xl tbody tr.xl-tot td { border-top: 0.5pt solid #000; border-bottom: 0.5pt solid #000; font-weight: bold; }
 table.xl tr.xl-P td, table.xl tr.xl-K td, table.xl tr.xl-S td { border-top: 0.5pt solid #000; }

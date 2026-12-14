@@ -1995,12 +1995,12 @@
   const xlLabel = (lbl, text) => lbl ? `<div class="lk"><span>${esc(lbl)}</span><span>:</span><span>${esc(text)}</span></div>` : `<div class="lr">${esc(text)}</div>`;
   // baris angka lengkap (kolom 1–14)
   const xlRow = (n, label, o = {}) => `<tr class="xl-${o.lv || 'R'}"><td class="c">${o.no ?? ''}</td><td>${label}</td><td class="num">${fmtNum(n.pagu)}</td>
-    <td class="num">${fmtVol(o.vol)}</td><td class="sat">${esc(o.sat || '')}</td><td class="num">${fmtNum(o.bobot, 2)}</td><td class="num">${fmtNum(n.fisik, 2)}</td>
-    <td class="num">${fmtVol(o.out)}</td><td class="sat">${esc(o.sat || '')}</td><td class="num">${fmtNum(n.tertimbang, 2)}</td><td class="num">${fmtNum(n.keu, 2)}</td><td class="num">${fmtNum(n.rp)}</td>
+    <td class="num nb-r">${fmtVol(o.vol)}</td><td class="sat">${esc(o.sat || '')}</td><td class="num">${fmtNum(o.bobot, 2)}</td><td class="num">${fmtNum(n.fisik, 2)}</td>
+    <td class="num nb-r">${fmtVol(o.out)}</td><td class="sat">${esc(o.sat || '')}</td><td class="num">${fmtNum(n.tertimbang, 2)}</td><td class="num">${fmtNum(n.keu, 2)}</td><td class="num">${fmtNum(n.rp)}</td>
     <td class="num">${fmtNum(n.tFisik, 2)}</td><td class="num">${fmtNum(n.tKeu, 2)}</td>${o.withX ? `<td class="x">${o.x || ''}</td>` : ''}<td class="num">${fmtNum(n.sisa)}</td></tr>`;
   // baris keterangan (lokasi, pekerjaan, PA/PPTK) — hanya kolom uraian & volume terisi
-  const xlInfo = (label, withX, o = {}) => `<tr class="xl-i"><td></td><td>${label}</td><td></td><td class="num">${o.vol ? fmtVol(o.vol) : ''}</td><td class="sat">${esc(o.sat || '')}</td>${'<td></td>'.repeat(9)}${withX ? `<td class="x">${o.x || ''}</td>` : ''}<td></td></tr>`;
-  const xlTot = (t, withX) => `<tr class="xl-tot"><td></td><td>JUMLAH</td><td class="num">${fmtNum(t.pagu)}</td><td></td><td></td><td></td><td class="num">${fmtNum(t.fisik, 2)}</td><td></td><td></td><td></td>
+  const xlInfo = (label, withX, o = {}) => `<tr class="xl-i"><td></td><td>${label}</td><td></td><td class="num nb-r">${o.vol ? fmtVol(o.vol) : ''}</td><td class="sat">${esc(o.sat || '')}</td>${'<td></td>'.repeat(9)}${withX ? `<td class="x">${o.x || ''}</td>` : ''}<td></td></tr>`;
+  const xlTot = (t, withX) => `<tr class="xl-tot"><td></td><td>JUMLAH</td><td class="num">${fmtNum(t.pagu)}</td><td class="nb-r"></td><td class="sat"></td><td></td><td class="num">${fmtNum(t.fisik, 2)}</td><td class="nb-r"></td><td class="sat"></td><td></td>
     <td class="num">${fmtNum(t.keu, 2)}</td><td class="num">${fmtNum(t.rp)}</td><td class="num">${fmtNum(t.tFisik, 2)}</td><td class="num">${fmtNum(t.tKeu, 2)}</td>${withX ? '<td></td>' : ''}<td class="num">${fmtNum(t.sisa)}</td></tr>`;
   function rfkXlTable(t, { detail, withX }) {
     const rows = []; let grpStart = 0;
