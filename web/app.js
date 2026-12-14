@@ -1974,7 +1974,7 @@
     <table class="xl-info">${info.map(([a, b]) => `<tr><td>${esc(a)}</td><td>: ${esc(b)}</td></tr>`).join('')}</table>`;
   const xlTtd = (ctx, left) => {
     const k = rfkKepala();
-    return `<div class="xl-ttd${left ? ' left' : ''}"><div>Bengkalis, ${esc(ctx.tgl)}<br>${esc(k.jabatan1 || 'KEPALA DINAS LINGKUNGAN HIDUP')}<br>${esc(k.jabatan2 || 'KABUPATEN BENGKALIS')}<div class="sp"></div><b>${esc(k.nama || '')}</b><br>${esc(k.pangkat || '')}<br>NIP. ${esc(k.nip || '')}</div></div>`;
+    return `<div class="xl-ttd${left ? ' left' : ''}"><div>Bengkalis, ${esc(ctx.tgl)}<br>${esc(k.jabatan1 || 'KEPALA DINAS LINGKUNGAN HIDUP')}<br>${esc(k.jabatan2 || 'KABUPATEN BENGKALIS')}<div class="sp"></div><b>${esc(k.nama || '')}</b>${k.pangkat ? `<br>${esc(k.pangkat)}` : ''}<br>NIP. ${esc(k.nip || '')}</div></div>`;
   };
   const xlThead = (withX) => `<thead>
     <tr><th rowspan="3" class="w-no">No</th><th rowspan="3" class="w-ur">Program / Kegiatan /  Sub Kegiatan /<br>Pekerjaan / Lokasi / Pelaksana Kegiatan</th><th rowspan="3">Jumlah<br>Anggaran</th><th rowspan="3" colspan="2">Volume</th><th rowspan="3">Bobot<br>(%)</th>
@@ -2136,7 +2136,7 @@
           ${pkt('- Jumlah Keseluruhan Paket Penyedia Terumumkan', pg.paket)}${pkt('- Jumlah PL yang telah dilaksanakan', pg.dilaksanakan)}${pkt('- Jumlah PL yang sedang dilaksanakan', pg.sedang)}
           ${pg.catatan ? `<tr><td></td><td></td><td colspan="4" class="note">${esc(pg.catatan)}</td></tr>` : ''}
           <tr><td></td><td>b.</td><td colspan="4">Pengadaan Langsung (PL) yang bersumber dari DAK</td></tr></tbody></table>`;
-      }, ttd: (ctx) => { const k = rfkKepala(); return `<div class="rs-ttd">Bengkalis, ${esc(ctx.tgl)}<br>&nbsp;${esc(k.jabatan1 || 'KEPALA DINAS LINGKUNGAN HIDUP')}<br>${esc(k.jabatan2 || 'KABUPATEN BENGKALIS')}<div class="sp"></div><b>${esc(k.nama || '')}</b><br>${esc(k.pangkat || '')}<br>NIP. ${esc(k.nip || '')}</div>`; } },
+      }, ttd: (ctx) => { const k = rfkKepala(); return `<div class="rs-ttd">Bengkalis, ${esc(ctx.tgl)}<br>${myBagian() ? '' : '&nbsp;'}${esc(k.jabatan1 || 'KEPALA DINAS LINGKUNGAN HIDUP')}<br>${esc(k.jabatan2 || 'KABUPATEN BENGKALIS')}<div class="sp"></div><b>${esc(k.nama || '')}</b>${k.pangkat ? `<br>${esc(k.pangkat)}` : ''}<br>NIP. ${esc(k.nip || '')}</div>`; } },
     { id: 'rfk-lengkap', rfk: true, grp: 'Format Cetak RFK', judul: 'RFK (Program, Kegiatan, Sub Kegiatan & Rekening)', desc: 'Lembar "RFK": seluruh belanja termasuk gaji & TPP, sampai rincian rekening, pekerjaan, lokasi, PA/KPA, dan PPTK', o: 'landscape', bulan: true, noKop: true, cls: 'rfk9',
       body: (d, ctx) => {
         const t = RC.compute(S.rfk2.master, S.rfk2.idx, ctx.bulan);
