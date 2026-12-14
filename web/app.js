@@ -2109,7 +2109,13 @@
         const all = RC.compute(S.rfk2.master, S.rfk2.idx, ctx.bulan);
         const ng = RC.compute(S.rfk2.master, S.rfk2.idx, ctx.bulan, { filter: (s) => !RC.isGaji(s) });
         const g = RC.compute(S.rfk2.master, S.rfk2.idx, ctx.bulan, { filter: RC.isGaji });
-        const pg = S.rfk2.master.pengadaan || {};
+        const bpp = !!myBagian(); // BPP: bidang tidak punya belanja gaji/TPP; paket pengadaan dihitung dari pekerjaan rekening bidangnya
+        let pg = S.rfk2.master.pengadaan || {};
+        if (bpp) {
+          const pk = (S.rfk2.master.items || []).filter((x) => x.lv === 'R').flatMap((x) => x.pekerjaan || []);
+          const sel = pk.filter((x) => x.selesai).length;
+          pg = { paket: pk.length, dilaksanakan: sel, sedang: pk.length - sel, catatan: '' };
+        }
         const m2 = (v) => (Number(v) || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const m0 = (v) => (Number(v) || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 });
         // baris: [huruf, uraian, nilai, satuan, kelas nilai]
@@ -2122,16 +2128,16 @@
           <div class="rs-title"><div>RESUME LAPORAN REALISASI FISIK DAN KEUANGAN</div><div>${esc(rfkUnit())} KABUPATEN BENGKALIS</div><div>KONDISI S/D TANGGAL ${esc(ctx.tgl.toUpperCase())}</div></div>
           <table class="xl-resume"><colgroup><col style="width:7mm"><col style="width:5.5mm"><col><col style="width:6mm"><col style="width:33mm"><col style="width:6mm"></colgroup><tbody>
           <tr><td><b>1.</b></td><td colspan="5"><b>Jumlah Pagu Anggaran</b></td></tr>
-          ${ln('a.', 'Jumlah Anggaran Belanja Gaji dan TPP', m2(g.pagu))}${ln('b.', 'Jumlah Anggaran Belanja Program/Kegiatan/Sub Kegiatan', m2(ng.pagu), '', ' ul')}
-          <tr><td></td><td></td><td><b>Total Pagu Anggaran</b></td><td></td><td class="num b">${m2(all.pagu)}</td><td></td></tr>
+          ${bpp ? '' : ln('a.', 'Jumlah Anggaran Belanja Gaji dan TPP', m2(g.pagu))}${ln(bpp ? '' : 'b.', 'Jumlah Anggaran Belanja Program/Kegiatan/Sub Kegiatan', m2(bpp ? all.pagu : ng.pagu), '', bpp ? '' : ' ul')}
+          ${bpp ? '' : `<tr><td></td><td></td><td><b>Total Pagu Anggaran</b></td><td></td><td class="num b">${m2(all.pagu)}</td><td></td></tr>`}
           <tr><td></td><td></td><td colspan="4">Terdiri dari : ${all.nProgram} Program dan ${all.nKegiatan} Kegiatan / ${all.nSub} Sub Kegiatan</td></tr>
           ${gap}
           <tr><td><b>2.</b></td><td colspan="5"><b>Realisasi Fisik dan Keuangan</b></td></tr>
-          <tr><td></td><td>a.</td><td colspan="4">Belanja Program/Kegiatan/Sub Kegiatan (Diluar Gaji dan TPP)</td></tr>${grp(ng)}
+          ${bpp ? `<tr><td></td><td></td><td colspan="4">Belanja Program/Kegiatan/Sub Kegiatan</td></tr>${grp(all, true)}` : `<tr><td></td><td>a.</td><td colspan="4">Belanja Program/Kegiatan/Sub Kegiatan (Diluar Gaji dan TPP)</td></tr>${grp(ng)}
           ${gap}
           <tr><td></td><td>b.</td><td colspan="4">Belanja Gaji dan TPP</td></tr>${grp(g)}
           ${gap}
-          <tr><td></td><td>c.</td><td colspan="4">Belanja Keseluruhan</td></tr>${grp(all, true)}
+          <tr><td></td><td>c.</td><td colspan="4">Belanja Keseluruhan</td></tr>${grp(all, true)}`}
           ${gap}
           <tr><td><b>3.</b></td><td colspan="5"><b>Progres Pengadaan Barang/Jasa</b></td></tr>
           <tr><td></td><td>a.</td><td colspan="4">Paket Penyedia Terumumkan yang bersumber dari APBD</td></tr>
