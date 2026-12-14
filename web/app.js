@@ -283,6 +283,7 @@
       rk = { pagu: bd.pagu || 0, realSd: bd.sd || 0, sisa: bd.sisa || 0, persen: bd.persen || 0 };
       res = { Saldo: { sd: d.bukuSaldo?.saldo || 0 }, 'Saldo Panjar': { sd: d.bukuSaldo?.panjar || 0 } };
     }
+    const mp = role() === 'pptk' ? String(S.session?.user?.bagian || '') : ''; // akun PPTK: hanya sub kegiatannya (disaring server)
     const bidNm = (n) => (/bendahara pengeluaran/i.test(String(n || '')) ? 'Sekretariat' : n);
     const BID_ORD = ['sekretariat', 'tata lingkungan', 'sampah', 'penaatan', 'pengendalian pencemaran'];
     const bidRank = (n) => { const i = BID_ORD.findIndex((k) => String(bidNm(n) || '').toLowerCase().includes(k)); return i < 0 ? 99 : i; };
@@ -303,7 +304,7 @@
       <div class="dash2">
         <div class="dcol">
           <div class="card dpagu">
-            <div class="dpagu-top"><span class="dico green">${ic('bank')}</span><div><div class="dt">Pagu Anggaran ${esc(mb || d.meta.opd)}</div><div class="big">Rp ${rp(rk.pagu)}</div></div></div>
+            <div class="dpagu-top"><span class="dico green">${ic('bank')}</span><div><div class="dt">Pagu Anggaran ${esc(mb || (mp ? 'PPTK ' + mp : d.meta.opd))}</div><div class="big">Rp ${rp(rk.pagu)}</div></div></div>
             <div class="real-grid">
               <span>Terealisasi (SPJ)</span><b>Rp ${rp(rk.realSd)}</b><span class="pill up">${pc(rk.persen)}%</span>
               <span>Sisa Anggaran</span><b>Rp ${rp(rk.sisa)}</b><span></span>
@@ -318,8 +319,8 @@
             <div class="tiles">
               ${tile('coins', '#22A06B', 'Realisasi s.d. bulan ini', rk.realSd)}
               ${tile('wallet', '#006EFF', 'Sisa Anggaran', rk.sisa)}
-              ${tile('bku', '#13B7FF', 'Saldo Kas (BKU)', res.Saldo?.sd)}
-              ${tile('target', '#D97706', 'Saldo Panjar', res['Saldo Panjar']?.sd)}
+              ${mp ? '' : tile('bku', '#13B7FF', 'Saldo Kas (BKU)', res.Saldo?.sd)}
+              ${mp ? '' : tile('target', '#D97706', 'Saldo Panjar', res['Saldo Panjar']?.sd)}
             </div>
           </div>
           <div class="card dash-bidang">
@@ -343,11 +344,11 @@
     }
     loadRfk2().then((r) => {
       const b = lastBulan(r);
-      const kodeBid = mb ? new Set((d.subkegiatan || []).filter((x) => normS(x.bidang) === normS(mb)).map((x) => x.kode)) : null;
+      const kodeBid = mb ? new Set((d.subkegiatan || []).filter((x) => normS(x.bidang) === normS(mb)).map((x) => x.kode)) : mp ? new Set((d.subkegiatan || []).map((x) => x.kode)) : null;
       const t = RC.compute(r.master, r.idx, b, kodeBid ? { filter: (s) => kodeBid.has(s.kode) } : {});
       const el = $('#rfk-cards'); if (!el) return;
       el.innerHTML = rfkCards(BULAN[b - 1], pc(t.keu) + '%', pc(t.fisik) + '%');
-      if (!mb) renderCocokBku(r);
+      if (!mb && !mp) renderCocokBku(r);
     }).catch(() => {});
   }
   // Pemberitahuan kecocokan Realisasi Fisik dan Keuangan (RFK) dengan BKU s.d. periode BKU terakhir
@@ -1773,16 +1774,27 @@
       <div class="field"><label>Jabatan</label><input class="input" name="jabatan" value="${esc(u?.jabatan || '')}"></div>
       <div class="form-grid"><div class="field"><label>Peran</label><select class="input" name="role">${ROLES.map(([v, l]) => `<option value="${v}" ${u?.role === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="field"><label>Status</label><select class="input" name="aktif"><option value="1">Aktif</option><option value="0" ${u && !u.aktif ? 'selected' : ''}>Nonaktif</option></select></div></div>
-      <div class="field" id="usr-bagian" style="display:${u?.role === 'bpp' ? '' : 'none'}"><label>Bidang / bagian (sesuai master BP/BPP)</label><select class="input" name="bagian"><option value="">— pilih bidang —</option>${bagianBpp.map((b) => `<option value="${esc(b)}" ${b === u?.bagian ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select><span class="muted small">Akun ini hanya dapat melihat dan mengubah buku BKU bidang tersebut.</span></div>
+      <div class="field" id="usr-bagian" style="display:${u?.role === 'bpp' || u?.role === 'pptk' ? '' : 'none'}"><label id="usr-bagian-l"></label><select class="input" name="bagian"></select><span class="muted small" id="usr-bagian-h"></span></div>
       ${isNew ? '<div class="field"><label>Kata sandi awal (min. 8 karakter)</label><input class="input" type="password" name="password" autocomplete="new-password" required></div>' : ''}`,
     async (fd) => {
-      const body = { nama: fd.get('nama'), username: fd.get('username'), nip: fd.get('nip'), jabatan: fd.get('jabatan'), role: fd.get('role'), bagian: fd.get('role') === 'bpp' ? fd.get('bagian') : '', aktif: fd.get('aktif') === '1', opd: 'Dinas Lingkungan Hidup' };
-      if (body.role === 'bpp' && !body.bagian) throw new Error('Pilih bidang untuk akun Bendahara Pengeluaran Pembantu.');
+      const body = { nama: fd.get('nama'), username: fd.get('username'), nip: fd.get('nip'), jabatan: fd.get('jabatan'), role: fd.get('role'), bagian: ['bpp', 'pptk'].includes(fd.get('role')) ? fd.get('bagian') : '', aktif: fd.get('aktif') === '1', opd: 'Dinas Lingkungan Hidup' };
+      if (['bpp', 'pptk'].includes(body.role) && !body.bagian) throw new Error(body.role === 'pptk' ? 'Pilih nama PPTK untuk akun PPTK.' : 'Pilih bidang untuk akun Bendahara Pengeluaran Pembantu.');
       if (isNew) await api('/api/admin/users', { method: 'POST', body: { ...body, password: fd.get('password') } });
       else await api(`/api/admin/users/${u.id}`, { method: 'PATCH', body });
       toast('Data pengguna disimpan.'); render();
     });
-    const rs = $('select[name=role]', bgU); rs.addEventListener('change', () => { $('#usr-bagian', bgU).style.display = rs.value === 'bpp' ? '' : 'none'; });
+    const pptkNames = [...new Set((S.app?.refs?.pptk || []).map((x) => String(x.nama || '').trim()).filter(Boolean))];
+    const rs = $('select[name=role]', bgU), bs = $('select[name=bagian]', bgU);
+    const fillBagian = () => {
+      const bpp = rs.value === 'bpp', pk = rs.value === 'pptk';
+      $('#usr-bagian', bgU).style.display = bpp || pk ? '' : 'none';
+      $('#usr-bagian-l', bgU).textContent = pk ? 'Nama PPTK (sesuai master PPTK)' : 'Bidang / bagian (sesuai master BP/BPP)';
+      $('#usr-bagian-h', bgU).textContent = pk ? 'Akun ini hanya melihat dan mengisi data sub kegiatan yang PPTK-nya sesuai nama ini.' : 'Akun ini hanya dapat melihat dan mengubah buku BKU bidang tersebut.';
+      const cur = bs.dataset.cur ?? (u?.role === rs.value ? u?.bagian || '' : '');
+      bs.innerHTML = `<option value="">— pilih —</option>${(pk ? pptkNames : bagianBpp).map((b) => `<option value="${esc(b)}" ${b === cur ? 'selected' : ''}>${esc(b)}</option>`).join('')}`;
+      delete bs.dataset.cur;
+    };
+    rs.addEventListener('change', fillBagian); fillBagian();
   }
 
 

@@ -777,6 +777,40 @@ const bppBagian = (u: Any): string | null => {
   if (!b) throw new HttpError(403, 'Akun BPP belum dikaitkan dengan bidang. Hubungi administrator.');
   return b;
 };
+/** PPTK hanya melihat sub kegiatannya: users.bagian = nama PPTK pada master PPTK. Mengembalikan kode sub kegiatan miliknya (null = tanpa batas). */
+const normNm = (v: unknown) => String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+async function pptkScope(u: Any): Promise<Set<string> | null> {
+  if (u.role !== 'pptk') return null;
+  const nm = normNm(u.bagian);
+  if (!nm) throw new HttpError(403, 'Akun PPTK belum dikaitkan dengan nama PPTK. Hubungi administrator.');
+  const d = await buildDoc();
+  return new Set((d.subkegiatan || []).filter((s: Any) => normNm(s.pptk) === nm).map((s: Any) => String(s.kode)));
+}
+/** Saring dokumen /api/app untuk PPTK: hanya sub kegiatan miliknya; agregat dihitung ulang, data kas/BKU gabungan dikosongkan. */
+function scopeDocPptk(d: Any, sc: Set<string>): Any {
+  const subs = (d.subkegiatan || []).filter((s: Any) => sc.has(String(s.kode)));
+  d.subkegiatan = subs;
+  const sm = (f: (s: Any) => number) => subs.reduce((a: number, s: Any) => a + (f(s) || 0), 0);
+  const pg = (a: number, b: number) => (b > 0 ? (a / b) * 100 : 0);
+  const tot = (xs: Any[]) => {
+    const pagu = xs.reduce((a, s) => a + (s.pagu || 0), 0), sd = xs.reduce((a, s) => a + (s.realSpj || 0), 0);
+    const panjar = xs.reduce((a, s) => a + (s.panjarGu || 0) + (s.panjarTu || 0), 0);
+    return { pagu, lalu: xs.reduce((a, s) => a + (s.realLalu || 0), 0), ini: xs.reduce((a, s) => a + (s.realIni || 0), 0), sd, panjar, total: sd + panjar, jumlahSub: xs.length, sisa: pagu - sd - panjar, persen: pg(sd, pagu) };
+  };
+  const rk = d.ringkasan || {};
+  rk.pagu = sm((s) => s.pagu); rk.realLalu = sm((s) => s.realLalu); rk.realIni = sm((s) => s.realIni); rk.realSd = sm((s) => s.realSpj);
+  rk.panjarGu = sm((s) => s.panjarGu); rk.panjarTu = sm((s) => s.panjarTu);
+  rk.totalRealisasi = rk.realSd + rk.panjarGu + rk.panjarTu; rk.sisa = rk.pagu - rk.totalRealisasi;
+  rk.jumlahSub = subs.length; rk.jumlahRekening = sm((s) => (s.belanja || []).length);
+  rk.persen = pg(rk.realSd, rk.pagu); rk.persenTotal = pg(rk.totalRealisasi, rk.pagu);
+  d.ringkasan = rk;
+  const grp = (key: (s: Any) => string) => { const g = new Map<string, Any[]>(); for (const s of subs) { const k = key(s); (g.get(k) || g.set(k, []).get(k)!).push(s); } return g; };
+  d.bidang = [...grp((s) => s.bidang)].map(([nama, xs]) => ({ nama, ...tot(xs) })).sort((a, b) => b.pagu - a.pagu);
+  d.programs = (d.programs || []).filter((p: Any) => subs.some((s: Any) => s.programKode === p.kode)).map((p: Any) => ({ ...p, ...tot(subs.filter((s: Any) => s.programKode === p.kode)) }));
+  d.pptk = (d.pptk || []).filter((p: Any) => subs.some((s: Any) => s.pptk === p.nama)).map((p: Any) => ({ ...p, ...tot(subs.filter((s: Any) => s.pptk === p.nama)) }));
+  d.bku = []; d.spm = []; d.pajak = []; d.lra = []; d.resume = {}; d.lap = undefined; d.rekening = (d.rekening || []).filter((r: Any) => sc.has(String(r.sub || r.subKode || '')));
+  return d;
+}
 const ROLES: Record<string, string> = {
   admin: 'Administrator', bendahara: 'Bendahara Pengeluaran', bpp: 'Bendahara Pengeluaran Pembantu', pptk: 'PPTK', viewer: 'Pimpinan / Viewer',
 };
@@ -1141,7 +1175,11 @@ async function handle(req: Request): Promise<Response> {
   // semua endpoint di bawah wajib login
   const me = await currentUser(req);
 
-  if (path === '/api/app' && m === 'GET') return json(req, await buildDoc(url.searchParams, true));
+  if (path === '/api/app' && m === 'GET') {
+    const doc = await buildDoc(url.searchParams, true);
+    const sc = await pptkScope(me);
+    return json(req, sc ? scopeDocPptk(doc, sc) : doc);
+  }
 
 
   // ----- profil akun aktif
@@ -1292,6 +1330,23 @@ async function handle(req: Request): Promise<Response> {
       } catch (_e) { /* tanpa data BKU: isian manual saja */ }
       const real: Any[] = [];
       for (const [key, c] of cell) for (let m = 0; m < 12; m++) if (c.f[m] || c.k[m]) real.push([key, m + 1, c.f[m], c.k[m]]);
+      const scR = await pptkScope(me);
+      if (scR) {
+        const items: Any[] = []; const keepR = new Set<string>();
+        let P: Any = null, K: Any = null, pDone = false, kDone = false, curS = false;
+        for (const it of master.items as Any[]) {
+          if (it.lv === 'P') { P = it; K = null; pDone = false; kDone = false; curS = false; }
+          else if (it.lv === 'K') { K = it; kDone = false; curS = false; }
+          else if (it.lv === 'S') {
+            curS = scR.has(String(it.kode));
+            if (curS) { if (P && !pDone) { items.push(P); pDone = true; } if (K && !kDone) { items.push(K); kDone = true; } items.push(it); }
+          } else if (it.lv === 'R' && curS) { items.push(it); keepR.add(it.key); }
+        }
+        master.items = items;
+        const f2 = (a: Any[]) => a.filter((x) => keepR.has(x[0]));
+        return json(req, { master, real: f2(real), realManual: f2(realManual), bku: f2(bku), bkuAmt: f2(bkuAmt), bkuTak: [], bkuBulan,
+          terakhir: last ? { diubah: last.diubah, oleh: last.oleh } : null });
+      }
       return json(req, {
         master, real, realManual, bku, bkuAmt, bkuTak, bkuBulan,
         terakhir: last ? { diubah: last.diubah, oleh: last.oleh } : null,
@@ -1303,6 +1358,7 @@ async function handle(req: Request): Promise<Response> {
       const master = await loadMaster();
       const key = str(b.key, 80);
       if (!(master.items || []).some((x: Any) => x.lv === 'R' && x.key === key)) throw new HttpError(400, 'Rekening tidak dikenal.');
+      { const scW = await pptkScope(me); if (scW && !(master.items || []).some((x: Any) => x.lv === 'R' && x.key === key && scW.has(String(x.sub)))) throw new HttpError(403, 'Rekening ini bukan milik sub kegiatan Anda.'); }
       const list = Array.isArray(b.pekerjaan) ? b.pekerjaan : [];
       if (list.length > 50) throw new HttpError(400, 'Terlalu banyak pekerjaan.');
       const num = (v: unknown, max: number) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= max ? n : 0; };
@@ -1320,6 +1376,7 @@ async function handle(req: Request): Promise<Response> {
       const b = await body();
       const master = await loadMaster();
       const sub = str(b.sub, 40), tw = Number(b.triwulan);
+      { const scW = await pptkScope(me); if (scW && !scW.has(sub)) throw new HttpError(403, 'Sub kegiatan ini bukan milik Anda.'); }
       if (!Number.isInteger(tw) || tw < 1 || tw > 4) throw new HttpError(400, 'Triwulan harus 1–4.');
       const reks = new Map<string, Any>((master.items || []).filter((x: Any) => x.lv === 'R' && x.sub === sub).map((x: Any) => [x.key, x]));
       if (!reks.size) throw new HttpError(400, 'Sub kegiatan tidak dikenal.');
@@ -1726,6 +1783,8 @@ async function handle(req: Request): Promise<Response> {
       const periode = ibkuPeriode(ib.lines, bulan || allBulan(ib).pop());
       let lines = ib.lines.filter((l) => String(l.tanggal).slice(0, 7) === periode);
       if (pen && pen !== 'ALL') lines = lines.filter((l) => (pen === 'BP' ? l.pencatat === BP_NAME : l.pencatat === pen));
+      const scP = await pptkScope(me);
+      if (scP) lines = lines.filter((l) => scP.has(String(l.kodeDpa)));
       return json(req, { periode, bulan: allBulan(ib), periodeKosong: ib.extra, pencatat: bpp ? [bpp] : [...new Set(ib.lines.map((l) => l.pencatat))].sort(), lines });
     }
     requireRole(me, WRITE_ROLES);
@@ -1847,7 +1906,9 @@ async function handle(req: Request): Promise<Response> {
     });
     if (!key && m === 'GET') {
       const rows = await sql`select * from ekeuangan.sppd order by berangkat nulls last, urut`;
-      return json(req, { rows: rows.map(sppdRow) });
+      const scS = await pptkScope(me);
+      const out = rows.map(sppdRow).filter((x: Any) => !scS || scS.has(String(x.laporan?.subKode || '')));
+      return json(req, { rows: out });
     }
     requireRole(me, WRITE_ROLES);
     if (key && seg[4] === 'status' && m === 'PUT') {
@@ -2055,8 +2116,8 @@ async function handle(req: Request): Promise<Response> {
       const pw = String(b.password ?? '');
       if (!u.nama || !/^[a-z0-9._-]{3,60}$/.test(u.username)) throw new HttpError(400, 'Nama wajib diisi; username 3–60 karakter (huruf kecil, angka, titik, minus, garis bawah).');
       if (!ROLES[u.role]) throw new HttpError(400, 'Peran tidak dikenal.');
-      if (u.role === 'bpp' && !u.bagian) throw new HttpError(400, 'Pilih bidang untuk akun Bendahara Pengeluaran Pembantu.');
-      if (u.role !== 'bpp') u.bagian = '';
+      if ((u.role === 'bpp' || u.role === 'pptk') && !u.bagian) throw new HttpError(400, u.role === 'pptk' ? 'Pilih nama PPTK untuk akun PPTK.' : 'Pilih bidang untuk akun Bendahara Pengeluaran Pembantu.');
+      if (u.role !== 'bpp' && u.role !== 'pptk') u.bagian = '';
       if (pw.length < 8) throw new HttpError(400, 'Kata sandi minimal 8 karakter.');
       try {
         const rows = await sql`insert into ekeuangan.users (nama, username, nip, jabatan, role, bagian, opd, aktif, pass_hash)
@@ -2084,8 +2145,8 @@ async function handle(req: Request): Promise<Response> {
       };
       if (!next.nama || !/^[a-z0-9._-]{3,60}$/.test(next.username)) throw new HttpError(400, 'Nama/username tidak valid.');
       if (!ROLES[next.role]) throw new HttpError(400, 'Peran tidak dikenal.');
-      if (next.role === 'bpp' && !next.bagian) throw new HttpError(400, 'Pilih bidang untuk akun Bendahara Pengeluaran Pembantu.');
-      if (next.role !== 'bpp') next.bagian = '';
+      if ((next.role === 'bpp' || next.role === 'pptk') && !next.bagian) throw new HttpError(400, next.role === 'pptk' ? 'Pilih nama PPTK untuk akun PPTK.' : 'Pilih bidang untuk akun Bendahara Pengeluaran Pembantu.');
+      if (next.role !== 'bpp' && next.role !== 'pptk') next.bagian = '';
       if (cur.role === 'admin' && cur.aktif && (next.role !== 'admin' || !next.aktif) && (await activeAdmins(id)) === 0) {
         throw new HttpError(400, 'Akun administrator terakhir tidak dapat dinonaktifkan atau diubah perannya.');
       }
