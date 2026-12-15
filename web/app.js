@@ -847,46 +847,6 @@
     }, judul);
   };
 
-  async function pageSpVerif() {
-    const rows = spvGroups(await spvLoad()), W = canWrite();
-    const st = S.spv = S.spv || { tab: 'menunggu', q: '', page: 1, size: 10 };
-    const TABS = [['menunggu', 'Menunggu Persetujuan', (x) => x.status === 'Menunggu'], ['siap', 'Disetujui · Belum Dibayar', (x) => x.status === 'Disetujui' && x.bayar !== 'Dibayar'],
-      ['dibayar', 'Dibayar', (x) => x.status === 'Disetujui' && x.bayar === 'Dibayar'], ['ditolak', 'Ditolak', (x) => x.status === 'Ditolak']];
-    if (!TABS.some((t) => t[0] === st.tab)) st.tab = 'menunggu';
-    const q = (st.q || '').toLowerCase();
-    const cur = TABS.find((t) => t[0] === st.tab);
-    const list = rows.filter(cur[2]).filter((x) => !q || [x.sptNo, x.ms.map((y) => y.sppdNo).join(' '), x.nama, x.tujuan, x.instansi, x.maksud, x.unit].join(' ').toLowerCase().includes(q));
-    const p = spvPager(list, st);
-    const tabs = `<div class="seg sp-tabs spv-tabs">${TABS.map(([k, l, f]) => `<button class="${k === st.tab ? 'on' : ''}" data-spv-tab="${k}">${l} <span class="spv-n">${rows.filter(f).length}</span></button>`).join('')}</div>`;
-    const body = p.rows.map((x) => `<tr data-id="${esc(x.id)}">
-      <td class="stk"><span><b>${esc(x.sptNo || '(tanpa nomor SPT)')}</b></span><span class="muted">${x.berangkat ? esc(fmtTgl(x.berangkat)) + ` · ${x.hari} hari` : ''}</span></td>
-      <td class="stk"><span><b>${esc(x.nama) || '—'}</b></span><span class="muted">${x.n} pegawai · ${esc(x.unit)}</span></td>
-      <td class="stk"><span>${esc(x.tujuan)}</span><span class="muted">${esc(x.instansi)}</span></td>
-      <td class="stk"><span class="spv-clip">${esc(x.maksud) || '—'}</span></td>
-      <td class="num" style="white-space:nowrap"><b>${spvRp(x.total)}</b>${x.kw ? `<div class="muted small">kwitansi ${spvRp(x.kw)}</div>` : ''}</td>
-      <td><span class="pill ${SPV_PILL[x.status] || 'grey'}">${esc(x.status)}</span>${x.catatan ? `<div class="muted small spv-cat" title="${esc(x.catatan)}">${esc(x.catatan)}</div>` : ''}</td>
-      <td><div class="spv-act"><button class="btn btn-xs" data-spv="tinjau">Tinjau</button>${W ? (x.status === 'Menunggu'
-        ? `<button class="btn primary btn-xs" data-spv="ok">Setujui</button><button class="btn btn-xs spv-no" data-spv="no">Tolak</button>`
-        : `<button class="btn btn-xs" data-spv="reset" title="Kembalikan status ke Menunggu agar dapat diverifikasi ulang">Batalkan</button>`) : ''}</div></td></tr>`).join('');
-    const mainTabs = `<div class="seg sp-tabs" style="margin-bottom:12px">${[['spt', 'SPT'], ['persetujuan', 'Persetujuan'], ['sppd', 'SPD'], ['master', 'Data Master']].map(([k, l]) => `<button class="${k === 'persetujuan' ? 'on' : ''}" data-sp-main="${k}">${l}</button>`).join('')}</div>`;
-    $('#app').innerHTML = shell('sppd', 'Persetujuan', '', `<div class="spv">${mainTabs}
-      <p class="muted" style="margin:0 0 12px">Tinjau SPT beserta SPD seluruh pegawainya, cek kesesuaian biaya, lalu setujui atau tolak sebelum dibayarkan melalui BKU. Keputusan berlaku per SPT.</p>
-      <div class="card spv-top">${tabs}<div class="search">${ic('search')}<input class="input" id="spv-q" placeholder="Cari nomor, pegawai, tujuan, atau keperluan…" value="${esc(st.q || '')}"></div>
-        <p class="small muted" style="margin:10px 0 0">${W ? 'Persetujuan dapat dilakukan oleh bendahara, BPP (untuk bidangnya), dan admin.' : 'Peran Anda hanya dapat melihat; persetujuan dilakukan oleh bendahara.'}</p></div>
-      <div class="table-wrap" style="margin-top:14px"><table class="data spv-tb"><thead><tr><th>No. SPT &amp; Tanggal</th><th>Pegawai</th><th>Tujuan</th><th>Keperluan</th><th class="num">Total Biaya</th><th>Status</th><th></th></tr></thead>
-        <tbody>${body || '<tr><td colspan="7" class="empty">Tidak ada SPT pada antrean ini.</td></tr>'}</tbody></table></div>${spvFoot(p)}</div>`);
-    const redraw = () => pageSpVerif();
-    $$('[data-sp-main]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.spMain === 'persetujuan') return; S.sppdTab = b.dataset.spMain; S.sppdQ = ''; location.hash = '#/sppd'; }));
-    $$('[data-spv-tab]').forEach((b) => b.addEventListener('click', () => { st.tab = b.dataset.spvTab; st.page = 1; redraw(); }));
-    $('#spv-q').addEventListener('input', (e) => { st.q = e.target.value; st.page = 1; clearTimeout(S.spvT); S.spvT = setTimeout(async () => { await redraw(); const i = $('#spv-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); });
-    spvBindPager(st, redraw);
-    $$('tr[data-id] [data-spv]').forEach((b) => b.addEventListener('click', () => {
-      const x = rows.find((r) => String(r.id) === b.closest('tr').dataset.id); if (!x) return;
-      const a = b.dataset.spv;
-      if (a === 'tinjau') spvTinjau(x); else if (a === 'ok') spvAksi(x, 'Disetujui', redraw); else if (a === 'no') spvAksi(x, 'Ditolak', redraw); else if (a === 'reset') spvAksi(x, 'Menunggu', redraw);
-    }));
-  }
-
   // unduhan tabel: CSV (titik koma, BOM agar terbaca Excel) atau "Excel" (tabel HTML .xls)
   const spvDownload = (nama, kepala, baris, excel) => {
     const cell = (v) => (v == null ? '' : v);
@@ -1002,7 +962,7 @@
     S.sppdTarik = list.filter((x) => x.bku && !x.m);
     const W = canWrite();
     const ix = (x) => items.indexOf(x);
-    const tabs = `<div class="seg sp-tabs">${[['spt', 'SPT'], ['persetujuan', 'Persetujuan'], ['sppd', 'SPD'], ['master', 'Data Master']].map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="sp-tab" data-tab="${k}">${l}</button>`).join('')}</div>`;
+    const tabs = `<div class="seg sp-tabs">${[['spt', 'SPT'], ['sppd', 'SPD'], ['master', 'Data Master']].map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="sp-tab" data-tab="${k}">${l}</button>`).join('')}</div>`;
     const searchBox = `<div class="search">${ic('search')}<input class="input" id="sppd-q" placeholder="Cari BKU, SPT, nama, SPD, tujuan…" value="${esc(S.sppdQ || '')}"></div>`;
     const stk = (a, b) => `<td class="stk"><span>${a || '<i class="muted">—</i>'}</span><span class="muted">${b || ''}</span></td>`;
     const waktu = (m) => (m?.berangkat ? `${esc(fmtTgl(m.berangkat))}${m.kembali ? ' s.d. ' + esc(fmtTgl(m.kembali)) : ''}` : '');
@@ -1018,15 +978,25 @@
       }
       for (const g of groups) { g.members = g.members.map((y, i) => [y, i]).sort((a, b) => ((a[0].m?.laporan?.pegUrut) || 1e6) - ((b[0].m?.laporan?.pegUrut) || 1e6) || a[1] - b[1]).map((a) => a[0]); g.first = g.members.find((y) => y.m) || g.members[0]; }
       S.sptGroups = groups;
+      // persetujuan per SPT: status gabungan seluruh pegawai pada SPT, keputusan berlaku untuk semuanya
+      const apvCell = (g) => {
+        const ms = g.members.filter((y) => y.m);
+        if (!ms.length) return '<td class="stk"><span class="muted">Belum ada data SPD</span></td>';
+        const all = (v) => ms.every((y) => y.m.status === v), st = all('Disetujui') ? 'Disetujui' : all('Ditolak') ? 'Ditolak' : 'Menunggu';
+        const cat = ms.find((y) => y.m.catatanStatus)?.m.catatanStatus || '';
+        const bt = !W ? '' : st === 'Menunggu' ? `<button class="btn primary btn-xs" data-act="spt-ok">Setujui</button><button class="btn btn-xs spv-no" data-act="spt-no">Tolak</button>` : `<button class="btn btn-xs" data-act="spt-reset" title="Kembalikan status ke Menunggu">Batalkan</button>`;
+        return `<td class="stk"><span>${spPill(st)}</span>${cat ? `<span class="muted small spv-cat" title="${esc(cat)}">${esc(cat)}</span>` : ''}<span class="spv-act" style="margin-top:4px"><button class="btn btn-xs" data-act="spt-tinjau">Tinjau</button>${bt}</span></td>`;
+      };
       const body = groups.map((g, gi) => { const f = g.first, mm = f.m; return `<tr data-gi="${gi}">
         ${stk(esc(g.sptNo), esc(g.sptTgl ? fmtTgl(g.sptTgl) : ''))}
         <td class="stk">${g.members.map((y, i) => `<span>${g.members.length > 1 ? i + 1 + '. ' : ''}<b class="lnk" data-act="sp-bku" data-mi="${i}" title="Klik untuk mengedit transaksi BKU">${esc(y.nama) || '<i class="muted">—</i>'}</b></span>`).join('')}</td>
         ${stk(esc(f.tujuan), esc(mm?.instansiTujuan || ''))}
         <td class="stk"><span class="clip" style="max-width:380px">${esc(f.maksud) || '<i class="muted">—</i>'}</span></td>
         ${stk(waktu(mm), lama(mm))}
+        ${apvCell(g)}
         <td><div class="row-actions"><button class="icon-btn" title="Pratinjau Nota Dinas" data-act="sp-print-nd"><b class="sp-lbl">Nota Dinas</b></button><button class="icon-btn" title="Pratinjau SPT" data-act="sp-print-spt"><b class="sp-lbl">SPT</b></button>${W ? `<button class="icon-btn" title="Ubah SPT" data-act="spt-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus SPT" data-act="spt-del">${ic('trash')}</button>` : ''}</div></td></tr>`; }).join('');
-      content = `<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama</span></th><th>Tujuan<br><span class="muted">Kota · Instansi</span></th><th>Maksud / Keperluan</th><th>Waktu Pelaksanaan<br><span class="muted">Tanggal · Lama</span></th><th></th></tr></thead>
-        <tbody>${body || '<tr><td colspan="6" class="empty">Tidak ada data pada periode ini.</td></tr>'}</tbody></table></div>`;
+      content = `<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama</span></th><th>Tujuan<br><span class="muted">Kota · Instansi</span></th><th>Maksud / Keperluan</th><th>Waktu Pelaksanaan<br><span class="muted">Tanggal · Lama</span></th><th>Persetujuan<br><span class="muted">Status per SPT</span></th><th></th></tr></thead>
+        <tbody>${body || '<tr><td colspan="7" class="empty">Tidak ada data pada periode ini.</td></tr>'}</tbody></table></div>`;
     } else if (tab === 'sppd') {
       const bkuNo = (x) => x.bku
         ? `<span class="bku-t ok lnk" data-act="sppd-bkuedit" title="Ada di BKU — klik untuk mengedit transaksi BKU">${esc(x.noBku)}</span>`
@@ -1068,7 +1038,7 @@
     qi.addEventListener('input', () => { S.sppdQ = qi.value; clearTimeout(S.sppdT); S.sppdT = setTimeout(() => { spKeep(); render(); setTimeout(() => { const n = $('#sppd-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
   }
   // lebar kolom tabel SPT dapat digeser (disimpan di perangkat); klik ganda pada pegangan = kembalikan ke bawaan
-  const SPT_W = [170, 230, 190, 360, 170, 340];
+  const SPT_W = [150, 190, 160, 250, 140, 230, 340];
   const SPPD_W = [190, 170, 240, 320, 150, 150, 200];
   function spResize(tb, DEF = SPT_W, key = 'sptColW') {
     if (!tb) return;
@@ -1402,12 +1372,21 @@
   async function sppdAct(act, a, tr) {
     const it = tr?.dataset.idx !== undefined ? S.sppdItems?.[Number(tr.dataset.idx)] : null;
     const base = '/api/penatausahaan';
-    if (act === 'sp-tab' && a.dataset.tab === 'persetujuan') { location.hash = '#/sppd-verif'; return; }
     if (act === 'sp-tab') { S.sppdTab = a.dataset.tab; S.sppdQ = ''; spKeep(); return render(); }
     if (act === 'sp-kind') { S.spmKind = a.dataset.kind; S.sppdQ = ''; spKeep(); return render(); }
     const gr = tr?.dataset.gi !== undefined ? S.sptGroups?.[Number(tr.dataset.gi)] : null;
     if ((act === 'sppd-spd' || act === 'sppd-kw') && it) { S.sppdPrintOne = it; location.hash = '#/cetak-sppd/' + (act === 'sppd-spd' ? 'spd' : 'kw'); return; }
     if (act === 'sp-print-nd' && gr) { S.sppdPrint = gr; location.hash = '#/cetak-sppd/nd'; return; }
+    if (['spt-tinjau', 'spt-ok', 'spt-no', 'spt-reset'].includes(act) && gr) {
+      const ids = new Set(gr.members.filter((y) => y.m).map((y) => String(y.m.id)));
+      const rs = (await spvLoad()).filter((y) => ids.has(String(y.id))).map((y) => ({ ...y, sptNo: gr.sptNo || '(tanpa nomor)' }));
+      const vg = spvGroups(rs)[0];
+      if (!vg) return toast('Data SPD untuk SPT ini belum ada.', true);
+      if (!gr.sptNo) vg.sptNo = '';
+      const redraw = () => { render(); };
+      if (act === 'spt-tinjau') return spvTinjau(vg);
+      return spvAksi(vg, act === 'spt-ok' ? 'Disetujui' : act === 'spt-no' ? 'Ditolak' : 'Menunggu', redraw);
+    }
     if (act === 'sp-print-spt' && gr) { S.sppdPrint = gr; location.hash = '#/cetak-sppd/spt'; return; }
     if (act === 'sp-print-sppd' && gr) { S.sppdPrint = gr; location.hash = '#/cetak-sppd/sppd'; return; }
     if (act === 'spt-pull') {
@@ -2718,7 +2697,6 @@
       else if (page === 'dpa') await pageDpa();
       else if (page === 'bku') await pageBku();
       else if (page === 'sppd') await pageSppd();
-      else if (page === 'sppd-verif') await pageSpVerif();
       else if (page === 'sppd-lap') await pageSpLap();
       else if (page === 'rfk') await pageRfk();
       else if (page === 'laporan') await pageCatalog(false);
