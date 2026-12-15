@@ -2185,3 +2185,14 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
 .shell:not(.collapsed) .nav a { padding: 7px 8px; gap: 8px; }
 .shell:not(.collapsed) .menu-label { margin-left: 8px; }
 .shell:not(.collapsed) .side-foot { padding: 6px 0; }
+
+/* brand tanpa blok putih; hanya logo + teks e-keuangan */
+.shell:not(.collapsed) .brand { background: none; box-shadow: none; padding: 4px 4px 4px 6px; gap: 8px; border-radius: 0; }
+.shell:not(.collapsed) .brand > div { display: block; flex: 1; min-width: 0; }
+.shell:not(.collapsed) .brand > div span { display: none; }
+.shell:not(.collapsed) .brand > div b { font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+.shell:not(.collapsed) .brand { gap: 5px; padding: 4px 2px 4px 4px; }
+.shell:not(.collapsed) .brand img { width: 24px; height: 24px; }
+.shell:not(.collapsed) .brand > div b { font-size: 12.5px; white-space: nowrap; }
+.shell:not(.collapsed) .brand .icon-btn { width: 24px; height: 24px; min-width: 24px; border-radius: 8px; flex: none; }
+.shell:not(.collapsed) .brand .icon-btn svg { width: 14px; height: 14px; }
