@@ -1,0 +1,36 @@
+name: Bangun APK Android
+
+# Menghasilkan APK (debug, dapat dipasang langsung) yang membungkus https://ekeuangan.dlhbengkalis.id.
+# Jalankan manual: tab Actions > "Bangun APK Android" > Run workflow, lalu unduh artefak "ekeuangan-apk".
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Pasang Capacitor dan buat proyek Android
+        working-directory: android
+        run: |
+          npm install
+          npx cap add android
+          pip install pillow
+          python3 make_icons.py android/app/src/main/res
+          npx cap sync android
+      - name: Bangun APK
+        working-directory: android/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ekeuangan-apk
+          path: android/android/app/build/outputs/apk/debug/app-debug.apk

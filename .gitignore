@@ -8,3 +8,6 @@ _site/
 
 # data IBKU hasil impor Excel (anggaran riil + nama pejabat)
 *ibku-seed*
+
+node_modules/
+android/android/

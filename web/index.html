@@ -8,6 +8,9 @@
     <link rel="icon" type="image/png" href="/favicon.png?v=3" />
     <link rel="shortcut icon" href="/favicon.ico?v=3" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>e-keuangan</title>
     <meta name="description" content="e-keuangan — aplikasi internal pengelolaan DPA, BKU, RFK, dan laporan keuangan Dinas Lingkungan Hidup Kabupaten Bengkalis. Bukan aplikasi SIPD Kemendagri." />
     <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -15,9 +18,10 @@
     <script src="/config.js"></script>
     <script src="/rfk-core.js?v=5" defer></script>
     <script src="/lapbp.js?v=52" defer></script>
-    <script src="/app.js?v=276" defer></script>
+    <script src="/app.js?v=277" defer></script>
   </head>
   <body>
     <div id="app"><div class="loading">Memuat…</div></div>
+    <script>if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script>
   </body>
 </html>

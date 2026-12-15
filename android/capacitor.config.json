@@ -1,0 +1,11 @@
+{
+  "appId": "id.dlhbengkalis.ekeuangan",
+  "appName": "e-keuangan",
+  "webDir": "www",
+  "server": {
+    "url": "https://ekeuangan.dlhbengkalis.id",
+    "cleartext": false,
+    "allowNavigation": ["ekeuangan.dlhbengkalis.id", "*.supabase.co"]
+  },
+  "android": { "allowMixedContent": false, "backgroundColor": "#FFFFFF" }
+}
