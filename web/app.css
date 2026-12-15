@@ -2150,3 +2150,14 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
 #dpa-table .dpa-sat { width: 120px; }
 #dpa-table tr.editing .ed-act .icon-btn:first-child { color: #16a34a; border-color: #16a34a; }
 #dpa-table .ri-in { height: 32px; padding: 3px 8px; font-size: 13px; width: 100%; min-width: 70px; }
+
+/* DPA: rincian ikut kolom tabel utama */
+#dpa-table tr.ri td, #dpa-table tr.klp td, #dpa-table tr.rinc-h td, #dpa-table tr.rinc-f td { font-size: 12px; background: #fafbfd; }
+#dpa-table tr.klp td { background: #f3f6fb; }
+#dpa-table tr.rinc-f td { font-weight: 600; background: #f3f6fb; }
+#dpa-table .spek { font-size: 10.5px; margin-top: 2px; white-space: pre-wrap; }
+#dpa-table tr.editing td { background: #fffbe6; }
+#dpa-table .dpa-vol, #dpa-table .dpa-sat, #dpa-table .ri-in { width: 100%; min-width: 0; max-width: 150px; }
+#dpa-table .ed-act { white-space: nowrap; }
+#dpa-table th, #dpa-table td { padding-left: 9px; padding-right: 9px; }
+#dpa-table th:first-child, #dpa-table td:first-child { max-width: 200px; }
