@@ -404,32 +404,32 @@
       if (!subs.length && q) continue;
       hit.push(...subs);
       const pClosed = (S.dpaClosedProg || (S.dpaClosedProg = new Set())).has(p.kode);
-      if (!q) rows.push(`<tr class="lv-P"><td><div class="kode-cell"><button class="arr" data-act="toggle-prog" data-prog="${esc(p.kode)}" title="${pClosed ? 'Buka' : 'Tutup'} sub kegiatan">${pClosed ? '▸' : '▾'}</button><span>${esc(p.kode)}</span></div></td><td>${esc(p.nama)}</td><td></td><td class="num">${rp(p.pagu)}</td><td></td><td></td>${actCell(abtn('Tambah sub kegiatan', 'add-sub', 'plus', `data-prog="${esc(p.kode)}"`) + abtn('Ubah program', 'edit-prog', 'edit', `data-prog="${esc(p.kode)}"`) + abtn('Hapus program', 'del-prog', 'trash', `data-prog="${esc(p.kode)}"`))}</tr>`);
+      if (!q) rows.push(`<tr class="lv-P"><td><div class="kode-cell"><button class="arr" data-act="toggle-prog" data-prog="${esc(p.kode)}" title="${pClosed ? 'Buka' : 'Tutup'} sub kegiatan">${pClosed ? '▸' : '▾'}</button><span>${esc(p.kode)}</span></div></td><td>${esc(p.nama)}</td><td></td><td></td><td></td><td class="num">${rp(p.pagu)}</td>${actCell(abtn('Tambah sub kegiatan', 'add-sub', 'plus', `data-prog="${esc(p.kode)}"`) + abtn('Ubah program', 'edit-prog', 'edit', `data-prog="${esc(p.kode)}"`) + abtn('Hapus program', 'del-prog', 'trash', `data-prog="${esc(p.kode)}"`))}</tr>`);
       if (pClosed && !q) continue;
       for (const s of subs) {
         const o = open.has(s.kode), ds = `data-kode="${esc(s.kode)}"`;
         rows.push(`<tr><td><div class="kode-cell"><button class="arr" data-act="toggle" ${ds} title="${o ? 'Tutup' : 'Buka'} rekening">${o ? '▾' : '▸'}</button><span>${esc(s.kode)}</span></div></td>
           <td>${esc(s.nama)} ${s.manual ? '<span class="tag">manual</span>' : ''}</td>
-          <td></td><td class="num">${rp(s.pagu)}</td><td></td><td></td>${actCell(abtn('Tambah rekening', 'add-rek', 'plus', ds) + abtn('Ubah sub kegiatan', 'edit-sub', 'edit', ds) + abtn('Hapus sub kegiatan', 'del-sub', 'trash', ds))}</tr>`);
+          <td></td><td></td><td></td><td class="num">${rp(s.pagu)}</td>${actCell(abtn('Tambah rekening', 'add-rek', 'plus', ds) + abtn('Ubah sub kegiatan', 'edit-sub', 'edit', ds) + abtn('Hapus sub kegiatan', 'del-sub', 'trash', ds))}</tr>`);
         if (!o) continue;
         for (const b of s.belanja) {
           const key = `${s.kode}|${b.kode}`, orek = openRek.has(key), dr = `data-kode="${esc(s.kode)}" data-rek="${esc(b.kode)}"`, rin = b.rincian || [];
           rows.push(`<tr class="rek"><td><div class="kode-cell" style="padding-left:22px"><button class="arr" data-act="toggle-rek" ${dr} title="${orek ? 'Tutup' : 'Buka'} rincian objek belanja">${orek ? '▾' : '▸'}</button><span class="muted">${esc(b.kode)}</span></div></td>
             <td>${esc(b.nama)} ${b.manual ? '<span class="tag">manual</span>' : ''}</td>
-            <td></td><td class="num">${rp(b.pagu)}</td><td class="num dpa-v">${b.volume ? fmtKoef(b.volume) : '<span class="muted">-</span>'}</td><td class="dpa-s">${esc(b.satuan || '') || '<span class="muted">-</span>'}</td>${actCell(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', dr) + abtn('Ubah rekening', 'edit-rek', 'edit', dr) + abtn('Hapus rekening', 'del-rek', 'trash', dr))}</tr>`);
+            <td class="num dpa-v">${b.volume ? fmtKoef(b.volume) : '<span class="muted">-</span>'}</td><td class="dpa-s">${esc(b.satuan || '') || '<span class="muted">-</span>'}</td><td></td><td class="num">${rp(b.pagu)}</td>${actCell(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', dr) + abtn('Ubah rekening', 'edit-rek', 'edit', dr) + abtn('Hapus rekening', 'del-rek', 'trash', dr))}</tr>`);
           if (!orek) continue;
           const tot = rin.reduce((t, x) => t + x.total, 0), sel = b.pagu - tot, klp = b.kelompok || [];
           // rincian ikut kolom tabel utama agar Pagu/Total, Koefisien, dan Satuan sejajar dengan sub kegiatan & rekening
-          const item = (x) => `<tr class="ri" data-rid="${esc(x.id)}"><td></td><td style="padding-left:46px">${esc(x.uraian)}${x.spesifikasi ? `<div class="muted spek">Spesifikasi: ${esc(x.spesifikasi)}</div>` : ''}</td><td class="num ri-h">${rp(x.hargaSatuan)}</td><td class="num">${rp(x.total)}</td><td class="num ri-k">${fmtKoef(x.koefisien)}</td><td class="ri-s">${esc(x.satuan)}</td>${actCell(abtn('Ubah rincian', 'edit-rinc', 'edit', `${dr} data-id="${esc(x.id)}"`) + abtn('Hapus rincian', 'del-rinc', 'trash', `${dr} data-id="${esc(x.id)}"`))}</tr>`;
+          const item = (x) => `<tr class="ri" data-rid="${esc(x.id)}"><td></td><td style="padding-left:46px">${esc(x.uraian)}${x.spesifikasi ? `<div class="muted spek">Spesifikasi: ${esc(x.spesifikasi)}</div>` : ''}</td><td class="num ri-k">${fmtKoef(x.koefisien)}</td><td class="ri-s">${esc(x.satuan)}</td><td class="num ri-h">${rp(x.hargaSatuan)}</td><td class="num">${rp(x.total)}</td>${actCell(abtn('Ubah rincian', 'edit-rinc', 'edit', `${dr} data-id="${esc(x.id)}"`) + abtn('Hapus rincian', 'del-rinc', 'trash', `${dr} data-id="${esc(x.id)}"`))}</tr>`;
           const kosong = (t) => `<tr class="ri"><td></td><td colspan="6" class="empty">${t}</td></tr>`;
-          const grp = klp.map((k) => `<tr class="klp"><td></td><td style="padding-left:30px"><b>${esc(k.nama)}</b></td><td></td><td class="num"><b>${rp(k.total)}</b></td><td></td><td></td>${actCell(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', `${dr} data-klp="${esc(k.id)}"`) + abtn('Ubah rincian belanja', 'edit-klp', 'edit', `${dr} data-id="${esc(k.id)}"`) + abtn('Hapus rincian belanja', 'del-klp', 'trash', `${dr} data-id="${esc(k.id)}"`))}</tr>`
+          const grp = klp.map((k) => `<tr class="klp"><td></td><td style="padding-left:30px"><b>${esc(k.nama)}</b></td><td></td><td></td><td></td><td class="num"><b>${rp(k.total)}</b></td>${actCell(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', `${dr} data-klp="${esc(k.id)}"`) + abtn('Ubah rincian belanja', 'edit-klp', 'edit', `${dr} data-id="${esc(k.id)}"`) + abtn('Hapus rincian belanja', 'del-klp', 'trash', `${dr} data-id="${esc(k.id)}"`))}</tr>`
             + (rin.filter((x) => x.kelompokId === k.id).map(item).join('') || kosong('Belum ada rincian objek belanja.'))).join('');
           const lepas = rin.filter((x) => !x.kelompokId || !klp.some((k) => k.id === x.kelompokId));
           rows.push(`<tr class="rinc-h"><td></td><td style="padding-left:30px"><span class="muted">Rincian Belanja / Rincian Objek Belanja</span></td><td></td><td></td><td></td><td></td>${actCell(abtn('Tambah rincian belanja', 'add-klp', 'plus', dr))}</tr>`
             + grp + (lepas.length ? `${klp.length ? '<tr class="klp"><td></td><td style="padding-left:30px" colspan="6"><b>Tanpa rincian belanja</b></td></tr>' : ''}${lepas.map(item).join('')}` : '')
             + (!klp.length && !lepas.length ? kosong('Belum ada rincian belanja.') : '')
-            + (rin.length ? `<tr class="rinc-f"><td></td><td style="padding-left:30px">Jumlah rincian</td><td></td><td class="num">${rp(tot)}</td><td></td><td></td><td></td></tr>
-              <tr class="rinc-f"><td></td><td style="padding-left:30px">Selisih terhadap pagu rekening (${rp(b.pagu)})</td><td></td><td class="num" style="color:${sel === 0 ? 'inherit' : 'var(--red)'}">${rp(sel)}</td><td></td><td></td><td></td></tr>` : ''));
+            + (rin.length ? `<tr class="rinc-f"><td></td><td style="padding-left:30px">Jumlah rincian</td><td></td><td></td><td></td><td class="num">${rp(tot)}</td><td></td></tr>
+              <tr class="rinc-f"><td></td><td style="padding-left:30px">Selisih terhadap pagu rekening (${rp(b.pagu)})</td><td></td><td></td><td></td><td class="num" style="color:${sel === 0 ? 'inherit' : 'var(--red)'}">${rp(sel)}</td><td></td></tr>` : ''));
         }
       }
     }
@@ -437,9 +437,9 @@
     $('#app').innerHTML = shell('dpa', dpaNamaLengkap(dpaJenis()), `${esc(d.meta.jenisDokumen || '')}`, `
       <div class="toolbar tb-sm"><div class="search">${ic('search')}<input class="input" id="dpa-q" placeholder="Cari Sub Kegiatan, Bidang, PPTK" value="${esc(S.dpaQ || '')}"></div>
         <div class="grow"></div>${canWrite() ? `<button class="btn primary btn-xs" data-act="add-prog">${ic('plus')} Program</button>` : ''}</div>
-      <div class="table-wrap"><table class="data" id="dpa-table"><thead><tr><th>Kode</th><th>Program / Sub Kegiatan / Rekening/Rincian Belanja</th><th class="num">Harga Satuan (Rp)</th><th class="num">Pagu / Total (Rp)</th><th class="num" title="Koefisien (volume) — dasar fisik RFK">Koefisien</th><th>Satuan</th><th class="act-col"></th></tr></thead>
+      <div class="table-wrap"><table class="data" id="dpa-table"><thead><tr><th>Kode</th><th>Program / Sub Kegiatan / Rekening/Rincian Belanja</th><th class="num" title="Koefisien (volume) — dasar fisik RFK">Koefisien</th><th>Satuan</th><th class="num">Harga Satuan (Rp)</th><th class="num">Pagu / Total (Rp)</th><th class="act-col"></th></tr></thead>
       <tbody>${rows.join('') || '<tr><td colspan="7" class="empty">Tidak ada data.</td></tr>'}</tbody>
-      <tfoot><tr><td colspan="2">Jumlah</td><td></td><td class="num">${rp(rk.pagu)}</td><td></td><td></td><td></td></tr></tfoot></table></div>`);
+      <tfoot><tr><td colspan="2">Jumlah</td><td></td><td></td><td></td><td class="num">${rp(rk.pagu)}</td><td></td></tr></tfoot></table></div>`);
     $('#ta-sel')?.addEventListener('change', (e) => { setTa(e.target.value); render(); });
     const qi = $('#dpa-q');
     qi.addEventListener('input', () => { S.dpaQ = qi.value; clearTimeout(S.dpaT); S.dpaT = setTimeout(() => { render(); setTimeout(() => { const n = $('#dpa-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
