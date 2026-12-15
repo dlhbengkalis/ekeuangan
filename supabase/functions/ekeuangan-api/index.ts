@@ -768,7 +768,7 @@ export function applyIbku(doc: Any, base: Any, lines: IbkuLine[], opts: IbkuOpts
 const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS')
   || 'https://ekeuangan.dlhbengkalis.id,http://127.0.0.1:4120,http://localhost:4120,http://127.0.0.1:4173,http://localhost:4173')
   .split(',').map((s) => s.trim()).filter(Boolean);
-const SESSION_HOURS = 8;
+const SESSION_HOURS = 24 * 365; // sesi bertahan 1 tahun; berakhir hanya lewat menu Keluar
 const WRITE_ROLES = ['admin', 'bendahara', 'bpp'];
 /** BPP hanya boleh mengelola buku bidangnya sendiri (users.bagian = nama pencatat/bagian pada master BP/BPP). */
 const bppBagian = (u: Any): string | null => {

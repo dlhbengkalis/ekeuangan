@@ -87,10 +87,17 @@
 
   // ------------------------------------------------------------------ sesi & API
   const S = { session: null, app: null, rfk2: null, rfkDrafts: {}, users: null, bulan: null, buku: 'BP', sppd: null, ibku: null };
-  try { S.session = JSON.parse(sessionStorage.getItem(SKEY) || 'null'); } catch { S.session = null; }
+  // sesi disimpan permanen (localStorage) agar aplikasi tidak keluar saat ditutup; hanya menu Keluar yang menghapusnya
+  try {
+    S.session = JSON.parse(localStorage.getItem(SKEY) || 'null');
+    if (!S.session) { // pindahkan sesi lama (sessionStorage) bila ada
+      S.session = JSON.parse(sessionStorage.getItem(SKEY) || 'null');
+      if (S.session) localStorage.setItem(SKEY, JSON.stringify(S.session));
+    }
+  } catch { S.session = null; }
   try { S.ta = localStorage.getItem('efinance.ta') || null; } catch { S.ta = null; }
   try { S.collapsed = localStorage.getItem('efinance.nav.collapsed') === '1'; } catch { S.collapsed = false; }
-  const saveSession = (s) => { S.session = s; if (s) sessionStorage.setItem(SKEY, JSON.stringify(s)); else sessionStorage.removeItem(SKEY); };
+  const saveSession = (s) => { S.session = s; try { if (s) localStorage.setItem(SKEY, JSON.stringify(s)); else { localStorage.removeItem(SKEY); sessionStorage.removeItem(SKEY); } } catch { /* abaikan */ } };
 
   async function api(path, opts = {}) {
     const headers = { 'Content-Type': 'application/json' };
