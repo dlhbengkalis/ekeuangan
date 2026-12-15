@@ -1768,6 +1768,7 @@
         <button class="icon-btn" data-act="rfk-prev" title="Sub kegiatan sebelumnya" ${si <= 0 ? 'disabled' : ''}>${ic('back')}</button>
         <div class="dd" id="rfk-dd" style="flex:1 1 0;min-width:220px"><button type="button" class="input dd-btn" title="${esc(sub.nama)}">${esc(sub.nama)}</button><div class="dd-list" role="listbox">${opts}</div></div>
         <button class="icon-btn" data-act="rfk-next" title="Sub kegiatan berikutnya" ${si >= subs.length - 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+        <a class="btn btn-xs" href="#/rfk-master" title="Edit item master RFK: volume, satuan, lokasi, PA">${ic('edit')} Master RFK</a>
         <label class="small muted" for="rfk-bln">Posisi s.d. bulan</label>
         <div class="dd" id="rfk-bln" style="width:140px"><button type="button" class="input dd-btn">${BULAN[bln - 1]}</button><div class="dd-list" role="listbox">${BULAN.map((n, i) => `<div class="dd-opt${i + 1 === bln ? ' on' : ''}" role="option" data-v="${i + 1}">${n}</div>`).join('')}</div></div>
       </div>
@@ -1803,6 +1804,77 @@
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('#rfk-dd, #rfk-bln').forEach((d) => d.classList.remove('open')); });
     }
   }
+  // ------------------------------------------------------------------ halaman: Master RFK — edit item (volume, satuan, lokasi, PA) per sub kegiatan
+  async function pageRfkMaster() {
+    const r = await loadRfk2();
+    const M = r.master, W = canWrite();
+    const subs = M.items.filter((x) => x.lv === 'S');
+    const ctx = {};
+    let P = null, K = null;
+    for (const it of M.items) { if (it.lv === 'P') P = it; else if (it.lv === 'K') K = it; else if (it.lv === 'S') ctx[it.key] = { P, K }; }
+    const hasRek = (s) => M.items.some((x) => x.lv === 'R' && x.sub === s.key);
+    if (!S.rfkSub || !subs.some((s) => s.key === S.rfkSub)) S.rfkSub = (subs.find(hasRek) || subs[0])?.key;
+    const sub = subs.find((s) => s.key === S.rfkSub);
+    if (!sub) { $('#app').innerHTML = shell('rfk', 'Master RFK', '', '<div class="notice">Belum ada sub kegiatan pada master RFK.</div>'); return; }
+    const reks = M.items.filter((x) => x.lv === 'R' && x.sub === sub.key);
+    const allowPK = W && !myBagian() && role() !== 'pptk'; // Program & Kegiatan: admin/bendahara
+    const dis = W ? '' : 'disabled';
+    const opt = (s) => `<option value="${esc(s.key)}" ${s.key === sub.key ? 'selected' : ''}>${esc(s.kode)} — ${esc(s.nama)}${hasRek(s) ? '' : ' (tanpa rekening)'}</option>`;
+    const pa = sub.pa || {};
+    const inp = (lv, key, f, v, cls = '', ph = '') => `<input class="input ${cls}" data-lv="${lv}" data-key="${esc(key)}" data-f="${f}" value="${esc(v)}" placeholder="${ph}" ${dis} autocomplete="off">`;
+    const rekRows = reks.map((x, i) => `<tr>
+      <td class="muted">${i + 1}</td>
+      <td><div class="rk-nama">${esc(x.nama)}</div><div class="kode">${esc(x.kode)}${x.bm ? ' <span class="tag">Modal</span>' : ''}${x.baru ? ' <span class="tag" title="Rekening baru dari DPA">Baru DPA</span>' : ''}</div></td>
+      <td class="num">${rp(x.pagu)}</td>
+      <td style="width:150px">${inp('R', x.key, 'vol', fmtIn(x.vol, false), 'num', '0')}</td>
+      <td style="width:130px">${inp('R', x.key, 'sat', x.sat || '', '', 'satuan')}</td>
+      <td class="num">${(x.pekerjaan || []).length ? `<span class="tag">${x.pekerjaan.length} pekerjaan</span>` : '<span class="muted">-</span>'}</td>
+      <td class="act-col"><div class="kode-act"><button class="icon-btn" title="Pekerjaan dan realisasi rekening ini" data-mrk-pk="${esc(x.key)}">${ic('edit')}</button></div></td></tr>`).join('');
+    const pkRows = !allowPK ? '' : M.items.filter((x) => x.lv === 'P' || x.lv === 'K').map((x) => `<tr>
+      <td><span class="tag">${x.lv === 'P' ? 'Program' : 'Kegiatan'}</span></td><td class="kode">${esc(x.kode)}</td>
+      <td>${x.lv === 'K' ? inp('K', x.kode, 'nama', x.nama) : `<div class="rk-nama">${esc(x.nama)}</div>`}</td>
+      <td style="width:130px">${inp(x.lv, x.kode, 'vol', fmtIn(x.vol, false), 'num', '0')}</td><td style="width:110px">${inp(x.lv, x.kode, 'sat', x.sat || '', '', 'satuan')}</td></tr>`).join('');
+    $('#app').innerHTML = shell('rfk', 'Master RFK', '', `
+      <div class="toolbar rfk-tools"><a class="btn btn-xs" href="#/rfk">${ic('back')} Kembali ke RFK</a>
+        <select class="input" id="mrk-sub" style="flex:1 1 0;min-width:240px">${subs.map(opt).join('')}</select>
+        ${W ? `<button class="btn primary" id="mrk-save">Simpan perubahan</button>` : ''}</div>
+      <p class="muted small" style="margin:0 0 12px">Edit item master RFK. Pagu, kode, dan nama rekening mengikuti DPA (tidak diubah di sini). Volume &amp; satuan rekening disimpan sebagai volume DPA yang menjadi sumber utama RFK.${W ? '' : ' Peran Anda hanya dapat melihat.'}</p>
+      <div class="card" style="margin-bottom:14px"><div class="card-h"><h2>Sub Kegiatan</h2></div>
+        <p class="small muted" style="margin:-6px 0 10px">${esc(ctx[sub.key].P?.nama || '')} › ${esc(ctx[sub.key].K?.nama || '')}<br><b>${esc(sub.nama)}</b> · ${esc(sub.kode)}${sub.pptk ? ' · PPTK: ' + esc(sub.pptk) : ''}</p>
+        <div class="grid" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px">
+          <div class="field" style="grid-column:span 3"><label>Lokasi</label>${inp('S', sub.key, 'lokasi', sub.lokasi || '')}</div>
+          <div class="field" style="grid-column:span 2"><label>Volume sub kegiatan</label>${inp('S', sub.key, 'vol', fmtIn(sub.vol, false), 'num', '0')}</div>
+          <div class="field"><label>Satuan</label>${inp('S', sub.key, 'sat', sub.sat || '')}</div>
+          <div class="field" style="grid-column:span 2"><label>Jabatan penandatangan</label>${inp('S', sub.key, 'paLabel', pa.label || 'PA', '', 'PA / KPA')}</div>
+          <div class="field" style="grid-column:span 4"><label>Nama PA / KPA</label>${inp('S', sub.key, 'paNama', pa.nama || '')}</div></div></div>
+      <div class="table-wrap"><table class="data"><thead><tr><th style="width:36px">No.</th><th style="min-width:230px">Kode Rekening / Uraian</th><th class="num">Anggaran (DPA)</th><th>Volume</th><th>Satuan</th><th class="num">Pekerjaan</th><th class="act-col"></th></tr></thead>
+        <tbody>${rekRows || '<tr><td colspan="7" class="empty">Sub kegiatan ini belum memiliki rekening belanja.</td></tr>'}</tbody></table></div>
+      ${allowPK ? `<details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Program &amp; Kegiatan (volume, satuan, nama kegiatan)</summary>
+        <div class="table-wrap" style="margin-top:10px;max-height:none"><table class="data"><thead><tr><th>Tingkat</th><th>Kode</th><th>Uraian</th><th>Volume</th><th>Satuan</th></tr></thead><tbody>${pkRows}</tbody></table></div></details>` : ''}`);
+    $('#mrk-sub').addEventListener('change', (e) => { S.rfkSub = e.target.value; render(); });
+    $$('[data-mrk-pk]').forEach((b) => b.addEventListener('click', () => rfkEdit(b.dataset.mrkPk)));
+    $('#mrk-save')?.addEventListener('click', async (e) => {
+      const ch = new Map();
+      for (const el of $$('[data-lv]')) {
+        const k = `${el.dataset.lv}|${el.dataset.key}`;
+        if (!ch.has(k)) ch.set(k, { lv: el.dataset.lv, key: el.dataset.key });
+        ch.get(k)[el.dataset.f] = el.dataset.f === 'vol' ? parseNum(el.value) : el.value.trim();
+      }
+      const items = [...ch.values()].filter((x) => {
+        const it = M.items.find((i) => i.lv === x.lv && (x.lv === 'R' ? i.key === x.key : String(i.kode) === x.key)); if (!it) return false;
+        const same = (Number(x.vol) || 0) === (Number(it.vol) || 0) && (x.sat ?? '') === (it.sat || '');
+        if (x.lv === 'R') return !same;
+        if (x.lv === 'K') return !same || x.nama !== it.nama;
+        if (x.lv === 'S') return !same || (x.lokasi ?? '') !== (it.lokasi || '') || (x.paNama ?? '') !== (it.pa?.nama || '') || (x.paLabel ?? '') !== (it.pa?.label || 'PA');
+        return !same;
+      });
+      if (!items.length) return toast('Tidak ada perubahan untuk disimpan.');
+      e.target.disabled = true;
+      try { const res = await api('/api/rfk/v2/master', { method: 'PUT', body: { items } }); await loadRfk2(true); toast(`${res.jumlah} item master RFK tersimpan.`); render(); }
+      catch (er) { toast(er.message || 'Gagal menyimpan.', true); e.target.disabled = false; }
+    });
+  }
+
   // form ubah realisasi satu rekening: 12 baris (Januari–Desember), tampil utuh tanpa digulir
   function rfkEdit(key) {
     const r = S.rfk2, M = r.master;
@@ -2699,6 +2771,7 @@
       else if (page === 'sppd') await pageSppd();
       else if (page === 'sppd-lap') await pageSpLap();
       else if (page === 'rfk') await pageRfk();
+      else if (page === 'rfk-master') await pageRfkMaster();
       else if (page === 'laporan') await pageCatalog(false);
       else if (page === 'laporan-rfk') await pageCatalog(true);
       else if (page === 'pengguna') await pageUsers();

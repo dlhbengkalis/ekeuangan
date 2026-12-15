@@ -1254,6 +1254,17 @@ async function handle(req: Request): Promise<Response> {
       // pekerjaan per rekening yang diubah/ditambah pengguna (data kontrak) menggantikan isian master
       const ov: Any = (await sql`select value from ekeuangan.pengaturan where key = 'rfk_pk'`.catch(() => [] as Any[]))[0]?.value || {};
       for (const it of mm.items as Any[]) if (it.lv === 'R' && Array.isArray(ov[it.key])) it.pekerjaan = ov[it.key];
+      // ubahan master RFK (Program/Kegiatan/Sub Kegiatan: volume, satuan, nama kegiatan, lokasi, PA) dari menu Master RFK
+      const mo: Any = (await sql`select value from ekeuangan.pengaturan where key = 'rfk_master_ov'`.catch(() => [] as Any[]))[0]?.value || {};
+      for (const it of mm.items as Any[]) {
+        if (it.lv !== 'P' && it.lv !== 'K' && it.lv !== 'S') continue;
+        const o = mo[`${it.lv}|${it.kode}`]; if (!o) continue;
+        if (o.vol != null) it.vol = Number(o.vol) || 0;
+        if (o.sat != null) it.sat = String(o.sat);
+        if (it.lv === 'K' && o.nama) it.nama = String(o.nama);
+        if (it.lv === 'S') { if (o.lokasi != null) it.lokasi = String(o.lokasi); if (o.pa) it.pa = { label: String(o.pa.label || 'PA'), nama: String(o.pa.nama || '') }; }
+        it.diubah = true;
+      }
       return mm;
     };
     // belanja BKU per rekening RFK per bulan (tahun anggaran aktif); tak = belanja yang tidak terpetakan; ada = bulan yang punya baris BKU
@@ -1388,6 +1399,35 @@ async function handle(req: Request): Promise<Response> {
       await sql`insert into ekeuangan.pengaturan (key, value, diubah, diubah_oleh) values ('rfk_pk', ${sql.json({ [key]: clean })}, now(), ${me.id})
         on conflict (key) do update set value = ekeuangan.pengaturan.value || excluded.value, diubah = now(), diubah_oleh = excluded.diubah_oleh`;
       return json(req, { ok: true });
+    }
+    if (seg[3] === 'master' && seg.length === 4 && m === 'PUT') {
+      // edit item master RFK: P/K/S disimpan sebagai ubahan master (rfk_master_ov); volume & satuan rekening (R) disimpan di volume DPA
+      requireRole(me, WRITE_ROLES);
+      const b = await body();
+      const master = await loadMaster();
+      const sc = await rfkScope(me);
+      const { ta } = await baseFor();
+      const list = Array.isArray(b.items) ? b.items : [];
+      if (!list.length || list.length > 500) throw new HttpError(400, 'Data perubahan kosong atau terlalu banyak.');
+      const nv = (v: unknown) => { const n = Number(v); if (!Number.isFinite(n) || n < 0 || n > 1e12) throw new HttpError(400, 'Volume harus berupa angka ≥ 0.'); return n; };
+      const ovNew: Any = {}; const vsNew: { sub: string; kode: string; vol: number; sat: string }[] = [];
+      for (const x of list) {
+        const lv = String(x.lv || ''), key = str(x.key, 80);
+        const it = (master.items as Any[]).find((i: Any) => i.lv === lv && (lv === 'R' ? i.key === key : String(i.kode) === key));
+        if (!it) throw new HttpError(400, `Item tidak dikenal: ${key}`);
+        if ((lv === 'P' || lv === 'K') && sc) throw new HttpError(403, 'Program dan Kegiatan hanya dapat diubah oleh admin atau bendahara.');
+        if (lv === 'S' && sc && !sc.has(String(it.kode))) throw new HttpError(403, 'Sub kegiatan ini bukan milik bidang Anda.');
+        if (lv === 'R' && sc && !sc.has(String(it.sub))) throw new HttpError(403, 'Rekening ini bukan milik bidang Anda.');
+        if (lv === 'R') { vsNew.push({ sub: String(it.sub), kode: String(it.kode), vol: nv(x.vol), sat: str(x.sat, 40) }); continue; }
+        const o: Any = { vol: nv(x.vol), sat: str(x.sat, 40) };
+        if (lv === 'K') { const nm = str(x.nama, 300); if (!nm) throw new HttpError(400, 'Nama kegiatan tidak boleh kosong.'); o.nama = nm; }
+        if (lv === 'S') { o.lokasi = str(x.lokasi, 200); o.pa = { label: str(x.paLabel, 40) || 'PA', nama: str(x.paNama, 200) }; }
+        ovNew[`${lv}|${it.kode}`] = o;
+      }
+      if (Object.keys(ovNew).length) await sql`insert into ekeuangan.pengaturan (key, value, diubah, diubah_oleh) values ('rfk_master_ov', ${sql.json(ovNew)}, now(), ${me.id})
+        on conflict (key) do update set value = ekeuangan.pengaturan.value || excluded.value, diubah = now(), diubah_oleh = excluded.diubah_oleh`;
+      for (const v of vsNew) await saveVs(ta, v.sub, v.kode, v.vol, v.sat, me.id);
+      return json(req, { ok: true, jumlah: Object.keys(ovNew).length + vsNew.length });
     }
     if (seg[3] === 'real' && seg.length === 4 && m === 'PUT') {
       requireRole(me, [...WRITE_ROLES, 'pptk']);
