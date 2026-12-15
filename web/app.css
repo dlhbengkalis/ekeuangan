@@ -2286,3 +2286,30 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
   .shell.kadis #sppd-table .spv-act .btn { min-height: 38px; }
 }
 .shell.kadis #sp-thn { display: none !important; }
+
+/* Beranda Kadis di ponsel: satu layar penuh, tanpa gulir */
+@media (max-width: 932px) {
+  .shell.kadis:has(.dash2) { height: 100dvh; min-height: 0; overflow: hidden; }
+  .shell.kadis:has(.dash2) .main { height: 100dvh; padding-bottom: calc(66px + env(safe-area-inset-bottom)); overflow: hidden; min-height: 0; }
+  .shell.kadis:has(.dash2) .topbar { padding: calc(8px + env(safe-area-inset-top)) 16px 0; }
+  .shell.kadis:has(.dash2) .content { flex: 1; min-height: 0; padding: 4px 14px 8px; gap: 8px; overflow: hidden; }
+  .shell.kadis .mgreet { padding: 0 2px; } .shell.kadis .mgreet h2 { font-size: 22px; } .shell.kadis .mgreet span { font-size: 12px; }
+  .shell.kadis .dash2 { flex: 1; min-height: 0; gap: 8px; }
+  .shell.kadis .dash2 .card { padding: 12px 14px; }
+  .shell.kadis .dpagu-top { gap: 10px; margin-bottom: 6px; } .shell.kadis .dpagu .dico { width: 34px; height: 34px; }
+  .shell.kadis .dpagu .dico svg { width: 18px; height: 18px; } .shell.kadis .dpagu .dt { font-size: 12px; } .shell.kadis .dpagu .big { font-size: 18px; }
+  .shell.kadis .dash2 .real-grid { margin: 2px 0 0; row-gap: 3px; }
+  .shell.kadis .dk-rfk .card-h { margin-bottom: 6px; } .shell.kadis .dk-rfk .card-h h2 { font-size: 14px; }
+  .shell.kadis .dk-rfk .link-btn { font-size: 12px; }
+  .shell.kadis .dash2 .money-cards { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .shell.kadis .dash2 .mcard { min-height: 0; padding: 10px 12px; column-gap: 8px; }
+  .shell.kadis .dash2 .mic { width: 30px; height: 30px; border-radius: 9px; } .shell.kadis .dash2 .mic svg { width: 17px; height: 17px; }
+  .shell.kadis .dash2 .mcard .top, .shell.kadis .dash2 .mcard .lbl { font-size: 11px; }
+  .shell.kadis .dash2 .mcard .val { font-size: 22px; margin-top: 2px; }
+  .shell.kadis .dash2 .mcard svg { width: 16px; height: 16px; }
+  .shell.kadis .dash-bidang { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .shell.kadis .dash-bidang .card-h { margin-bottom: 4px; } .shell.kadis .dash-bidang .card-h h2 { font-size: 14px; }
+  .shell.kadis .bidang-list { flex: 1; min-height: 0; overflow: auto; }
+  .shell.kadis .bar-row { padding: 5px 0; grid-template-columns: 78px minmax(0, 1fr) 52px; gap: 8px; }
+  .shell.kadis .bar-row .nm { font-size: 13px; }
+}
