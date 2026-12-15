@@ -2261,7 +2261,8 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
   .mbar { grid-template-columns: repeat(var(--n, 5), 1fr); }
   .shell.kadis #db-thn, .shell.kadis [data-act="ibku-per-add"], .shell.kadis .per-pill, .shell.kadis .chip-per,
   .shell.kadis .actions-2, .shell.kadis .dk-kondisi, .shell.kadis #rfk-cocok, .shell.kadis .sp-tabs { display: none !important; }
-  .shell.kadis .dash2 { display: flex; flex-direction: column; gap: 12px; }
+  .shell.kadis .dash2 { display: flex; flex-direction: column; align-items: stretch; width: 100%; gap: 12px; }
+  .shell.kadis .dash2 > .card, .shell.kadis .dash2 .dcol > .card { width: 100%; box-sizing: border-box; }
   .shell.kadis .dcol { display: contents; }
   .shell.kadis .dpagu { order: 1; } .shell.kadis .dk-rfk { order: 2; } .shell.kadis .dash-bidang { order: 3; }
   .shell.kadis #db-bln { width: auto; }
