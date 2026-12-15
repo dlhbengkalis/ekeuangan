@@ -2343,3 +2343,11 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
 #sppd-table .spv-act .btn[data-act="spt-tinjau"]:hover { background: #0057cc; }
 #sppd-table .spv-act .btn[data-act="spt-ok"]:hover { background: #15803d; }
 #sppd-table .spv-act .btn[data-act="spt-no"]:hover { background: #b91c1c; }
+
+/* tombol persetujuan SPT: Tinjau biru, Setujui hijau, Tolak merah */
+#sppd-table [data-act="spt-tinjau"] { background: #006EFF; border-color: #006EFF; color: #fff; }
+#sppd-table [data-act="spt-ok"] { background: #16a34a; border-color: #16a34a; color: #fff; }
+#sppd-table [data-act="spt-no"] { background: #dc2626; border-color: #dc2626; color: #fff; }
+#sppd-table [data-act="spt-tinjau"]:hover { background: #0057cc; }
+#sppd-table [data-act="spt-ok"]:hover { background: #15803d; }
+#sppd-table [data-act="spt-no"]:hover { background: #b91c1c; }
