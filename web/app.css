@@ -2148,4 +2148,5 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
 #dpa-table .dpa-vol, #dpa-table .dpa-sat { height: 34px; padding: 4px 10px; font-size: 13px; }
 #dpa-table .dpa-vol { width: 130px; text-align: right; }
 #dpa-table .dpa-sat { width: 120px; }
-#dpa-table .dpa-vol.saved, #dpa-table .dpa-sat.saved { border-color: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,.15); }
+#dpa-table tr.editing .ed-act .icon-btn:first-child { color: #16a34a; border-color: #16a34a; }
+#dpa-table .ri-in { height: 32px; padding: 3px 8px; font-size: 13px; width: 100%; min-width: 70px; }

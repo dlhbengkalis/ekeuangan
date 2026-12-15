@@ -416,10 +416,10 @@
           const key = `${s.kode}|${b.kode}`, orek = openRek.has(key), dr = `data-kode="${esc(s.kode)}" data-rek="${esc(b.kode)}"`, rin = b.rincian || [];
           rows.push(`<tr class="rek"><td><div class="kode-cell" style="padding-left:22px"><button class="arr" data-act="toggle-rek" ${dr} title="${orek ? 'Tutup' : 'Buka'} rincian objek belanja">${orek ? '▾' : '▸'}</button><span class="muted">${esc(b.kode)}</span></div></td>
             <td>${esc(b.nama)} ${b.manual ? '<span class="tag">manual</span>' : ''}</td>
-            <td class="num">${rp(b.pagu)}</td><td class="num dpa-v">${canWrite() ? `<input class="input num dpa-vol" ${dr} inputmode="decimal" autocomplete="off" placeholder="0" value="${b.volume ? fmtKoef(b.volume) : ''}" title="Koefisien (volume) rekening; menjadi dasar volume fisik RFK">` : (b.volume ? fmtKoef(b.volume) : '')}</td><td class="dpa-s">${canWrite() ? `<input class="input dpa-sat" ${dr} autocomplete="off" placeholder="satuan" value="${esc(b.satuan || '')}">` : esc(b.satuan || '')}</td>${actCell(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', dr) + abtn('Ubah rekening', 'edit-rek', 'edit', dr) + abtn('Hapus rekening', 'del-rek', 'trash', dr))}</tr>`);
+            <td class="num">${rp(b.pagu)}</td><td class="num dpa-v">${b.volume ? fmtKoef(b.volume) : '<span class="muted">-</span>'}</td><td class="dpa-s">${esc(b.satuan || '') || '<span class="muted">-</span>'}</td>${actCell(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', dr) + abtn('Ubah rekening', 'edit-rek', 'edit', dr) + abtn('Hapus rekening', 'del-rek', 'trash', dr))}</tr>`);
           if (!orek) continue;
           const tot = rin.reduce((t, x) => t + x.total, 0), sel = b.pagu - tot, klp = b.kelompok || [];
-          const item = (x) => `<tr><td style="padding-left:18px">${esc(x.uraian)}${x.spesifikasi ? `<div class="muted spek">Spesifikasi: ${esc(x.spesifikasi)}</div>` : ''}</td><td class="num">${fmtKoef(x.koefisien)}</td><td>${esc(x.satuan)}</td><td class="num">${rp(x.hargaSatuan)}</td><td class="num">${rp(x.total)}</td>
+          const item = (x) => `<tr data-rid="${esc(x.id)}"><td style="padding-left:18px">${esc(x.uraian)}${x.spesifikasi ? `<div class="muted spek">Spesifikasi: ${esc(x.spesifikasi)}</div>` : ''}</td><td class="num ri-k">${fmtKoef(x.koefisien)}</td><td class="ri-s">${esc(x.satuan)}</td><td class="num ri-h">${rp(x.hargaSatuan)}</td><td class="num">${rp(x.total)}</td>
               <td><div class="row-actions">${canWrite() ? abtn('Ubah rincian', 'edit-rinc', 'edit', `${dr} data-id="${esc(x.id)}"`) + abtn('Hapus rincian', 'del-rinc', 'trash', `${dr} data-id="${esc(x.id)}"`) : ''}</div></td></tr>`;
           const grp = klp.map((k) => `<tr class="klp"><td colspan="4"><b>${esc(k.nama)}</b></td><td class="num"><b>${rp(k.total)}</b></td>
               <td><div class="row-actions">${canWrite() ? abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', `${dr} data-klp="${esc(k.id)}"`) + abtn('Ubah rincian belanja', 'edit-klp', 'edit', `${dr} data-id="${esc(k.id)}"`) + abtn('Hapus rincian belanja', 'del-klp', 'trash', `${dr} data-id="${esc(k.id)}"`) : ''}</div></td></tr>`
@@ -440,21 +440,6 @@
       <tbody>${rows.join('') || '<tr><td colspan="6" class="empty">Tidak ada data.</td></tr>'}</tbody>
       <tfoot><tr><td colspan="2">Jumlah</td><td class="num">${rp(rk.pagu)}</td><td></td><td></td><td></td></tr></tfoot></table></div>`);
     $('#ta-sel')?.addEventListener('change', (e) => { setTa(e.target.value); render(); });
-    // koefisien (volume) & satuan per rekening: input manual langsung di tabel, disimpan otomatis; menjadi dasar volume fisik RFK
-    $('#dpa-table')?.addEventListener('change', async (e) => {
-      const el = e.target.closest('.dpa-vol, .dpa-sat'); if (!el) return;
-      const tr = el.closest('tr'), k = el.dataset.kode, r = el.dataset.rek, b = findRek(k, r); if (!b) return;
-      const volEl = $('.dpa-vol', tr), satEl = $('.dpa-sat', tr);
-      const vol = volEl.value.trim() ? parseKoef(volEl.value) : 0, sat = satEl.value.trim();
-      if (!Number.isFinite(vol) || vol < 0) { toast('Koefisien harus berupa angka ≥ 0.', true); volEl.value = b.volume ? fmtKoef(b.volume) : ''; return; }
-      try {
-        try { await api(dpaUrl(k, r), { method: 'PUT', body: { vol, sat } }); }
-        catch (er) { if (!/wajib diisi/i.test(er.message || '')) throw er; await api(dpaUrl(k, r), { method: 'PUT', body: { nama: b.nama, pagu: b.pagu, vol, sat } }); }
-        b.volume = vol; b.satuan = sat; b.volDpa = true; if (S.rfk2) S.rfk2 = null;
-        volEl.value = vol ? fmtKoef(vol) : ''; el.classList.add('saved'); setTimeout(() => el.classList.remove('saved'), 1200);
-        toast('Koefisien & satuan tersimpan; RFK mengikuti.');
-      } catch (er) { toast(er.message || 'Gagal menyimpan.', true); }
-    });
     const qi = $('#dpa-q');
     qi.addEventListener('input', () => { S.dpaQ = qi.value; clearTimeout(S.dpaT); S.dpaT = setTimeout(() => { render(); setTimeout(() => { const n = $('#dpa-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
   }
@@ -479,6 +464,47 @@
       <div class="form-grid"><div class="field"><label>Bidang</label>${dpaSel('bidang', dpaBidOpts(d), sub.bidang || '', 'Pilih bidang')}</div>
       <div class="field"><label>PPTK</label>${dpaSel('pptk', dpaPptkOpts(d), sub.pptk || '', 'Pilih PPTK')}</div></div>`,
       async (fd) => { await api(dpaUrl(k), { method: 'PUT', body: { nama: fd.get('nama'), bidang: fd.get('bidang'), pptk: fd.get('pptk'), programKode: fd.get('programKode') } }); await dpaDone('Sub kegiatan diubah.'); });
+  }
+  // Edit langsung di tabel (tanpa form): ikon pensil mengaktifkan kolom untuk diedit, ✓ menyimpan, ✕ membatalkan, Enter/Esc juga bisa
+  const dpaActBtns = (dr, extra = '') => `<div class="kode-act ed-act">${abtn('Simpan', 'rek-ok', 'check', `${dr} ${extra}`)}${abtn('Batal', 'edit-cancel', 'x', `${dr} ${extra}`)}</div>`;
+  const dpaKeys = (tr, a) => tr.querySelectorAll('input').forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('[data-act="rek-ok"]', tr).click(); } else if (e.key === 'Escape') { $('[data-act="edit-cancel"]', tr).click(); } }));
+  function dpaInlineRek(a) {
+    const tr = a.closest('tr'), k = a.dataset.kode, r = a.dataset.rek, b = findRek(k, r); if (!b || tr.classList.contains('editing')) return;
+    tr.classList.add('editing'); tr.dataset.edit = 'rek';
+    $('.dpa-v', tr).innerHTML = `<input class="input num dpa-vol" inputmode="decimal" autocomplete="off" placeholder="0" value="${b.volume ? fmtKoef(b.volume) : ''}">`;
+    $('.dpa-s', tr).innerHTML = `<input class="input dpa-sat" autocomplete="off" placeholder="satuan" value="${esc(b.satuan || '')}">`;
+    $('.act-col', tr).innerHTML = dpaActBtns(`data-kode="${esc(k)}" data-rek="${esc(r)}"`);
+    dpaKeys(tr); $('.dpa-vol', tr).focus(); $('.dpa-vol', tr).select();
+  }
+  function dpaInlineRinc(a) {
+    const tr = a.closest('tr'), k = a.dataset.kode, r = a.dataset.rek, x = findRek(k, r)?.rincian?.find((y) => y.id === a.dataset.id); if (!x || tr.classList.contains('editing')) return;
+    tr.classList.add('editing'); tr.dataset.edit = 'rinc';
+    $('.ri-k', tr).innerHTML = `<input class="input num ri-in" name="koef" inputmode="decimal" autocomplete="off" value="${fmtKoef(x.koefisien)}">`;
+    $('.ri-s', tr).innerHTML = `<input class="input ri-in" name="sat" autocomplete="off" value="${esc(x.satuan)}">`;
+    $('.ri-h', tr).innerHTML = `<input class="input num ri-in" name="harga" inputmode="numeric" autocomplete="off" value="${rp(x.hargaSatuan)}">`;
+    tr.lastElementChild.innerHTML = dpaActBtns(`data-kode="${esc(k)}" data-rek="${esc(r)}"`, `data-id="${esc(x.id)}"`);
+    dpaKeys(tr); $('.ri-k input', tr).focus(); $('.ri-k input', tr).select();
+  }
+  async function dpaInlineDone(a, ok) {
+    const tr = a.closest('tr'), k = a.dataset.kode, r = a.dataset.rek;
+    if (!ok) return render();
+    try {
+      if (tr.dataset.edit === 'rek') {
+        const b = findRek(k, r), volEl = $('.dpa-vol', tr), sat = $('.dpa-sat', tr).value.trim();
+        const vol = volEl.value.trim() ? parseKoef(volEl.value) : 0;
+        if (!Number.isFinite(vol) || vol < 0) return toast('Koefisien harus berupa angka ≥ 0.', true);
+        try { await api(dpaUrl(k, r), { method: 'PUT', body: { vol, sat } }); }
+        catch (er) { if (!/wajib diisi/i.test(er.message || '')) throw er; await api(dpaUrl(k, r), { method: 'PUT', body: { nama: b.nama, pagu: b.pagu, vol, sat } }); }
+        b.volume = vol; b.satuan = sat; b.volDpa = true; S.rfk2 = null;
+        toast('Koefisien & satuan tersimpan; RFK mengikuti.'); render();
+      } else {
+        const x = findRek(k, r)?.rincian?.find((y) => y.id === a.dataset.id);
+        const koef = parseKoef($('[name="koef"]', tr).value), sat = $('[name="sat"]', tr).value.trim(), harga = parseNum($('[name="harga"]', tr).value);
+        if (!Number.isFinite(koef) || koef < 0 || !sat || !(harga >= 0)) return toast('Koefisien, satuan, dan harga satuan harus diisi dengan benar.', true);
+        await api(dpaUrl(k, r, `/rincian/${encodeURIComponent(x.id)}`), { method: 'PUT', body: { kelompokId: x.kelompokId || null, uraian: x.uraian, spesifikasi: x.spesifikasi || '', koefisien: koef, satuan: sat, hargaSatuan: harga } });
+        S.dpaOpen.add(k); S.dpaOpenRek.add(`${k}|${r}`); await dpaDone('Rincian diubah.');
+      }
+    } catch (er) { toast(er.message || 'Gagal menyimpan.', true); }
   }
   function dpaEditRek(k, r) {
     const b = findRek(k, r);
@@ -2701,12 +2727,13 @@
         });
       }
       if (act === 'edit-sub') return dpaEditSub(a.dataset.kode);
-      if (act === 'edit-rek') return dpaEditRek(a.dataset.kode, a.dataset.rek);
+      if (act === 'edit-rek') return dpaInlineRek(a);
+      if (act === 'rek-ok' || act === 'edit-cancel') return dpaInlineDone(a, act === 'rek-ok');
       if (act === 'add-rinc') return dpaRincForm(a.dataset.kode, a.dataset.rek, null, a.dataset.klp || null);
       if (act === 'add-klp') return dpaKlpForm(a.dataset.kode, a.dataset.rek, null);
       if (act === 'edit-klp') return dpaKlpForm(a.dataset.kode, a.dataset.rek, findRek(a.dataset.kode, a.dataset.rek)?.kelompok?.find((x) => x.id === a.dataset.id));
       if (act === 'del-klp') { if (!confirm('Hapus rincian belanja ini beserta seluruh rincian objek belanja di dalamnya?')) return; await api(dpaUrl(a.dataset.kode, a.dataset.rek, `/kelompok/${encodeURIComponent(a.dataset.id)}`), { method: 'DELETE' }); return dpaDone('Rincian belanja dihapus.'); }
-      if (act === 'edit-rinc') return dpaRincForm(a.dataset.kode, a.dataset.rek, findRek(a.dataset.kode, a.dataset.rek)?.rincian?.find((x) => x.id === a.dataset.id));
+      if (act === 'edit-rinc') return dpaInlineRinc(a);
       if (act === 'del-sub') { if (!confirm(`Hapus sub kegiatan ${a.dataset.kode} beserta seluruh rekening dan rinciannya?`)) return; await api(dpaUrl(a.dataset.kode), { method: 'DELETE' }); return dpaDone('Sub kegiatan dihapus.'); }
       if (act === 'del-rek') { if (!confirm(`Hapus rekening ${a.dataset.rek} beserta rinciannya?`)) return; await api(dpaUrl(a.dataset.kode, a.dataset.rek), { method: 'DELETE' }); return dpaDone('Rekening dihapus.'); }
       if (act === 'del-rinc') { if (!confirm('Hapus rincian objek belanja ini?')) return; await api(dpaUrl(a.dataset.kode, a.dataset.rek, `/rincian/${encodeURIComponent(a.dataset.id)}`), { method: 'DELETE' }); return dpaDone('Rincian dihapus.'); }
