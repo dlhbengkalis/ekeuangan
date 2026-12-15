@@ -1,12 +1,16 @@
 name: Bangun APK Android
 
 # Menghasilkan APK (debug, dapat dipasang langsung) yang membungkus https://ekeuangan.dlhbengkalis.id.
+# APK juga diterbitkan sebagai Release "apk-latest" (tautan unduh .apk langsung).
 # Jalankan manual: tab Actions > "Bangun APK Android" > Run workflow, lalu unduh artefak "ekeuangan-apk".
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths: ['android/**', '.github/workflows/android.yml']
+
+permissions:
+  contents: write
 
 jobs:
   apk:
@@ -34,3 +38,10 @@ jobs:
         with:
           name: ekeuangan-apk
           path: android/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Terbitkan APK sebagai Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/android/app/build/outputs/apk/debug/app-debug.apk ekeuangan.apk
+          gh release delete apk-latest --cleanup-tag -y || true
+          gh release create apk-latest ekeuangan.apk --title "e-keuangan Android (terbaru)" --notes "APK debug yang membungkus https://ekeuangan.dlhbengkalis.id. Pasang langsung di Android (izinkan instal dari sumber tidak dikenal)." --target "$GITHUB_SHA"
