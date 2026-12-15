@@ -2201,7 +2201,7 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
 
 /* ---------- tampilan ponsel (aplikasi Android / layar sempit) */
 .mbar, .mgreet, .msheet-bg { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 932px) {
   .shell, .shell.collapsed { display: block; min-height: 100vh; background: #f3f6fc; }
   .sidebar { display: none !important; }
   .main { padding-bottom: 84px; }
@@ -2250,7 +2250,7 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
   .msheet-grid svg { width: 20px; height: 20px; flex: none; }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 932px) {
   .topbar { padding-top: calc(14px + env(safe-area-inset-top)); }
   input, select, textarea { font-size: 16px; }
   .app-dl ol { margin: 0 0 10px; padding-left: 20px; line-height: 1.6; }
