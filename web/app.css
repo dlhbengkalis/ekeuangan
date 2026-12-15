@@ -2138,3 +2138,8 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
 .spv-track { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
 .spv-track i { display: block; height: 100%; border-radius: 99px; }
 @media (max-width: 900px) { .spv-kpis, .spv-kpis.spv-k3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .spv-2 { grid-template-columns: 1fr; } }
+
+/* tombol Master RFK: paling kanan toolbar RFK, ukuran sama dengan kolom bulan */
+.rfk-tools .rfk-mst { width: 140px; flex: 0 0 140px; margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; color: #0B63E5; background-color: #E8F1FF; border-color: #C9DDFB; text-decoration: none; cursor: pointer; }
+.rfk-tools .rfk-mst svg { width: 16px; height: 16px; }
+.rfk-tools .rfk-mst:hover { background-color: #DCEAFF; }

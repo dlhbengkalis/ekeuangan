@@ -1768,9 +1768,9 @@
         <button class="icon-btn" data-act="rfk-prev" title="Sub kegiatan sebelumnya" ${si <= 0 ? 'disabled' : ''}>${ic('back')}</button>
         <div class="dd" id="rfk-dd" style="flex:1 1 0;min-width:220px"><button type="button" class="input dd-btn" title="${esc(sub.nama)}">${esc(sub.nama)}</button><div class="dd-list" role="listbox">${opts}</div></div>
         <button class="icon-btn" data-act="rfk-next" title="Sub kegiatan berikutnya" ${si >= subs.length - 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
-        <a class="btn btn-xs" href="#/rfk-master" title="Edit item master RFK: volume, satuan, lokasi, PA">${ic('edit')} Master RFK</a>
         <label class="small muted" for="rfk-bln">Posisi s.d. bulan</label>
         <div class="dd" id="rfk-bln" style="width:140px"><button type="button" class="input dd-btn">${BULAN[bln - 1]}</button><div class="dd-list" role="listbox">${BULAN.map((n, i) => `<div class="dd-opt${i + 1 === bln ? ' on' : ''}" role="option" data-v="${i + 1}">${n}</div>`).join('')}</div></div>
+        <a class="input rfk-mst" href="#/rfk-master" title="Edit item master RFK: volume, satuan, lokasi, PA">${ic('edit')} Master RFK</a>
       </div>
       ${reks.length ? `<div class="table-wrap"><table class="data rfk-in" id="rfk-table">
         <thead>
