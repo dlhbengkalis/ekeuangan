@@ -1063,13 +1063,13 @@
     const bulanL = bulan.filter((b) => b.startsWith(S.sppdThn)).map((b) => b.slice(5));
     if (S.sppdBln && !bulanL.includes(S.sppdBln)) S.sppdBln = '';
     const ymSel = S.sppdThn ? `${S.sppdThn}${S.sppdBln ? '-' + S.sppdBln : ''}` : '';
-    const list = items.filter((x) => (!S.sppdJns || x.jns === S.sppdJns) && (!ymSel || (() => { const t = x.tglBku || x.m?.berangkat || x.m?.sptTgl || x.m?.sptTgl || ''; return !t || String(t).startsWith(ymSel); })()) && (!q || [x.noBku, x.sptNo, x.nama, x.sppdNo, x.tujuan, x.maksud].join(' ').toLowerCase().includes(q)));
+    const list = items.filter((x) => (!S.sppdJns || x.jns === S.sppdJns) && (!ymSel || (() => { const t = x.tglBku || x.m?.berangkat || x.m?.sptTgl || x.m?.sptTgl || ''; return !t || String(t).startsWith(ymSel); })()) && (!q || (kadisM() ? [x.nama, x.tujuan] : [x.noBku, x.sptNo, x.nama, x.sppdNo, x.tujuan, x.maksud]).join(' ').toLowerCase().includes(q)));
     const filterCtl = `<select class="input" id="sp-bln" style="width:130px" title="Bulan"><option value="">Semua bulan</option>${bulanL.map((m) => `<option value="${m}" ${m === S.sppdBln ? 'selected' : ''}>${BULAN[Number(m) - 1]}</option>`).join('')}</select><select class="input" id="sp-thn" style="width:104px" title="Tahun"><option value="">Semua</option>${tahunL.map((y) => `<option value="${y}" ${y === S.sppdThn ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
     S.sppdTarik = list.filter((x) => x.bku && !x.m);
     const W = canWrite();
     const ix = (x) => items.indexOf(x);
     const tabs = `<div class="seg sp-tabs">${[['spt', 'SPT'], ['sppd', 'SPD'], ['lap', 'Laporan SPD'], ['master', 'Data Master']].map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="sp-tab" data-tab="${k}">${l}</button>`).join('')}</div>`;
-    const searchBox = `<div class="search">${ic('search')}<input class="input" id="sppd-q" placeholder="Cari BKU, SPT, nama, SPD, tujuan…" value="${esc(S.sppdQ || '')}"></div>`;
+    const searchBox = `<div class="search">${ic('search')}<input class="input" id="sppd-q" placeholder="${kadisM() ? 'Cari nama atau tujuan…' : 'Cari BKU, SPT, nama, SPD, tujuan…'}" value="${esc(S.sppdQ || '')}"></div>`;
     const stk = (a, b) => `<td class="stk"><span>${a || '<i class="muted">—</i>'}</span><span class="muted">${b || ''}</span></td>`;
     const waktu = (m) => (m?.berangkat ? `${esc(fmtTgl(m.berangkat))}${m.kembali ? ' s.d. ' + esc(fmtTgl(m.kembali)) : ''}` : '');
     const lama = (m) => (m?.berangkat && m?.kembali ? `${dayDiff(m.berangkat, m.kembali) + 1} hari` : '');
