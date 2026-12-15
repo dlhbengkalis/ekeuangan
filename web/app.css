@@ -2249,3 +2249,9 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
   .msheet-grid a, .msheet-grid button { display: flex; align-items: center; gap: 10px; padding: 14px 12px; border: 0; border-radius: 16px; background: #eaf0fb; color: #0b2f6e; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; text-align: left; }
   .msheet-grid svg { width: 20px; height: 20px; flex: none; }
 }
+
+@media (max-width: 760px) {
+  .topbar { padding-top: calc(14px + env(safe-area-inset-top)); }
+  input, select, textarea { font-size: 16px; }
+  .app-dl ol { margin: 0 0 10px; padding-left: 20px; line-height: 1.6; }
+}

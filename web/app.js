@@ -157,11 +157,18 @@
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pwaPrompt = e; });
   const APK_URL = 'https://github.com/dlhbengkalis/ekeuangan/releases/download/apk-latest/ekeuangan.apk';
   function appDownload() {
-    const standalone = matchMedia('(display-mode: standalone)').matches;
+    const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ios) {
+      modal('Pasang di iPhone / iPad', `<div class="app-dl"><p class="muted">${standalone ? 'Aplikasi ini sudah berjalan sebagai aplikasi terpasang.' : 'iOS tidak memakai APK. Pasang lewat <b>Safari</b> (bukan Chrome):'}</p>
+        ${standalone ? '' : '<ol><li>Buka <b>ekeuangan.dlhbengkalis.id</b> di Safari.</li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambah ke Layar Utama</b>, lalu <b>Tambah</b>.</li></ol><p class="muted">Ikon e-keuangan muncul di layar utama dan terbuka layar penuh, dengan tampilan yang sama seperti di Android.</p>'}</div>`, () => {}, 'Tutup');
+      return;
+    }
     const bg = modal('Unduh aplikasi', `<div class="app-dl">
       <p><b>Android (APK)</b><br><span class="muted">Unduh, lalu buka berkasnya dan izinkan "Instal dari sumber tidak dikenal". Isi aplikasi selalu mengikuti versi web terbaru.</span></p>
       <p><b>Pasang dari browser (disarankan)</b><br><span class="muted">${standalone ? 'Aplikasi ini sudah berjalan sebagai aplikasi terpasang.' : pwaPrompt ? 'Pasang e-keuangan ke layar utama tanpa APK.' : 'Chrome Android: menu ⋮ → Instal aplikasi. Tombol di bawah aktif jika browser mendukung.'}</span></p>
-      <button type="button" class="btn" data-pwa ${pwaPrompt && !standalone ? '' : 'disabled'}>Pasang dari browser</button></div>`,
+      <button type="button" class="btn" data-pwa ${pwaPrompt && !standalone ? '' : 'disabled'}>Pasang dari browser</button>
+      <p class="muted" style="margin-top:12px">iPhone/iPad: buka situs ini di Safari → Bagikan → Tambah ke Layar Utama.</p></div>`,
       () => { const a = document.createElement('a'); a.href = APK_URL; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); }, 'Unduh APK');
     $('[data-pwa]', bg)?.addEventListener('click', async () => { if (!pwaPrompt) return; pwaPrompt.prompt(); try { await pwaPrompt.userChoice; } catch {} pwaPrompt = null; bg.remove(); });
   }
