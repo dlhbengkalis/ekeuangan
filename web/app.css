@@ -2196,3 +2196,5 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
 .shell:not(.collapsed) .brand > div b { font-size: 12.5px; white-space: nowrap; }
 .shell:not(.collapsed) .brand .icon-btn { width: 24px; height: 24px; min-width: 24px; border-radius: 8px; flex: none; }
 .shell:not(.collapsed) .brand .icon-btn svg { width: 14px; height: 14px; }
+
+.app-dl p{margin:0 0 12px;line-height:1.45}.app-dl .muted{font-size:12.5px;color:var(--muted)}.shell:not(.collapsed) .side-foot{flex-wrap:wrap}.shell:not(.collapsed) .side-foot .who-link{flex:1 1 100%}

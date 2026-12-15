@@ -52,6 +52,7 @@
     rfkrep: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 16v-4M12 16V8M17 16v-6"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
+    download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
     logout: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/>',
     cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -150,6 +151,20 @@
       c.placeholder = txt;
     });
   }
+  // ---- unduh aplikasi (APK Android / pasang PWA)
+  let pwaPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pwaPrompt = e; });
+  const APK_URL = 'https://github.com/dlhbengkalis/ekeuangan/releases/download/apk-latest/ekeuangan.apk';
+  function appDownload() {
+    const standalone = matchMedia('(display-mode: standalone)').matches;
+    const bg = modal('Unduh aplikasi', `<div class="app-dl">
+      <p><b>Android (APK)</b><br><span class="muted">Unduh, lalu buka berkasnya dan izinkan "Instal dari sumber tidak dikenal". Isi aplikasi selalu mengikuti versi web terbaru.</span></p>
+      <p><b>Pasang dari browser (disarankan)</b><br><span class="muted">${standalone ? 'Aplikasi ini sudah berjalan sebagai aplikasi terpasang.' : pwaPrompt ? 'Pasang e-keuangan ke layar utama tanpa APK.' : 'Chrome Android: menu ⋮ → Instal aplikasi. Tombol di bawah aktif jika browser mendukung.'}</span></p>
+      <button type="button" class="btn" data-pwa ${pwaPrompt && !standalone ? '' : 'disabled'}>Pasang dari browser</button></div>`,
+      () => { const a = document.createElement('a'); a.href = APK_URL; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); }, 'Unduh APK');
+    $('[data-pwa]', bg)?.addEventListener('click', async () => { if (!pwaPrompt) return; pwaPrompt.prompt(); try { await pwaPrompt.userChoice; } catch {} pwaPrompt = null; bg.remove(); });
+  }
+
   function modal(title, bodyHtml, onSubmit, submitLabel = 'Simpan') {
     const bg = document.createElement('div');
     bg.className = 'modal-bg';
@@ -226,6 +241,7 @@
         <div class="side-foot">
           <a class="who-link${active === 'profil' ? ' active' : ''}" href="#/profil" title="Lihat dan ubah profil">${avatarHtml(u)}
             <div class="who"><b>${esc(u.nama || '')}</b><span>${esc(u.roleLabel || u.role || '')}</span></div></a>
+          <button class="icon-btn" title="Unduh aplikasi" data-act="get-app">${ic('download')}</button>
           <button class="icon-btn" title="Keluar" data-act="logout">${ic('logout')}</button>
         </div>
       </aside>
@@ -2695,6 +2711,7 @@
         a.title = S.collapsed ? 'Lebarkan menu' : 'Ciutkan menu'; a.innerHTML = ic(S.collapsed ? 'chevR' : 'chevL');
         return;
       }
+      if (act === 'get-app') { appDownload(); return; }
       if (act === 'logout') { try { await api('/api/auth/logout', { method: 'POST' }); } catch { /* abaikan */ } saveSession(null); resetData(); location.hash = '#/login'; return; }
       if (act === 'toggle') { const k = a.dataset.kode; S.dpaOpen.has(k) ? S.dpaOpen.delete(k) : S.dpaOpen.add(k); render(); return; }
       if (act === 'toggle-prog') { const k = a.dataset.prog; S.dpaClosedProg.has(k) ? S.dpaClosedProg.delete(k) : S.dpaClosedProg.add(k); render(); return; }
