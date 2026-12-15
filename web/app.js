@@ -196,7 +196,6 @@
     ['rfk', 'RFK', 'rfk'],
     ['laporan-rfk', 'Laporan RFK', 'rfkrep'],
     ['sppd', 'SPD', 'car'],
-    ['sppd-lap', 'Laporan SPD', 'barchart'],
   ];
   // judul menu laporan mengikuti peran: BP -> Laporan BP, BPP -> Laporan BPP, lainnya -> Laporan BP/BPP
   const lapLabel = () => (role() === 'bpp' ? 'Laporan BPP' : role() === 'bendahara' ? 'Laporan BP' : 'Laporan BP/BPP');
@@ -945,9 +944,10 @@
     const exp = st.tab === 'rekap'
       ? `<button class="btn btn-xs" data-spl-ex="rekap-csv">Rekap CSV</button><button class="btn btn-xs" data-spl-ex="rekap-xls">Rekap Excel</button><button class="btn btn-xs" data-spl-ex="rinci-csv">Rincian CSV</button><button class="btn btn-xs" data-spl-ex="rinci-xls">Rincian Excel</button>`
       : `<button class="btn btn-xs" data-spl-ex="spj-csv">SPJ CSV</button><button class="btn btn-xs" data-spl-ex="spj-xls">SPJ Excel</button>`;
-    $('#app').innerHTML = shell('sppd-lap', 'Laporan SPD', '', `<div class="spv"><p class="muted" style="margin:0 0 12px">Pantau serapan anggaran perjalanan dinas per bidang, status, dan bulan. Unduh rekap atau laporan SPJ yang telah dibayarkan.</p>${filt}
+    $('#app').innerHTML = shell('sppd', 'Laporan SPD', '', `<div class="spv"><div class="seg sp-tabs" style="margin-bottom:12px">${[['spt', 'SPT'], ['sppd', 'SPD'], ['lap', 'Laporan SPD'], ['master', 'Data Master']].map(([k, l]) => `<button class="${k === 'lap' ? 'on' : ''}" data-sp-main="${k}">${l}</button>`).join('')}</div><p class="muted" style="margin:0 0 12px">Pantau serapan anggaran perjalanan dinas per bidang, status, dan bulan. Unduh rekap atau laporan SPJ yang telah dibayarkan.</p>${filt}
       <div class="spv-ex">${exp}</div>${isi}</div>`);
     const redraw = () => pageSpLap();
+    $$('[data-sp-main]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.spMain === 'lap') return; S.sppdTab = b.dataset.spMain; S.sppdQ = ''; location.hash = '#/sppd'; }));
     $$('[data-spl-tab]').forEach((b) => b.addEventListener('click', () => { st.tab = b.dataset.splTab; st.page = 1; redraw(); }));
     [['#spl-thn', 'thn'], ['#spl-unit', 'unit'], ['#spl-st', 'st'], ['#spl-by', 'by']].forEach(([id, k]) => $(id)?.addEventListener('change', (e) => { st[k] = e.target.value; st.page = 1; redraw(); }));
     $('#spl-reset').addEventListener('click', () => { st.thn = tahunL[0] || ''; st.unit = ''; st.st = ''; st.by = ''; st.page = 1; redraw(); });
@@ -1004,7 +1004,7 @@
     S.sppdTarik = list.filter((x) => x.bku && !x.m);
     const W = canWrite();
     const ix = (x) => items.indexOf(x);
-    const tabs = `<div class="seg sp-tabs">${[['spt', 'SPT'], ['sppd', 'SPD'], ['master', 'Data Master']].map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="sp-tab" data-tab="${k}">${l}</button>`).join('')}</div>`;
+    const tabs = `<div class="seg sp-tabs">${[['spt', 'SPT'], ['sppd', 'SPD'], ['lap', 'Laporan SPD'], ['master', 'Data Master']].map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="sp-tab" data-tab="${k}">${l}</button>`).join('')}</div>`;
     const searchBox = `<div class="search">${ic('search')}<input class="input" id="sppd-q" placeholder="Cari BKU, SPT, nama, SPD, tujuan…" value="${esc(S.sppdQ || '')}"></div>`;
     const stk = (a, b) => `<td class="stk"><span>${a || '<i class="muted">—</i>'}</span><span class="muted">${b || ''}</span></td>`;
     const waktu = (m) => (m?.berangkat ? `${esc(fmtTgl(m.berangkat))}${m.kembali ? ' s.d. ' + esc(fmtTgl(m.kembali)) : ''}` : '');
@@ -1414,6 +1414,7 @@
   async function sppdAct(act, a, tr) {
     const it = tr?.dataset.idx !== undefined ? S.sppdItems?.[Number(tr.dataset.idx)] : null;
     const base = '/api/penatausahaan';
+    if (act === 'sp-tab' && a.dataset.tab === 'lap') { location.hash = '#/sppd-lap'; return; }
     if (act === 'sp-tab') { S.sppdTab = a.dataset.tab; S.sppdQ = ''; spKeep(); return render(); }
     if (act === 'sp-kind') { S.spmKind = a.dataset.kind; S.sppdQ = ''; spKeep(); return render(); }
     const gr = tr?.dataset.gi !== undefined ? S.sptGroups?.[Number(tr.dataset.gi)] : null;
