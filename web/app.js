@@ -364,7 +364,7 @@
     }
     const perPill = `<span class="per-pill">${ic('cal')} ${esc(ibi?.periode ? BULAN[Number(String(ibi.periode).split('-')[1]) - 1] : '')} · TA ${esc(String(ibi?.periode || '').slice(0, 4))}</span>`;
     $('#app').innerHTML = shell('dashboard', 'Ringkasan', `Selamat datang kembali, ${esc(S.session.user.nama)}!`, `
-      <div class="mgreet"><div><h2>Halo, ${kadisM() ? 'Pak Kadis' : esc(String(S.session.user.nama || '').split(' ')[0])}!</h2><span>${salam()}${kadisM() ? '' : ' · ' + esc(S.session.user.roleLabel || S.session.user.role || '')}</span></div>${kadisM() ? '' : avatarHtml(S.session.user)}</div>
+      <div class="mgreet"><div>${kadisM() ? `<h2>${salam().replace(/ (\w)/, (m, c) => ' ' + c.toUpperCase())}, Pak Kadis</h2>` : `<h2>Halo, ${esc(String(S.session.user.nama || '').split(' ')[0])}!</h2><span>${salam()} · ${esc(S.session.user.roleLabel || S.session.user.role || '')}</span>`}</div>${kadisM() ? '' : avatarHtml(S.session.user)}</div>
       <div class="dash2">
         <div class="dcol">
           <div class="card dpagu">
