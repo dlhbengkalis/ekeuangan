@@ -2198,3 +2198,54 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
 .shell:not(.collapsed) .brand .icon-btn svg { width: 14px; height: 14px; }
 
 .app-dl p{margin:0 0 12px;line-height:1.45}.app-dl .muted{font-size:12.5px;color:var(--muted)}.shell:not(.collapsed) .side-foot{flex-wrap:wrap}.shell:not(.collapsed) .side-foot .who-link{flex:1 1 100%}
+
+/* ---------- tampilan ponsel (aplikasi Android / layar sempit) */
+.mbar, .mgreet, .msheet-bg { display: none; }
+@media (max-width: 760px) {
+  .shell, .shell.collapsed { display: block; min-height: 100vh; background: #f3f6fc; }
+  .sidebar { display: none !important; }
+  .main { padding-bottom: 84px; }
+  .topbar { padding: 14px 16px 6px; flex-wrap: wrap; gap: 8px; }
+  .topbar h1 { font-size: 20px; } .topbar p { font-size: 12px; }
+  .content { padding: 8px 14px 16px; gap: 12px; }
+  .shell:has(.mgreet) .topbar > div:first-child { display: none; }
+  .shell:has(.mgreet) .topbar { padding-bottom: 0; }
+  .toolbar { flex-wrap: wrap; gap: 6px; }
+  .mgreet { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 2px; }
+  .mgreet h2 { margin: 0; font-size: 26px; font-weight: 700; color: #0b2f6e; }
+  .mgreet span { font-size: 13px; color: var(--muted); }
+  .mgreet .avatar { width: 44px; height: 44px; }
+  .dash2 { grid-template-columns: 1fr !important; gap: 12px; }
+  .card { border-radius: 18px; }
+  .main { background: transparent; box-shadow: none; border-radius: 0; }
+  .dash2 .card { border-radius: 18px; }
+  .dash2 .dpagu { background: linear-gradient(160deg, #0b3a8a, #0a2a63); color: #fff; border: 0; }
+  .dash2 .dpagu::after { display: none; }
+  .dash2 .dpagu .dt, .dash2 .dpagu .real-grid span { color: rgba(255,255,255,.75); }
+  .dash2 .dpagu .big, .dash2 .dpagu .real-grid b { color: #fff; }
+  .dash2 .dpagu .pill { background: rgba(255,255,255,.18); color: #fff; border-color: transparent; }
+  .dash2 .dpagu .btn-soft { background: rgba(255,255,255,.14); color: #fff; border: 0; }
+  .dash2 .dpagu .dico { background: rgba(255,255,255,.16); color: #fff; }
+  .dash2 .dpagu .real-grid { border-color: rgba(255,255,255,.18); }
+  .dash2 .dpagu .big { font-size: 19px; }
+  .dash2 .dpagu .real-grid { grid-template-columns: auto 1fr auto; gap: 6px 8px; font-size: 12px; }
+  .dash2 .dpagu .real-grid b { font-size: 12.5px; white-space: nowrap; text-align: right; }
+  .dash2 .dpagu .pill { font-size: 11px; padding: 2px 7px; }
+  .tiles { grid-template-columns: 1fr 1fr !important; gap: 10px; }
+  .dash2 .tile { flex-direction: column; align-items: flex-start; gap: 8px; border-radius: 16px; background: #eaf0fb; border: 0; padding: 12px; }
+  .dash2 .tile b { white-space: nowrap; font-size: 11px; letter-spacing: -.1px; }
+  .dash2 .tile span { font-size: 12px; }
+  .dash2 .tiles .tile:first-child { background: #0b3a8a; }
+  .dash2 .tiles .tile:first-child b, .dash2 .tiles .tile:first-child span { color: #fff; }
+  .mbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -6px 24px rgba(11,47,110,.12); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); }
+  .mbar a, .mbar button { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; font: inherit; font-size: 10.5px; color: #7b8aa5; padding: 4px 0; text-decoration: none; }
+  .mbar svg { width: 22px; height: 22px; }
+  .mbar .on { color: #0b3a8a; font-weight: 600; }
+  .msheet-bg { display: block; position: fixed; inset: 0; z-index: 90; background: rgba(8,20,45,.45); }
+  .msheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 24px 24px 0 0; padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .msheet-h { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .msheet-h b { display: block; } .msheet-h span { font-size: 12px; color: var(--muted); }
+  .msheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .msheet-grid a, .msheet-grid button { display: flex; align-items: center; gap: 10px; padding: 14px 12px; border: 0; border-radius: 16px; background: #eaf0fb; color: #0b2f6e; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; text-align: left; }
+  .msheet-grid svg { width: 20px; height: 20px; flex: none; }
+}

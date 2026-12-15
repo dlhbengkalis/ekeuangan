@@ -53,6 +53,7 @@
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
     download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     logout: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/>',
     cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -227,6 +228,30 @@
     return `<span class="ta-pick">${ic('cal')}<select class="input" id="ta-sel" title="Tahun anggaran / periode DPA">${L.map((x) => `<option value="${x.tahun}" ${x.tahun === cur ? 'selected' : ''}>TA ${x.tahun} — ${x.dasar ? 'Dokumen dasar' : esc(x.jenis)}</option>`).join('')}</select>
       ${canWrite() ? `<button class="btn btn-xs" data-act="add-ta" title="Tambah periode tahun anggaran">${ic('plus')} Periode</button>${c && !c.dasar ? `<button class="icon-btn" data-act="del-ta" title="Hapus periode ini">${ic('trash')}</button>` : ''}` : ''}</span>`;
   };
+  // ---- tampilan ponsel: bilah navigasi bawah + lembar "Lainnya" (hanya tampil di layar sempit, lihat css)
+  const MOB_TABS = [['dashboard', 'Beranda', 'home'], ['dpa', 'DPA', 'banknote'], ['bku', 'BKU', 'bookopen'], ['sppd', 'SPD', 'car']];
+  function mobBar(active) {
+    const more = !MOB_TABS.some((t) => t[0] === active);
+    return `<nav class="mbar">${MOB_TABS.map(([id, l, i]) => `<a href="#/${id}" class="${id === active ? 'on' : ''}">${ic(i)}<span>${id === 'dpa' ? dpaJenis() : l}</span></a>`).join('')}<button type="button" data-act="mbar-more" class="${more ? 'on' : ''}">${ic('menu')}<span>Lainnya</span></button></nav>`;
+  }
+  function mobMore() {
+    const u = S.session?.user || {};
+    const items = [['laporan', lapLabel(), 'clipcheck'], ['rfk', 'RFK', 'rfk'], ['laporan-rfk', 'Laporan RFK', 'rfkrep'], ...(isAdmin() ? NAV_BAWAH : []), ['profil', 'Profil saya', 'users']];
+    const bg = document.createElement('div');
+    bg.className = 'msheet-bg';
+    bg.innerHTML = `<div class="msheet"><div class="msheet-h">${avatarHtml(u)}<div><b>${esc(u.nama || '')}</b><span>${esc(u.roleLabel || u.role || '')}</span></div></div>
+      <div class="msheet-grid">${items.map(([id, l, i]) => `<a href="#/${id}">${ic(i)}<span>${esc(l)}</span></a>`).join('')}
+      <button type="button" data-m="app">${ic('download')}<span>Unduh aplikasi</span></button><button type="button" data-m="out">${ic('logout')}<span>Keluar</span></button></div></div>`;
+    bg.addEventListener('click', (e) => {
+      const m = e.target.closest('[data-m]')?.dataset.m;
+      if (e.target === bg || e.target.closest('a') || m) bg.remove();
+      if (m === 'app') appDownload();
+      if (m === 'out') document.querySelector('[data-act="logout"]')?.click();
+    });
+    document.body.appendChild(bg);
+  }
+  const salam = () => { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; };
+
   function shell(active, title, subtitle, body, right = '') {
     const u = S.session?.user || {};
     const periode = S.app?.meta?.periode || '';
@@ -249,7 +274,7 @@
         <header class="topbar"><div><h1>${esc(title)}</h1><p>${subtitle}</p></div>
           <div class="toolbar">${right}${active === 'dpa' && S.app?.tahunList ? taPicker() : periode ? (true ? `<span class="chip chip-per">${ic('cal')} ${esc(periode.replace(/\s+\d{4}$/, ''))} · TA ${esc(S.app?.meta?.tahun || '')}</span>` : `<span class="chip">${ic('cal')} ${esc(periode)} · TA ${esc(S.app?.meta?.tahun || '')}</span>`) : ''}</div></header>
         <section class="content">${body}</section>
-      </main></div>`;
+      </main>${mobBar(active)}</div>`;
   }
 
   // ------------------------------------------------------------------ halaman: login
@@ -317,6 +342,7 @@
     }
     const perPill = `<span class="per-pill">${ic('cal')} ${esc(ibi?.periode ? BULAN[Number(String(ibi.periode).split('-')[1]) - 1] : '')} · TA ${esc(String(ibi?.periode || '').slice(0, 4))}</span>`;
     $('#app').innerHTML = shell('dashboard', 'Ringkasan', `Selamat datang kembali, ${esc(S.session.user.nama)}!`, `
+      <div class="mgreet"><div><h2>Halo, ${esc(String(S.session.user.nama || '').split(' ')[0])}!</h2><span>${salam()} · ${esc(S.session.user.roleLabel || S.session.user.role || '')}</span></div>${avatarHtml(S.session.user)}</div>
       <div class="dash2">
         <div class="dcol">
           <div class="card dpagu">
@@ -2712,6 +2738,7 @@
         return;
       }
       if (act === 'get-app') { appDownload(); return; }
+      if (act === 'mbar-more') { mobMore(); return; }
       if (act === 'logout') { try { await api('/api/auth/logout', { method: 'POST' }); } catch { /* abaikan */ } saveSession(null); resetData(); location.hash = '#/login'; return; }
       if (act === 'toggle') { const k = a.dataset.kode; S.dpaOpen.has(k) ? S.dpaOpen.delete(k) : S.dpaOpen.add(k); render(); return; }
       if (act === 'toggle-prog') { const k = a.dataset.prog; S.dpaClosedProg.has(k) ? S.dpaClosedProg.delete(k) : S.dpaClosedProg.add(k); render(); return; }
