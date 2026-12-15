@@ -472,13 +472,13 @@
       for (const s of subs) {
         const o = open.has(s.kode), ds = `data-kode="${esc(s.kode)}"`;
         rows.push(`<tr><td><div class="kode-cell"><button class="arr" data-act="toggle" ${ds} title="${o ? 'Tutup' : 'Buka'} rekening">${o ? '▾' : '▸'}</button><span>${esc(s.kode)}</span></div></td>
-          <td>${esc(s.nama)} ${s.manual ? '<span class="tag">manual</span>' : ''}</td>
+          <td>${esc(s.nama)}</td>
           <td></td><td></td><td></td><td class="num">${rp(s.pagu)}</td>${actCell(abtn('Tambah rekening', 'add-rek', 'plus', ds) + abtn('Ubah sub kegiatan', 'edit-sub', 'edit', ds) + abtn('Hapus sub kegiatan', 'del-sub', 'trash', ds))}</tr>`);
         if (!o) continue;
         for (const b of s.belanja) {
           const key = `${s.kode}|${b.kode}`, orek = openRek.has(key), dr = `data-kode="${esc(s.kode)}" data-rek="${esc(b.kode)}"`, rin = b.rincian || [];
           rows.push(`<tr class="rek"><td><div class="kode-cell" style="padding-left:22px"><button class="arr" data-act="toggle-rek" ${dr} title="${orek ? 'Tutup' : 'Buka'} rincian objek belanja">${orek ? '▾' : '▸'}</button><span class="muted">${esc(b.kode)}</span></div></td>
-            <td>${esc(b.nama)} ${b.manual ? '<span class="tag">manual</span>' : ''}</td>
+            <td>${esc(b.nama)}</td>
             <td class="num dpa-v">${b.volume ? fmtKoef(b.volume) : '<span class="muted">-</span>'}</td><td class="dpa-s">${esc(b.satuan || '') || '<span class="muted">-</span>'}</td><td></td><td class="num">${rp(b.pagu)}</td>${actCell(abtn('Tambah rincian objek belanja', 'add-rinc', 'plus', dr) + abtn('Ubah rekening', 'edit-rek', 'edit', dr) + abtn('Hapus rekening', 'del-rek', 'trash', dr))}</tr>`);
           if (!orek) continue;
           const tot = rin.reduce((t, x) => t + x.total, 0), sel = b.pagu - tot, klp = b.kelompok || [];
