@@ -2255,3 +2255,33 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
   input, select, textarea { font-size: 16px; }
   .app-dl ol { margin: 0 0 10px; padding-left: 20px; line-height: 1.6; }
 }
+
+/* ---------- akun Kadis di ponsel */
+@media (max-width: 932px) {
+  .mbar { grid-template-columns: repeat(var(--n, 5), 1fr); }
+  .shell.kadis #db-thn, .shell.kadis [data-act="ibku-per-add"], .shell.kadis .per-pill, .shell.kadis .chip-per,
+  .shell.kadis .actions-2, .shell.kadis .dk-kondisi, .shell.kadis #rfk-cocok, .shell.kadis .sp-tabs { display: none !important; }
+  .shell.kadis .dash2 { display: flex; flex-direction: column; gap: 12px; }
+  .shell.kadis .dcol { display: contents; }
+  .shell.kadis .dpagu { order: 1; } .shell.kadis .dk-rfk { order: 2; } .shell.kadis .dash-bidang { order: 3; }
+  .shell.kadis #db-bln { width: auto; }
+  /* tabel SPT menjadi kartu agar tanpa gulir ke kanan */
+  .shell.kadis .table-wrap { border: 0; max-height: none; overflow: visible; background: transparent; }
+  .shell.kadis #sppd-table, .shell.kadis #sppd-table tbody, .shell.kadis #sppd-table tr, .shell.kadis #sppd-table td { display: block; width: 100% !important; box-sizing: border-box; }
+  .shell.kadis #sppd-table thead { display: none; }
+  .shell.kadis #sppd-table tr { background: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 2px 10px rgba(11,47,110,.08); }
+  .shell.kadis #sppd-table td { border: 0; padding: 4px 0; max-width: none; }
+  .shell.kadis #sppd-table td:last-child { display: none; }
+  .shell.kadis #sppd-table td::before { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
+  .shell.kadis #sppd-table td:nth-child(1)::before { content: "SPT"; }
+  .shell.kadis #sppd-table td:nth-child(2)::before { content: "Pegawai"; }
+  .shell.kadis #sppd-table td:nth-child(3)::before { content: "Tujuan"; }
+  .shell.kadis #sppd-table td:nth-child(4)::before { content: "Maksud / Keperluan"; }
+  .shell.kadis #sppd-table td:nth-child(5)::before { content: "Waktu"; }
+  .shell.kadis #sppd-table td:nth-child(6)::before { content: "Persetujuan"; }
+  .shell.kadis #sppd-table .clip { max-width: none !important; white-space: normal; }
+  .shell.kadis #sppd-table td:nth-child(6) { margin-top: 6px; padding-top: 10px; border-top: 1px solid #e6edf6; }
+  .shell.kadis #sppd-table .spv-act { display: flex; flex-wrap: wrap; gap: 6px; }
+  .shell.kadis #sppd-table .spv-act .btn { min-height: 38px; }
+}
+.shell.kadis #sp-thn { display: none !important; }

@@ -128,6 +128,13 @@
   const canWrite = () => ['admin', 'bendahara', 'bpp'].includes(role());
   const canRfk = () => ['admin', 'bendahara', 'bpp', 'pptk'].includes(role());
   const isAdmin = () => role() === 'admin';
+  // akun Kadis = peran "Pimpinan / Viewer"; tampilan ringkas khusus di layar ponsel
+  const isMob = () => matchMedia('(max-width: 932px)').matches;
+  const kadisM = () => role() === 'viewer' && isMob();
+  const canApprove = () => canWrite() || role() === 'viewer';
+  const BID_SINGKAT = [['sekretariat', 'Sekretariat'], ['bendahara pengeluaran', 'Sekretariat'], ['tata lingkungan', 'Taling'], ['sampah', 'PSLB3'], ['penaatan', 'TPKLH'], ['pengendalian pencemaran', 'PPKLH']];
+  const bidSingkat = (n) => { const t = String(n || '').toLowerCase(); return (BID_SINGKAT.find(([k]) => t.includes(k)) || [0, n])[1]; };
+  matchMedia('(max-width: 932px)').addEventListener?.('change', () => { if (role() === 'viewer' && S.session?.token) render(); });
   // BPP: buku dan penulisan BKU dibatasi pada bidangnya sendiri (users.bagian = nama bagian pada master BP/BPP)
   const myBagian = () => (role() === 'bpp' ? String(S.session?.user?.bagian || '') : '');
   const bukuEff = () => myBagian() || S.buku || 'BP';
@@ -238,8 +245,9 @@
   // ---- tampilan ponsel: bilah navigasi bawah + lembar "Lainnya" (hanya tampil di layar sempit, lihat css)
   const MOB_TABS = [['dashboard', 'Beranda', 'home'], ['dpa', 'DPA', 'banknote'], ['bku', 'BKU', 'bookopen'], ['sppd', 'SPD', 'car']];
   function mobBar(active) {
-    const more = !MOB_TABS.some((t) => t[0] === active);
-    return `<nav class="mbar">${MOB_TABS.map(([id, l, i]) => `<a href="#/${id}" class="${id === active ? 'on' : ''}">${ic(i)}<span>${id === 'dpa' ? dpaJenis() : l}</span></a>`).join('')}<button type="button" data-act="mbar-more" class="${more ? 'on' : ''}">${ic('menu')}<span>Lainnya</span></button></nav>`;
+    const tabs = kadisM() ? MOB_TABS.filter((t) => t[0] === 'dashboard' || t[0] === 'sppd') : MOB_TABS;
+    const more = !tabs.some((t) => t[0] === active);
+    return `<nav class="mbar" style="--n:${tabs.length + 1}">${tabs.map(([id, l, i]) => `<a href="#/${id}" class="${id === active ? 'on' : ''}">${ic(i)}<span>${id === 'dpa' ? dpaJenis() : l}</span></a>`).join('')}<button type="button" data-act="mbar-more" class="${more ? 'on' : ''}">${ic('menu')}<span>Lainnya</span></button></nav>`;
   }
   function mobMore() {
     const u = S.session?.user || {};
@@ -262,7 +270,7 @@
   function shell(active, title, subtitle, body, right = '') {
     const u = S.session?.user || {};
     const periode = S.app?.meta?.periode || '';
-    return `<div class="shell${S.collapsed ? ' collapsed' : ''}">
+    return `<div class="shell${S.collapsed ? ' collapsed' : ''}${kadisM() ? ' kadis' : ''}">
       <aside class="sidebar">
         <div class="brand"><img src="/logo-app.png?v=1" alt="e-keuangan"><div><b>e-keuangan</b><span>DLH Kab. Bengkalis</span></div><button class="icon-btn collapse-btn" data-act="toggle-nav" title="${S.collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}">${ic(S.collapsed ? 'chevR' : 'chevL')}</button></div>
         <div class="menu-label"><span>Menu</span></div>
@@ -332,7 +340,7 @@
       res = { Saldo: { sd: d.bukuSaldo?.saldo || 0 }, 'Saldo Panjar': { sd: d.bukuSaldo?.panjar || 0 } };
     }
     const mp = role() === 'pptk' ? String(S.session?.user?.bagian || '') : ''; // akun PPTK: hanya sub kegiatannya (disaring server)
-    const bidNm = (n) => (/bendahara pengeluaran/i.test(String(n || '')) ? 'Sekretariat' : n);
+    const bidNm = (n) => (kadisM() ? bidSingkat(n) : /bendahara pengeluaran/i.test(String(n || '')) ? 'Sekretariat' : n);
     const BID_ORD = ['sekretariat', 'tata lingkungan', 'sampah', 'penaatan', 'pengendalian pencemaran'];
     const bidRank = (n) => { const i = BID_ORD.findIndex((k) => String(bidNm(n) || '').toLowerCase().includes(k)); return i < 0 ? 99 : i; };
     const bidang = (d.bidang || []).filter((b) => !mb || normS(b.nama) === normS(mb)).slice().sort((a, b) => bidRank(a.nama) - bidRank(b.nama) || b.pagu - a.pagu);
@@ -349,7 +357,7 @@
     }
     const perPill = `<span class="per-pill">${ic('cal')} ${esc(ibi?.periode ? BULAN[Number(String(ibi.periode).split('-')[1]) - 1] : '')} · TA ${esc(String(ibi?.periode || '').slice(0, 4))}</span>`;
     $('#app').innerHTML = shell('dashboard', 'Ringkasan', `Selamat datang kembali, ${esc(S.session.user.nama)}!`, `
-      <div class="mgreet"><div><h2>Halo, ${esc(String(S.session.user.nama || '').split(' ')[0])}!</h2><span>${salam()} · ${esc(S.session.user.roleLabel || S.session.user.role || '')}</span></div>${avatarHtml(S.session.user)}</div>
+      <div class="mgreet"><div><h2>Halo, ${kadisM() ? 'Pak Kadis' : esc(String(S.session.user.nama || '').split(' ')[0])}!</h2><span>${salam()}${kadisM() ? '' : ' · ' + esc(S.session.user.roleLabel || S.session.user.role || '')}</span></div>${kadisM() ? '' : avatarHtml(S.session.user)}</div>
       <div class="dash2">
         <div class="dcol">
           <div class="card dpagu">
@@ -363,7 +371,7 @@
               <a class="btn-soft" href="#/rfk">${ic('down')} Input RFK</a>
             </div>
           </div>
-          <div class="card">
+          <div class="card dk-kondisi">
             <div class="card-h"><h2><span class="hic green">${ic('wallet')}</span>Kondisi Keuangan s.d ${esc(d.meta.periode || '')}</h2></div>
             <div class="tiles">
               ${tile('coins', '#22A06B', 'Realisasi s.d. bulan ini', rk.realSd)}
@@ -378,7 +386,7 @@
           </div>
         </div>
         <div class="dcol">
-          <div class="card">
+          <div class="card dk-rfk">
             <div class="card-h"><h2><span class="hic green">${ic('barchart')}</span>Realisasi RFK</h2><a class="link-btn" href="#/cetak/rfk-lengkap">${ic('rfkrep')} Laporan RFK</a></div>
             <div class="money-cards" id="rfk-cards">${rfkCards('', '…', '…')}</div>
           </div>
@@ -1024,7 +1032,7 @@
     const { r, ibm, parts } = S.sppdBase;
     S.sppd = r.rows;
     const bulan = ibm.bulan || [];
-    const tab = ['spt', 'sppd', 'master'].includes(S.sppdTab) ? S.sppdTab : 'spt';
+    const tab = kadisM() ? 'spt' : ['spt', 'sppd', 'master'].includes(S.sppdTab) ? S.sppdTab : 'spt';
     const lines = parts.flatMap((p) => p.lines || []).filter((l) => l.mk === 'K' && String(l.kodeBelanja || '').startsWith(SPPD_KB));
     const uniq = new Map(lines.map((l) => [l.id || l.noBku, l]));
     const master = new Map(S.sppd.filter((x) => x.noBku).map((x) => [x.noBku, x]));
@@ -1075,7 +1083,7 @@
         if (!ms.length) return '<td class="stk"><span class="muted">Belum ada data SPD</span></td>';
         const all = (v) => ms.every((y) => y.m.status === v), st = all('Disetujui') ? 'Disetujui' : all('Ditolak') ? 'Ditolak' : 'Menunggu';
         const cat = ms.find((y) => y.m.catatanStatus)?.m.catatanStatus || '';
-        const bt = !W ? '' : st === 'Menunggu' ? `<button class="btn primary btn-xs" data-act="spt-ok">Setujui</button><button class="btn btn-xs spv-no" data-act="spt-no">Tolak</button>` : `<button class="btn btn-xs" data-act="spt-reset" title="Kembalikan status ke Menunggu">Batalkan</button>`;
+        const bt = !canApprove() ? '' : st === 'Menunggu' ? `<button class="btn primary btn-xs" data-act="spt-ok">Setujui</button><button class="btn btn-xs spv-no" data-act="spt-no">Tolak</button>` : `<button class="btn btn-xs" data-act="spt-reset" title="Kembalikan status ke Menunggu">Batalkan</button>`;
         return `<td class="stk"><span>${spPill(st)}</span>${cat ? `<span class="muted small spv-cat" title="${esc(cat)}">${esc(cat)}</span>` : ''}<span class="spv-act" style="margin-top:4px"><button class="btn btn-xs" data-act="spt-tinjau">Tinjau</button>${bt}</span></td>`;
       };
       const body = groups.map((g, gi) => { const f = g.first, mm = f.m; return `<tr data-gi="${gi}">
@@ -2858,6 +2866,7 @@
     if (page === 'login') { location.hash = '#/dashboard'; return; }
     if (!page.startsWith('cetak')) document.title = 'e-keuangan';
     if (!S.app) $('#app').innerHTML = '<div class="loading">Memuat data…</div>';
+    if (kadisM() && (page === 'dpa' || page === 'bku')) { location.hash = '#/dashboard'; return; }
     try {
       if (page === 'dashboard') await pageDashboard();
       else if (page === 'dpa') await pageDpa();

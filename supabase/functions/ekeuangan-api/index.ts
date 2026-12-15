@@ -1981,7 +1981,8 @@ async function handle(req: Request): Promise<Response> {
       }
       return json(req, { rows: out });
     }
-    requireRole(me, [...WRITE_ROLES]);
+    // Pimpinan (Kadis, peran viewer) hanya boleh menyetujui/menolak SPT (ubah status)
+    requireRole(me, key && seg[4] === 'status' && m === 'PUT' ? [...WRITE_ROLES, 'viewer'] : [...WRITE_ROLES]);
     if (key && me.role === 'bpp') { // BPP hanya boleh mengubah SPPD milik bidangnya
       const scG = (await rfkScope(me))!;
       const row = (await sql`select laporan from ekeuangan.sppd where id = ${key}`)[0];
