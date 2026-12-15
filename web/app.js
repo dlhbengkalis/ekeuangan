@@ -252,13 +252,13 @@
   // ---- tampilan ponsel: bilah navigasi bawah + lembar "Lainnya" (hanya tampil di layar sempit, lihat css)
   const MOB_TABS = [['dashboard', 'Beranda', 'home'], ['dpa', 'DPA', 'banknote'], ['bku', 'BKU', 'bookopen'], ['sppd', 'SPD', 'car']];
   function mobBar(active) {
-    const tabs = kadisM() ? MOB_TABS.filter((t) => t[0] === 'dashboard' || t[0] === 'sppd') : MOB_TABS;
+    const tabs = kadisM() ? [MOB_TABS[0], ['laporan-rfk', 'RFK', 'rfkrep'], MOB_TABS[3]] : MOB_TABS;
     const more = !tabs.some((t) => t[0] === active);
     return `<nav class="mbar" style="--n:${tabs.length + 1}">${tabs.map(([id, l, i]) => `<a href="#/${id}" class="${id === active ? 'on' : ''}">${ic(i)}<span>${id === 'dpa' ? dpaJenis() : l}</span></a>`).join('')}<button type="button" data-act="mbar-more" class="${more ? 'on' : ''}">${ic('menu')}<span>Lainnya</span></button></nav>`;
   }
   function mobMore() {
     const u = S.session?.user || {};
-    const items = [['laporan', lapLabel(), 'clipcheck'], ['rfk', 'RFK', 'rfk'], ['laporan-rfk', 'Laporan RFK', 'rfkrep'], ...(isAdmin() ? NAV_BAWAH : []), ['profil', 'Profil saya', 'users']];
+    const items = kadisM() ? [['profil', 'Profil saya', 'users']] : [['laporan', lapLabel(), 'clipcheck'], ['rfk', 'RFK', 'rfk'], ['laporan-rfk', 'Laporan RFK', 'rfkrep'], ...(isAdmin() ? NAV_BAWAH : []), ['profil', 'Profil saya', 'users']];
     const bg = document.createElement('div');
     bg.className = 'msheet-bg';
     bg.innerHTML = `<div class="msheet"><div class="msheet-h">${avatarHtml(u)}<div><b>${esc(u.nama || '')}</b><span>${esc(u.roleLabel || u.role || '')}</span></div></div>
@@ -394,7 +394,7 @@
         </div>
         <div class="dcol">
           <div class="card dk-rfk">
-            <div class="card-h"><h2><span class="hic green">${ic('barchart')}</span>Realisasi RFK</h2><a class="link-btn" href="#/cetak/rfk-lengkap">${ic('rfkrep')} Laporan RFK</a></div>
+            <div class="card-h"><h2><span class="hic green">${ic('barchart')}</span>Realisasi RFK</h2><a class="link-btn" href="#/${kadisM() ? 'laporan-rfk' : 'cetak/rfk-lengkap'}">${ic('rfkrep')} Laporan RFK</a></div>
             <div class="money-cards" id="rfk-cards">${rfkCards('', '…', '…')}</div>
           </div>
           <div class="card" id="rfk-cocok" style="display:none"></div>
@@ -2541,7 +2541,61 @@
   }
 
   // ------------------------------------------------------------------ halaman: katalog laporan & laporan RFK
+  // ---- Laporan RFK untuk akun Kadis di ponsel: tampilan layar tegak (bukan pratinjau cetak/PDF)
+  async function pageRfkHp() {
+    const d = await loadApp(), r = await loadRfk2();
+    const bln = S.rfkHpBulan || S.rfkCetakBulan || lastBulan(r) || 1;
+    const tab = S.rfkHpTab === 'bidang' ? 'bidang' : 'resume';
+    const all = RC.compute(r.master, r.idx, bln);
+    const ng = RC.compute(r.master, r.idx, bln, { filter: (x) => !RC.isGaji(x) });
+    const gj = RC.compute(r.master, r.idx, bln, { filter: RC.isGaji });
+    const n0 = (v) => (Number(v) || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+    const bar = (v, cls = '') => `<div class="rh-bar ${cls}"><i style="width:${Math.max(0, Math.min(100, Number(v) || 0)).toFixed(1)}%"></i></div>`;
+    const tgl = `s.d. ${BULAN[bln - 1]} ${esc(String(d.meta?.tahun || ''))}`;
+    const blok = (judul, t, tebal) => `<div class="rh-card${tebal ? ' rh-strong' : ''}"><div class="rh-h">${judul}</div>
+      <div class="rh-pagu"><span>Pagu</span><b>Rp ${n0(t.pagu)}</b></div>
+      <div class="rh-row"><span>Fisik</span><b>${pc(t.fisik)}%</b></div>${bar(t.fisik, 'fis')}
+      <div class="rh-row"><span>Keuangan</span><b>${pc(t.keu)}%</b></div>${bar(t.keu)}
+      <div class="rh-kv"><span>Realisasi</span><b>Rp ${n0(t.rp)}</b></div><div class="rh-kv"><span>Sisa anggaran</span><b>Rp ${n0(t.sisa)}</b></div></div>`;
+    const pg = r.master.pengadaan || {};
+    let isi;
+    if (tab === 'resume') {
+      isi = `<div class="rh-card rh-strong"><div class="rh-h">Jumlah Pagu Anggaran</div>
+        <div class="rh-kv"><span>Gaji dan TPP</span><b>Rp ${n0(gj.pagu)}</b></div><div class="rh-kv"><span>Program/Kegiatan/Sub Kegiatan</span><b>Rp ${n0(ng.pagu)}</b></div>
+        <div class="rh-pagu"><span>Total Pagu</span><b>Rp ${n0(all.pagu)}</b></div>
+        <p class="rh-note">${all.nProgram} Program · ${all.nKegiatan} Kegiatan · ${all.nSub} Sub Kegiatan</p></div>
+        ${blok('Belanja Keseluruhan', all, true)}${blok('Di luar Gaji dan TPP', ng)}${blok('Belanja Gaji dan TPP', gj)}
+        <div class="rh-card"><div class="rh-h">Progres Pengadaan Barang/Jasa</div>
+        <div class="rh-kv"><span>Paket penyedia terumumkan</span><b>${fmtVol(pg.paket)} paket</b></div><div class="rh-kv"><span>PL telah dilaksanakan</span><b>${fmtVol(pg.dilaksanakan)} paket</b></div>
+        <div class="rh-kv"><span>PL sedang dilaksanakan</span><b>${fmtVol(pg.sedang)} paket</b></div>${pg.catatan ? `<p class="rh-note">${esc(pg.catatan)}</p>` : ''}</div>`;
+    } else {
+      const bidOf = new Map((d.subkegiatan || []).map((x) => [x.kode, x.bidang]));
+      const grp = new Map();
+      for (const sb of all.subs) {
+        const nm = bidSingkat(bidOf.get(sb.kode) || (RC.isGaji(sb) ? 'Sekretariat' : 'Lainnya'));
+        if (!grp.has(nm)) grp.set(nm, []);
+        grp.get(nm).push(sb);
+      }
+      const ord = ['Sekretariat', 'Taling', 'PSLB3', 'TPKLH', 'PPKLH'];
+      const rank = (n) => { const i = ord.indexOf(n); return i < 0 ? 99 : i; };
+      isi = [...grp.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(([nm, subs]) => {
+        const pagu = subs.reduce((a, x) => a + x.pagu, 0), rpv = subs.reduce((a, x) => a + x.rp, 0), fis = pagu > 0 ? subs.reduce((a, x) => a + x.fisik * x.pagu, 0) / pagu : 0, keu = pagu > 0 ? rpv / pagu * 100 : 0;
+        return `<details class="rh-bid"${grp.size === 1 ? ' open' : ''}><summary><div class="rh-bn"><b>${esc(nm)}</b><span>${subs.length} sub kegiatan · Rp ${n0(pagu)}</span></div>
+          <div class="rh-sm"><span>Fisik ${pc(fis)}%</span>${bar(fis, 'fis')}<span>Keu ${pc(keu)}%</span>${bar(keu)}</div></summary>
+          <div class="rh-subs">${subs.sort((a, b) => b.pagu - a.pagu).map((x) => `<div class="rh-sub"><div class="rh-sn">${esc(x.nama)}</div>
+            <div class="rh-row"><span>Fisik</span><b>${pc(x.fisik)}%</b></div>${bar(x.fisik, 'fis')}<div class="rh-row"><span>Keuangan</span><b>${pc(x.keu)}%</b></div>${bar(x.keu)}
+            <div class="rh-kv"><span>Pagu</span><b>Rp ${n0(x.pagu)}</b></div><div class="rh-kv"><span>Realisasi</span><b>Rp ${n0(x.rp)}</b></div><div class="rh-kv"><span>Sisa</span><b>Rp ${n0(x.sisa)}</b></div></div>`).join('')}</div></details>`;
+      }).join('') || '<p class="rh-note">Belum ada data.</p>';
+    }
+    $('#app').innerHTML = shell('laporan-rfk', 'Laporan RFK', `Realisasi fisik dan keuangan ${tgl}`, `<div class="rh">
+      <div class="rh-top"><select class="input" id="rh-bln">${BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === bln ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <div class="seg"><button class="${tab === 'resume' ? 'on' : ''}" data-rh="resume">Resume</button><button class="${tab === 'bidang' ? 'on' : ''}" data-rh="bidang">Per Bidang</button></div></div>${isi}</div>`);
+    $('#rh-bln').addEventListener('change', (e) => { S.rfkHpBulan = Number(e.target.value); pageRfkHp(); });
+    $$('[data-rh]').forEach((b) => b.addEventListener('click', () => { S.rfkHpTab = b.dataset.rh; pageRfkHp(); }));
+  }
+
   async function pageCatalog(rfkMode) {
+    if (rfkMode && kadisM()) return pageRfkHp();
     const d = await loadApp();
     let r2 = null;
     if (rfkMode) r2 = await loadRfk2();
@@ -2640,6 +2694,7 @@
   async function pageCetak(id, params) {
     const rep = REPORTS.find((r) => r.id === id);
     S.lastRep = id;
+    if (kadisM() && rep && rep.rfk) { location.hash = '#/laporan-rfk'; return; }
     if (!rep || (myBagian() && BPP_HIDE_RFK.includes(id))) { location.hash = rep && rep.rfk ? '#/laporan-rfk' : '#/laporan'; return; }
     const d = await loadApp();
     const ctx = {};
