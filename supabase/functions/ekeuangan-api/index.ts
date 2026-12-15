@@ -1699,6 +1699,11 @@ async function handle(req: Request): Promise<Response> {
       if (seg.length >= 6 && !inBase && !inManual) throw new HttpError(404, 'Rekening tidak ditemukan.');
       if (seg.length === 6 && m === 'PUT') {
         const b = await body();
+        if (b.nama === undefined && b.pagu === undefined && ('vol' in b || 'sat' in b)) {
+          // hanya koefisien (volume) & satuan: tidak menyentuh uraian/pagu DPA
+          await saveVs(ta, kode, rek, Number(b.vol) || 0, str(b.sat, 40), me.id);
+          return json(req, { ok: true });
+        }
         const nama = str(b.nama, 300), pagu = money(b.pagu);
         if (!nama || pagu <= 0) throw new HttpError(400, 'Uraian dan pagu rekening wajib diisi (pagu > 0).');
         if (inManual) await sql`update ekeuangan.dpa_rek set nama = ${nama}, pagu = ${pagu} where tahun = ${ta} and sub_kode = ${kode} and kode = ${rek}`;

@@ -2143,3 +2143,9 @@ body:has(.dash2) .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing:
 .rfk-tools .rfk-mst { width: 140px; flex: 0 0 140px; margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; color: #0B63E5; background-color: #E8F1FF; border-color: #C9DDFB; text-decoration: none; cursor: pointer; }
 .rfk-tools .rfk-mst svg { width: 16px; height: 16px; }
 .rfk-tools .rfk-mst:hover { background-color: #DCEAFF; }
+
+/* DPA: koefisien (volume) & satuan per rekening, input manual */
+#dpa-table .dpa-vol, #dpa-table .dpa-sat { height: 34px; padding: 4px 10px; font-size: 13px; }
+#dpa-table .dpa-vol { width: 130px; text-align: right; }
+#dpa-table .dpa-sat { width: 120px; }
+#dpa-table .dpa-vol.saved, #dpa-table .dpa-sat.saved { border-color: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,.15); }
