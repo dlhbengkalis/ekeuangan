@@ -196,7 +196,6 @@
     ['rfk', 'RFK', 'rfk'],
     ['laporan-rfk', 'Laporan RFK', 'rfkrep'],
     ['sppd', 'SPPD', 'car'],
-    ['sppd-verif', 'Verifikasi & Persetujuan', 'clipcheck'],
     ['sppd-lap', 'Laporan & Rekap', 'barchart'],
   ];
   // judul menu laporan mengikuti peran: BP -> Laporan BP, BPP -> Laporan BPP, lainnya -> Laporan BP/BPP
@@ -861,13 +860,15 @@
       <td><div class="spv-act"><button class="btn btn-xs" data-spv="tinjau">Tinjau</button>${W ? (x.status === 'Menunggu'
         ? `<button class="btn primary btn-xs" data-spv="ok">Setujui</button><button class="btn btn-xs spv-no" data-spv="no">Tolak</button>`
         : `<button class="btn btn-xs" data-spv="reset" title="Kembalikan status ke Menunggu agar dapat diverifikasi ulang">Batalkan</button>`) : ''}</div></td></tr>`).join('');
-    $('#app').innerHTML = shell('sppd-verif', 'Verifikasi & Persetujuan', '', `<div class="spv">
+    const mainTabs = `<div class="seg sp-tabs" style="margin-bottom:12px">${[['spt', 'SPT'], ['persetujuan', 'Persetujuan'], ['sppd', 'SPPD'], ['master', 'Data Master']].map(([k, l]) => `<button class="${k === 'persetujuan' ? 'on' : ''}" data-sp-main="${k}">${l}</button>`).join('')}</div>`;
+    $('#app').innerHTML = shell('sppd', 'Persetujuan', '', `<div class="spv">${mainTabs}
       <p class="muted" style="margin:0 0 12px">Tinjau SPPD yang diajukan, cek kesesuaian rincian biaya, lalu setujui atau tolak sebelum dibayarkan melalui BKU.</p>
       <div class="card spv-top">${tabs}<div class="search">${ic('search')}<input class="input" id="spv-q" placeholder="Cari nomor, pegawai, tujuan, atau keperluan…" value="${esc(st.q || '')}"></div>
         <p class="small muted" style="margin:10px 0 0">${W ? 'Persetujuan dapat dilakukan oleh bendahara, BPP (untuk bidangnya), dan admin.' : 'Peran Anda hanya dapat melihat; persetujuan dilakukan oleh bendahara.'}</p></div>
       <div class="table-wrap" style="margin-top:14px"><table class="data spv-tb"><thead><tr><th>Nomor &amp; Tanggal</th><th>Pegawai</th><th>Tujuan</th><th>Keperluan</th><th class="num">Total Biaya</th><th>Status</th><th></th></tr></thead>
         <tbody>${body || '<tr><td colspan="7" class="empty">Tidak ada SPPD pada antrean ini.</td></tr>'}</tbody></table></div>${spvFoot(p)}</div>`);
     const redraw = () => pageSpVerif();
+    $$('[data-sp-main]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.spMain === 'persetujuan') return; S.sppdTab = b.dataset.spMain; S.sppdQ = ''; location.hash = '#/sppd'; }));
     $$('[data-spv-tab]').forEach((b) => b.addEventListener('click', () => { st.tab = b.dataset.spvTab; st.page = 1; redraw(); }));
     $('#spv-q').addEventListener('input', (e) => { st.q = e.target.value; st.page = 1; clearTimeout(S.spvT); S.spvT = setTimeout(async () => { await redraw(); const i = $('#spv-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); });
     spvBindPager(st, redraw);
@@ -993,7 +994,7 @@
     S.sppdTarik = list.filter((x) => x.bku && !x.m);
     const W = canWrite();
     const ix = (x) => items.indexOf(x);
-    const tabs = `<div class="seg sp-tabs">${[['spt', 'SPT'], ['sppd', 'SPPD'], ['master', 'Data Master']].map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="sp-tab" data-tab="${k}">${l}</button>`).join('')}</div>`;
+    const tabs = `<div class="seg sp-tabs">${[['spt', 'SPT'], ['persetujuan', 'Persetujuan'], ['sppd', 'SPPD'], ['master', 'Data Master']].map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="sp-tab" data-tab="${k}">${l}</button>`).join('')}</div>`;
     const searchBox = `<div class="search">${ic('search')}<input class="input" id="sppd-q" placeholder="Cari BKU, SPT, nama, SPPD, tujuan…" value="${esc(S.sppdQ || '')}"></div>`;
     const stk = (a, b) => `<td class="stk"><span>${a || '<i class="muted">—</i>'}</span><span class="muted">${b || ''}</span></td>`;
     const waktu = (m) => (m?.berangkat ? `${esc(fmtTgl(m.berangkat))}${m.kembali ? ' s.d. ' + esc(fmtTgl(m.kembali)) : ''}` : '');
@@ -1393,6 +1394,7 @@
   async function sppdAct(act, a, tr) {
     const it = tr?.dataset.idx !== undefined ? S.sppdItems?.[Number(tr.dataset.idx)] : null;
     const base = '/api/penatausahaan';
+    if (act === 'sp-tab' && a.dataset.tab === 'persetujuan') { location.hash = '#/sppd-verif'; return; }
     if (act === 'sp-tab') { S.sppdTab = a.dataset.tab; S.sppdQ = ''; spKeep(); return render(); }
     if (act === 'sp-kind') { S.spmKind = a.dataset.kind; S.sppdQ = ''; spKeep(); return render(); }
     const gr = tr?.dataset.gi !== undefined ? S.sptGroups?.[Number(tr.dataset.gi)] : null;
