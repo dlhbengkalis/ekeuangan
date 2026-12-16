@@ -1107,7 +1107,7 @@
       const bkuNo = (x) => x.bku
         ? `<span class="bku-t ok lnk" data-act="sppd-bkuedit" title="Ada di BKU — klik untuk mengedit transaksi BKU">${esc(x.noBku)}</span>`
         : `<span class="bku-t no${W && x.m ? ' lnk' : ''}"${W && x.m ? ' data-act="sppd-tobku"' : ''} title="Belum ada di BKU${W && x.m ? ' — klik untuk menambahkan ke BKU' : ''}">${esc(x.noBku) || 'Belum di BKU'}</span>`;
-      const body = list.map((x) => `<tr class="${x.bku ? 'bku-ok' : 'bku-no'}" data-idx="${ix(x)}"${x.key ? ` data-key="${esc(x.key)}"` : ''}>
+      const lsp = list.filter((x) => x.status === 'Disetujui' || x.bku), nTunda = list.length - lsp.length; const body = lsp.map((x) => `<tr class="${x.bku ? 'bku-ok' : 'bku-no'}" data-idx="${ix(x)}"${x.key ? ` data-key="${esc(x.key)}"` : ''}>
         ${stk(bkuNo(x), esc(x.tglBku ? fmtTgl(x.tglBku) : ''))}
         ${stk(esc(x.sptNo), esc(x.sptTgl ? fmtTgl(x.sptTgl) : ''))}
         ${stk(`<b>${esc(x.nama) || '<i class="muted">—</i>'}</b>`, esc(x.sppdNo))}
@@ -1115,7 +1115,7 @@
         <td class="num" style="white-space:nowrap"><b>${x.m ? rp(sppdTotal(x.m).total) : '<span class="muted">—</span>'}</b></td>
         <td class="num" style="white-space:nowrap"><b>${rp(x.nilai)}</b></td>
         <td><div class="row-actions"><button class="icon-btn" title="Cetak SPD (Surat Perjalanan Dinas)" data-act="sppd-spd"><b class="sp-lbl">SPD</b></button><button class="icon-btn" title="Cetak Kwitansi" data-act="sppd-kw"><b class="sp-lbl">Kwitansi</b></button>${W ? `<button class="icon-btn" title="Ubah / lengkapi SPT & SPD" data-act="sppd-edit">${ic('edit')}</button><button class="icon-btn" title="Hapus data SPD" data-act="sppd-del">${ic('trash')}</button>` : ''}</div></td></tr>`).join('');
-      content = `<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>BKU<br><span class="muted">No. · Tanggal</span></th><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama · No. SPD</span></th><th>SPD<br><span class="muted">Nama tujuan · Maksud</span></th><th class="num">Total Biaya SPD (Rp)</th><th class="num">Nilai Kwitansi (Rp)</th><th></th></tr></thead>
+      content = `${nTunda ? `<p class="muted small" style="margin:0 0 8px">${nTunda} SPD belum tampil karena SPT-nya belum disetujui Kepala Dinas (lihat tab SPT).</p>` : ''}<div class="table-wrap"><table class="data" id="sppd-table"><thead><tr><th>BKU<br><span class="muted">No. · Tanggal</span></th><th>SPT<br><span class="muted">Nomor · Tanggal</span></th><th>Pegawai<br><span class="muted">Nama · No. SPD</span></th><th>SPD<br><span class="muted">Nama tujuan · Maksud</span></th><th class="num">Total Biaya SPD (Rp)</th><th class="num">Nilai Kwitansi (Rp)</th><th></th></tr></thead>
         <tbody>${body || '<tr><td colspan="7" class="empty">Tidak ada perjalanan dinas pada periode ini.</td></tr>'}</tbody></table></div>`;
     } else {
       const kind = S.spmKind || 'pegawai';
@@ -1748,7 +1748,7 @@
       else sid = (await api('/api/penatausahaan/sppd', { method: 'POST', body })).id;
       if (g('subKode') !== String(x?.laporan?.subKode || '')) await api(`/api/penatausahaan/sppd/${encodeURIComponent(sid)}/laporan`, { method: 'PUT', body: { ...(x?.laporan || {}), subKode: g('subKode') } });
       await api(`/api/penatausahaan/sppd/${encodeURIComponent(sid)}/status`, { method: 'PUT', body: { status: canApprove() ? g('status') : undefined, statusBayar: x?.nilaiKw > 0 ? undefined : g('statusBayar'), catatan: x?.catatanStatus || '' } });
-      toast(edit || fromList ? 'Perjalanan dinas diperbarui.' : 'Perjalanan dinas ditambahkan.'); spDirty(); render();
+      toast(edit || fromList ? 'Perjalanan dinas diperbarui.' : (canApprove() && g('status') === 'Disetujui') ? 'Perjalanan dinas ditambahkan.' : 'Perjalanan dinas ditambahkan; tampil di tab SPD setelah SPT disetujui Kepala Dinas.'); spDirty(); render();
     });
     const f = $('form', bg);
     f.classList.add('wide'); fillSubSel(bg, subCur2);
