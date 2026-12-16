@@ -138,7 +138,7 @@
   // akun Kadis = peran "Pimpinan / Viewer"; tampilan ringkas khusus di layar ponsel
   const isMob = () => matchMedia('(max-width: 932px)').matches;
   const kadisM = () => role() === 'viewer' && isMob();
-  const canApprove = () => canWrite() || role() === 'viewer';
+  const canApprove = () => isAdmin() || role() === 'viewer'; // persetujuan SPT: Kadis & Administrator
   const BID_SINGKAT = [['sekretariat', 'Sekretariat'], ['bendahara pengeluaran', 'Sekretariat'], ['tata lingkungan', 'Taling'], ['sampah', 'PSLB3'], ['penaatan', 'TPKLH'], ['pengendalian pencemaran', 'PPKLH']];
   const bidSingkat = (n) => { const t = String(n || '').toLowerCase(); return (BID_SINGKAT.find(([k]) => t.includes(k)) || [0, n])[1]; };
   matchMedia('(max-width: 932px)').addEventListener?.('change', () => { if (role() === 'viewer' && S.session?.token) render(); });
@@ -1732,7 +1732,7 @@
       <label class="field sp-chk" style="grid-column:1/-1;display:flex;flex-direction:row;gap:8px;align-items:center;padding:2px 0"><input type="checkbox" name="bayar30" ${x?.bayar30 ? 'checked' : ''}> Tanpa Menginap (biaya hotel dibayarkan 30% dari biaya per malam)</label>
       <label class="field sp-chk" style="grid-column:1/-1;display:flex;flex-direction:row;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" id="use-flight"> Perjalanan menggunakan pesawat (tampilkan isian tiket)</label>
       <div id="flight-blok" style="display:none">${flight('pergi', 'Tiket Pesawat — Berangkat')}${flight('pulang', 'Tiket Pesawat — Kembali')}</div>
-      <div class="field" style="grid-column:span 6"><label>Status Persetujuan</label><select class="input" name="status">${['Menunggu', 'Disetujui', 'Ditolak'].map((o) => `<option ${o === (x?.status || 'Menunggu') ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+      <div class="field" style="grid-column:span 6"><label>Status Persetujuan</label><select class="input" name="status" ${canApprove() ? '' : 'disabled title="Disetujui/ditolak oleh Kepala Dinas"'}>${['Menunggu', 'Disetujui', 'Ditolak'].map((o) => `<option ${o === (x?.status || 'Menunggu') ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
       <div class="field" style="grid-column:span 6"><label>Status Pembayaran</label><select class="input" name="statusBayar" ${x?.nilaiKw > 0 ? 'disabled title="Otomatis Dibayar (tercatat di BKU)"' : ''}>${['Belum', 'Dibayar'].map((o) => `<option value="${o}" ${o === (x?.nilaiKw > 0 ? 'Dibayar' : x?.statusBayar || 'Belum') ? 'selected' : ''}>${o === 'Dibayar' ? 'Sudah' : o}</option>`).join('')}</select></div></div>`;
     S.flModal = true;
     const bg = modal(edit || fromList ? 'Edit Perjalanan Dinas' : 'Tambah Perjalanan Dinas', html, async (fd) => {
@@ -1747,7 +1747,7 @@
       if (edit) await api(`/api/penatausahaan/sppd/${encodeURIComponent(x.id)}`, { method: 'PUT', body });
       else sid = (await api('/api/penatausahaan/sppd', { method: 'POST', body })).id;
       if (g('subKode') !== String(x?.laporan?.subKode || '')) await api(`/api/penatausahaan/sppd/${encodeURIComponent(sid)}/laporan`, { method: 'PUT', body: { ...(x?.laporan || {}), subKode: g('subKode') } });
-      await api(`/api/penatausahaan/sppd/${encodeURIComponent(sid)}/status`, { method: 'PUT', body: { status: g('status'), statusBayar: x?.nilaiKw > 0 ? undefined : g('statusBayar'), catatan: x?.catatanStatus || '' } });
+      await api(`/api/penatausahaan/sppd/${encodeURIComponent(sid)}/status`, { method: 'PUT', body: { status: canApprove() ? g('status') : undefined, statusBayar: x?.nilaiKw > 0 ? undefined : g('statusBayar'), catatan: x?.catatanStatus || '' } });
       toast(edit || fromList ? 'Perjalanan dinas diperbarui.' : 'Perjalanan dinas ditambahkan.'); spDirty(); render();
     });
     const f = $('form', bg);
